@@ -256,6 +256,7 @@
     if (p.day_trip && p.pickup === 'HANGAR_19') return p.day_trip_hangar || 'Hangar 19';
     if (p.pickup === 'HANGAR_19') return 'Hangar 19';
     if (p.pickup === 'CUSTOMS_EXCEPTION' || p.pickup === 'CUSTOMS_ASCEND') return 'Customs';
+    if (p.pickup === 'OTHER' && p.lockbox) return 'Hangar 19';   // owner 2026-11-28: other airline + after-hours lockbox
     return '';
   }
 
@@ -607,10 +608,14 @@
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>';
     } else if (form.kind === 'lockbox') {
       var lb = p.lockbox || {};
-      h = head('After-hours pickup') + '<ol class="steps"><li><span class="n">1</span>After Customs, go back to your pilots</li><li><span class="n">2</span>Walk to Hangar 19</li><li class="last"><span class="n">3</span>Open the lockbox with your code</li></ol>' +
-        (lb.code ? '<div class="review">Lockbox code<br><span class="code">' + esc(lb.code) + '</span></div>'
+      // Owner 2026-11-28: a guest coming back with another airline / by car never goes "back to the pilots".
+      var lbOther = p.pickup === 'OTHER';
+      h = head('After-hours pickup') + (lbOther
+        ? '<ol class="steps"><li>Text us when you are on your way</li><li>Come to Makers Air, Hangar 19<br><span class="muted">2331 NW 55th Court, Fort Lauderdale</span></li><li class="last">If our team has left for the day, open the lockbox with your code</li></ol>'
+        : '<ol class="steps"><li>After Customs, go back to your pilots</li><li>Walk to Hangar 19</li><li class="last">Open the lockbox with your code</li></ol>') +
+        (lb.code ? '<div class="lb-code"><small>Lockbox code</small><span class="code">' + esc(lb.code) + '</span></div>'
                  : '<div class="review">Your lockbox code appears here on your return day' + (lb.reveal_on ? ' (' + esc(fmtIsoDate(lb.reveal_on)) + ')' : '') + '.</div>') +
-        '<p class="muted">Questions? Call ' + esc(contactValet(p)) + '.</p>';
+        '<p class="muted">' + (lbOther ? 'Our team is here until the last Makers Air flight, around 6:10 PM. ' : '') + 'Questions? Call ' + esc(contactValet(p)) + '.</p>';
     }
     sheet.innerHTML = h;
     wire();
