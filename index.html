@@ -71,6 +71,7 @@
     </div>
   </div>
 </header>
+<div id="ftaBar" class="fta-wrap" role="alert" aria-live="assertive" hidden></div>
 <!-- Offline Mode Phase 1 — service-worker update banner. Never shown
      automatically-reloading; requires an explicit tap. See PROJECT.md. -->
 <div id="offlineUpdateBanner" style="display:none;align-items:center;justify-content:space-between;gap:12px;background:var(--navy2);color:#fff;padding:8px 16px;font-family:'Inter',sans-serif;font-size:12.5px;">
@@ -2162,6 +2163,7 @@ async function epsonSend(xml, label, meta) {
     console.log('EPSON [' + label + '] FULL:   ', txt);
     if (epsonSuccess === 'true') {
       showMsg(label + ' printed.', false);
+      if (meta && meta.kind === 'flight' && meta.pid != null) ftaPrinted(meta.pid);
       if (epqLoad().length) setTimeout(epqFlush, 500);   // the printer answers: print what was waiting
     } else {
       showMsg('The printer did not print ' + label + '. Check paper and try again.', true);
@@ -2236,6 +2238,7 @@ async function epqFlush(manual){
       }
       var at = q.indexOf(j); if (at >= 0) q.splice(at, 1);
       epqSave(); printed.push(j);
+      if (j.kind === 'flight' && j.pid != null) ftaPrinted(j.pid);
       if (typeof ci2QueueChanged === 'function') ci2QueueChanged(j, true);
     }
   } finally { _epqBusy = false; epqRender(); }
@@ -2263,6 +2266,99 @@ function epqRender(){
   window.addEventListener('online', function(){ setTimeout(tick, 1500); });
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) setTimeout(tick, 800); });
   var boot = function(){ epqLoad(); epqRender(); setTimeout(tick, 4000); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+// ── FLIGHT CHANGED → NEW FLIGHT TAG (owner 2026-11-29) ─────────
+// "eu preciso ser avisado dessas mudanças" / "preciso que apareça no iPad e também enquanto não imprimir não sai o
+// aviso". When the Makers robot changes a car's flight or time, the server opens an alert
+// (airvalet_flight_tag_alerts). Every device shows it as a red bar under the header with one button,
+// Print new tag. There is no close button: the alert closes only after a GOOD print of that car's flight tag
+// (a tag waiting in the print queue does not count), from this bar or any other flight tag print.
+var _fta = [], _ftaBusy = {}, _ftaNote = {}, _ftaDone = {};
+function ftaHas(pid){ return _fta.some(function(a){ return Number(a.passenger_id) === Number(pid); }); }
+function ftaMeta(r){ return { kind: 'flight', pid: r && r.id != null ? r.id : null, ticket: r && r.ticket || '' }; }
+// "DD 5:15 PM", same as the server's airvalet_fta_txt.
+function ftaTxt(flight, time){
+  var f = String(flight || '').trim(), t = String(time || '').trim(), m = /^(\d{1,2}):(\d{2})$/.exec(t);
+  if (m && +m[1] < 24) { var h = +m[1]; t = ((h % 12) || 12) + ':' + m[2] + (h < 12 ? ' AM' : ' PM'); }
+  return [f, t].filter(Boolean).join(' ');
+}
+async function ftaLoad(){
+  if (isTvMode() || !_authToken || document.hidden) return;
+  var rows;
+  try { rows = await smsApi('/rest/v1/rpc/airvalet_flight_tag_alerts_open', { method: 'POST', body: '{}' }); } catch(e) { return; }
+  if (!Array.isArray(rows)) return;
+  // A print the server did not hear about yet (no signal at that moment): tell it again.
+  rows.forEach(function(a){ if (_ftaDone[a.passenger_id] === a.now) ftaPrinted(a.passenger_id, true); });
+  var key = function(l){ return l.map(function(a){ return a.id + ':' + a.now; }).join(','); };
+  var changed = key(rows) !== key(_fta);
+  _fta = rows;
+  ftaRender();
+  if (changed && typeof renderDay === 'function') { try { renderDay(); } catch(e) {} }
+}
+function ftaRender(){
+  var el = document.getElementById('ftaBar'); if (!el) return;
+  if (!_fta.length || isTvMode()) { el.hidden = true; el.innerHTML = ''; return; }
+  var hd = document.querySelector('header');
+  if (hd) el.style.setProperty('--fta-top', hd.offsetHeight + 'px');
+  el.hidden = false;
+  el.innerHTML = _fta.map(function(a){
+    var pid = Number(a.passenger_id), busy = !!_ftaBusy[pid], note = _ftaNote[pid] || '';
+    var who = [a.name, a.ticket, [a.car, a.color && String(a.color).toLowerCase()].filter(Boolean).join(' '), a.loc].filter(Boolean).map(escapeHTML).join(' · ');
+    return '<div class="fta' + (note ? ' fta-bad' : '') + '">'
+      + '<div class="fta-txt"><b class="fta-h">Flight changed. Print the new tag.</b>'
+      + '<span class="fta-who">' + who + '</span>'
+      + '<span class="fta-chg">' + (a.was ? '<s>' + escapeHTML(a.was) + '</s><i aria-hidden="true">→</i>' : '') + '<em>' + escapeHTML(a.now || '') + '</em></span>'
+      + (note ? '<span class="fta-note">' + escapeHTML(note) + '</span>' : '') + '</div>'
+      + '<button type="button" class="fta-btn" onclick="ftaPrint(' + pid + ')"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Printing…' : '🖨 Print new tag') + '</button>'
+      + '</div>';
+  }).join('');
+}
+async function ftaPrint(pid){
+  pid = Number(pid);
+  if (_ftaBusy[pid]) return;
+  _ftaBusy[pid] = true; _ftaNote[pid] = ''; ftaRender();
+  var res = false;
+  try {
+    // Always print what the server has now (the robot may have changed the car after this screen loaded).
+    var fr = await fetch(SUPABASE_URL + '/rest/v1/' + TABLE + '?id=eq.' + pid + '&limit=1', { headers: sbHeaders() });
+    var rows = fr.ok ? await fr.json() : [];
+    var r = rows && rows[0] ? mapPassengerRow(rows[0]) : null;
+    if (r) { var i = data.findIndex(function(x){ return x.id === pid; }); if (i >= 0) data[i] = Object.assign({}, data[i], r); else data.push(r); }
+    else r = data.find(function(x){ return x.id === pid; });
+    if (!r) { _ftaNote[pid] = 'Car not found. Pull down to refresh.'; return; }
+    res = await epsonSend(flightTagXml(r), 'Flight Tag', ftaMeta(r));
+    if (res === 'queued') _ftaNote[pid] = 'Printer not reached. The tag prints when this device is on the hangar Wi-Fi.';
+    else if (res !== true) _ftaNote[pid] = 'Not printed. Check the paper and tap Print new tag again.';
+  } catch(e) { console.error('Flight changed alert print:', e); _ftaNote[pid] = 'Not printed. Tap Print new tag again.'; }
+  finally { _ftaBusy[pid] = false; ftaRender(); }
+}
+// A good print of this car's flight tag (any button, or the print queue).
+async function ftaPrinted(pid, retry){
+  pid = Number(pid);
+  var a = _fta.find(function(x){ return Number(x.passenger_id) === pid; }); if (!a) return;
+  var r = data.find(function(x){ return x.id === pid; });
+  // Only a tag with the new flight closes the alert (an old screen could print the old one).
+  if (r && ftaTxt(r.return_flight, r.departure_time) !== a.now) return;
+  _ftaDone[pid] = a.now;
+  try {
+    await smsApi('/rest/v1/rpc/airvalet_flight_tag_alert_printed', { method: 'POST', body: JSON.stringify({ p_passenger_id: pid }) });
+    delete _ftaDone[pid];
+  } catch(e) { console.warn('Flight changed alert: printed, server not told yet', e); }
+  _fta = _fta.filter(function(x){ return Number(x.passenger_id) !== pid; });
+  delete _ftaNote[pid];
+  ftaRender();
+  if (!retry) showMsg('New tag printed. Put it on the keys of ' + (a.ticket || 'the car') + '.', false);
+  if (typeof renderDay === 'function') { try { renderDay(); } catch(e) {} }
+}
+(function ftaStart(){
+  if (isTvMode()) return;
+  setInterval(ftaLoad, 60000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) setTimeout(ftaLoad, 600); });
+  window.addEventListener('online', function(){ setTimeout(ftaLoad, 1500); });
+  window.addEventListener('resize', function(){ if (_fta.length) ftaRender(); });
+  var boot = function(){ setTimeout(ftaLoad, 2500); setTimeout(ftaLoad, 8000); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
@@ -2612,7 +2708,7 @@ async function printFlightBagOne(id) {
   var r = data.find(function(x){ return x.id === id; });
   if (!r) { showMsg('Passenger not found', true); return; }
   if (!confirm('Print flight tag for ' + getShortPassengerName(r.name) + '?')) return;
-  return epsonSend(flightTagXml(r), 'Flight Tag');
+  return epsonSend(flightTagXml(r), 'Flight Tag', ftaMeta(r));
 }
 
 async function printFlightBagAll(type) {
@@ -2624,7 +2720,7 @@ async function printFlightBagAll(type) {
   if (!rows.length) { showMsg('Nothing to print', true); return; }
   if (!confirm('Print all flight tags for ' + typeLabel + '? Total: ' + rows.length)) return;
   for (var i = 0; i < rows.length; i++) {
-    await epsonSend(flightTagXml(rows[i]), 'Flight Tag ' + (i + 1) + '/' + rows.length);
+    await epsonSend(flightTagXml(rows[i]), 'Flight Tag ' + (i + 1) + '/' + rows.length, ftaMeta(rows[i]));
   }
 }
 
@@ -3523,10 +3619,11 @@ function renderDay() {
             '>'+
           '</div>';
       }
-      return '<div class="dcard '+cls+(isApprox?' approx-card':'')+(r.status==='DELIVERED'&&showDeliver?' delivered-today-card':'')+'" onclick="showDet('+r.id+')">'+
+      var ftaOn=r.status!=='DELIVERED'&&r.status!=='ARCHIVED'&&ftaHas(r.id);
+      return '<div class="dcard '+cls+(isApprox?' approx-card':'')+(r.status==='DELIVERED'&&showDeliver?' delivered-today-card':'')+(ftaOn?' fta-card':'')+'" onclick="showDet('+r.id+')">'+
         '<div class="dc-top">'+thumbHtml(r)+
           '<div class="dc-body">'+
-            '<div class="dc-n">'+(r.status==='DELIVERED'&&showDeliver?'<span style="text-decoration:line-through;opacity:0.6">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+'</span>':(isAscend(r)?'[A] ':'')+escapeHTML(r.name))+(isApprox?' <span style="font-size:9px;background:rgba(201,168,76,0.2);color:var(--tx-gold);border-radius:4px;padding:2px 5px;margin-left:4px">~APPROX</span>':'')+(isAscend(r)?'<span style="font-size:9px;background:rgba(99,179,237,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-family:\'JetBrains Mono\',monospace">✈ ASCEND</span>':'')+(r.not_returning_with_makers_air?' '+OTHER_BOAT_DASH_ICON_HTML:'')+(r.isOfflinePending?'<span style="font-size:9px;background:rgba(232,160,48,.22);color:var(--gold);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace" title="Saved locally, not yet on the server">🟠 PENDING SYNC</span>':'')+(showCarwashBadge?carwashBadgeHtml(r):'')+'</div>'+
+            '<div class="dc-n">'+(r.status==='DELIVERED'&&showDeliver?'<span style="text-decoration:line-through;opacity:0.6">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+'</span>':(isAscend(r)?'[A] ':'')+escapeHTML(r.name))+(isApprox?' <span style="font-size:9px;background:rgba(201,168,76,0.2);color:var(--tx-gold);border-radius:4px;padding:2px 5px;margin-left:4px">~APPROX</span>':'')+(isAscend(r)?'<span style="font-size:9px;background:rgba(99,179,237,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-family:\'JetBrains Mono\',monospace">✈ ASCEND</span>':'')+(r.not_returning_with_makers_air?' '+OTHER_BOAT_DASH_ICON_HTML:'')+(r.isOfflinePending?'<span style="font-size:9px;background:rgba(232,160,48,.22);color:var(--gold);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace" title="Saved locally, not yet on the server">🟠 PENDING SYNC</span>':'')+(showCarwashBadge?carwashBadgeHtml(r):'')+(ftaOn?'<span class="fta-chip">NEW TAG</span>':'')+'</div>'+
             '<div class="dc-c">'+escapeHTML(r.car)+' · '+escapeHTML(fmtP(r.phone))+'</div>'+
             // Day trip (owner 2026-11-06): say it on the card, and whether the guest already has the key.
             (isDayTripRow(r)&&r.status!=='DELIVERED'&&r.status!=='ARCHIVED'?'<div class="dc-dt"><span class="dc-dt-chip">✈ DAY TRIP</span>'+(r.key_with_guest?'<span class="dc-dt-chip key">🔑 KEY WITH PASSENGER</span>':'')+'</div>':'')+
@@ -14029,7 +14126,7 @@ async function flightTagOfferPrint(id){
   clearTimeout(_flightTagOfferTimer);   // no closing in the middle of a print
   if (el) el.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
   var ok = false;
-  try { ok = await epsonSend(flightTagXml(r), 'Flight Tag'); } catch (e) { console.error(e); }
+  try { ok = await epsonSend(flightTagXml(r), 'Flight Tag', ftaMeta(r)); } catch (e) { console.error(e); }
   if (ok) { flightTagOfferClose(id); return; }
   // Not printed (epsonSend already said why): the offer stays to try again, then closes by itself.
   el = document.getElementById('flightTagOffer');

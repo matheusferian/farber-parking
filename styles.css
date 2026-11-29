@@ -3761,3 +3761,33 @@ body.has-ibar .fab{display:none!important;}
 .hg-empty{grid-column:1/-1;text-align:center;color:#5A6B8C;padding:36px 0;font-size:14px}
 .hg-h:focus-visible,.hg-card:focus-visible{outline:3px solid #FFC547;outline-offset:2px}
 @media (max-width:420px){.hg-grid{grid-template-columns:1fr 1fr}}
+
+/* ── Flight changed → print the new flight tag (owner 2026-11-29) — red bar under the header on every
+   device; no close button, it leaves only after the new tag prints (see ftaLoad/ftaRender in index.html). */
+.fta-wrap{position:sticky;top:var(--fta-top,72px);z-index:99}
+.fta-wrap[hidden]{display:none}
+.fta{display:flex;align-items:center;gap:14px 18px;background:var(--red);color:#fff;padding:14px max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left));border-bottom:1px solid rgba(255,255,255,.35);animation:ftaPulse 2.4s ease-in-out infinite}
+.fta+.fta{border-top:1px solid rgba(255,255,255,.25)}
+.fta.fta-bad{background:#8E2A21}
+@keyframes ftaPulse{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,255,255,0)}50%{box-shadow:inset 0 0 0 4px rgba(255,255,255,.55)}}
+@media (prefers-reduced-motion:reduce){.fta{animation:none}}
+.fta-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.fta-h{font-size:19px;line-height:1.2}
+.fta-who{font-size:14.5px;opacity:.95}
+.fta-chg{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;margin-top:4px}
+.fta-chg s{font-size:18px;opacity:.78}
+.fta-chg i{font-style:normal;font-size:20px}
+.fta-chg em{font-style:normal;font-weight:800;font-size:26px;background:#fff;color:var(--red);border-radius:10px;padding:1px 12px}
+.fta-note{font-size:13.5px;font-weight:600;margin-top:4px}
+.fta-btn{flex:none;background:#fff;color:var(--red);border:0;border-radius:14px;font:800 19px/1.1 'Inter',-apple-system,sans-serif;padding:18px 22px;min-height:60px;min-width:200px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.fta-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.fta-btn:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.fta-btn[disabled]{opacity:.7;cursor:default}
+@media (max-width:700px){
+  .fta{flex-direction:column;align-items:stretch;padding:12px 14px}
+  .fta-h{font-size:17px}
+  .fta-chg em{font-size:22px}
+  .fta-btn{width:100%;min-height:56px}
+}
+.dcard.fta-card{border:2px solid var(--red)!important;background:var(--red-bg)!important}
+.fta-chip{display:inline-block;background:var(--red);color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle;letter-spacing:.02em}
