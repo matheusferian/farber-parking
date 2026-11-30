@@ -56,8 +56,24 @@ async function pick(): Promise<Picked | null> {
   }
   let skip = new Set<number>();
   if (job.kind === 'am') {
-    const { data: prev } = await admin.from('airvalet_print_jobs').select('passenger_ids').eq('job_key', `pm-${job.date}`).eq('status', 'printed').maybeSingle();
-    skip = new Set((prev?.passenger_ids || []) as number[]);
+    // Owner 2026-11-30: the 8 AM slips skip only cars that really came out on yesterday's 2 PM paper with
+    // the same flight. A 2 PM print that only waited in an iPad queue ('queued on device') does not count,
+    // and a car whose flight/time/return date changed after the 2 PM slips prints again (Tuthill RV → WM).
+    const { data: prev } = await admin.from('airvalet_print_jobs').select('passenger_ids,sent_at,last_result').eq('job_key', `pm-${job.date}`).eq('status', 'printed').maybeSingle();
+    if (prev && !/queued on device/i.test(String(prev.last_result || ''))) {
+      skip = new Set(((prev.passenger_ids || []) as (number | string)[]).map(Number));
+      if (skip.size && prev.sent_at) {
+        // A real change only: "Blank → DD" right after the 2 PM print is the app filling in what the slip
+        // already showed (from the Makers reading), not a new flight.
+        const { data: moved } = await admin.from('activity_log').select('passenger_id,old_value,new_value').in('passenger_id', [...skip])
+          .in('field_name', ['return_flight', 'departure_time', 'ret']).gt('created_at', prev.sent_at);
+        const blank = (v: unknown) => !String(v ?? '').trim() || /^blank$/i.test(String(v).trim());
+        for (const m of moved || []) {
+          if (blank(m.old_value) || String(m.old_value).trim() === String(m.new_value ?? '').trim()) continue;
+          skip.delete(Number(m.passenger_id));
+        }
+      }
+    }
   }
   const { data: pax } = await admin.from('passengers').select('id,name,return_flight,departure_time').eq('ret', retOf(job.date)).eq('status', 'PENDING');
   const slips = buildSlips(((pax || []) as Pax[]).filter((p) => !skip.has(p.id)), matches, keepFor(job.kind));
