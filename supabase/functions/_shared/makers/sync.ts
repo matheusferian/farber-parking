@@ -17,7 +17,25 @@ export type SuiteLike = {
   passengers(mdy: string, dir: { to?: string; from?: string }): Promise<PaxRow[]>;
   trips(last: string, first?: string): Promise<Trip[]>;
   passengersByLast?(last: string, fromMdy: string, toMdy: string): Promise<PaxRow[]>;
+  passengersRange?(fromMdy: string, toMdy: string): Promise<PaxRow[]>;
 };
+
+// Owner 2026-11-30: the Passenger Flight List has ONE ROW PER LEG (11/25 #3225: 13 people FXE→ELH, then 4 of them
+// ELH→TYM on the same flight), so the first row's TO is only the first stop and Staniel Cay never showed up.
+// Follow the same person onward that day (island → island, never back to FXE) to the island they end at:
+// the same flight number first, otherwise the only onward leg from that stop.
+export function finalDest(r: PaxRow, islandLegs: PaxRow[]): string {
+  let to = r.to, flight = r.flight;
+  const seen = new Set([to]);
+  for (let i = 0; i < 4; i++) {
+    const next = islandLegs.filter((x) => x.last === r.last && x.first === r.first && x.date === r.date && x.from === to
+      && x.to !== 'FXE' && !seen.has(x.to));
+    const nx = next.find((x) => x.flight === flight) || (next.length === 1 ? next[0] : undefined);
+    if (!nx) break;
+    to = nx.to; flight = nx.flight; seen.add(to);
+  }
+  return to;
+}
 export type HeldCar = Candidate & { checkin?: string | null };   // check-in day, YYYY-MM-DD
 // time = FXE arrival (inbound) or FXE departure (outbound); dep = departure from the island (inbound only),
 // used by the TV to show ON THE WAY before the aircraft is in radar range (owner 2026-11-06).
@@ -242,11 +260,22 @@ export async function runSync(suite: SuiteLike, o: { date: string; today: string
   // a return booked the same day is a day trip.
   const sameDay = (d: string) => { const m = d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return !!m && `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` === o.date; };
   const backToday = new Set(inPax.map((r) => `${r.last}|${r.first}`));
+  // Island-to-island legs of that day (every route), to find where each person really goes. A failed read only
+  // falls back to the first stop, as before.
+  let islandLegs: PaxRow[] = [];
+  if (suite.passengersRange) {
+    try { islandLegs = humans(await suite.passengersRange(isoToMdy(o.date), isoToMdy(o.date))).filter((r) => r.from !== 'FXE' && r.to !== 'FXE'); }
+    catch (e) {
+      const code = (e as { code?: string })?.code;
+      if (code === 'BLOCKED' || code === 'LOGIN_FAILED') throw e;
+      warnings.push('final destinations not read (first stop shown)');
+    }
+  }
   const outbound: FlightSummary[] = L.filter((l) => l.from === 'FXE').map((l) => {
     const people = new Map<string, PaxRow>();
     for (const r of outPax) if (r.flight === l.flight && legFor(L, r, 'out') === l) people.set(`${r.last}|${r.first}`, r);
     const byDest = new Map<string, number>();
-    for (const r of people.values()) if (r.to) byDest.set(r.to, (byDest.get(r.to) || 0) + 1);
+    for (const r of people.values()) { const d = r.to ? finalDest(r, islandLegs) : ''; if (d) byDest.set(d, (byDest.get(d) || 0) + 1); }
     const dests = [...byDest].map(([to, pax]) => ({ to, pax })).sort((a, b) => b.pax - a.pax || a.to.localeCompare(b.to));
     return { flight: l.flight, route: `FXE-${l.to}`, tail: l.tail, time: l.dep, pax: people.size, ascend: isAscendFlight(l.flight), dests,
       // Owner 2026-11-07: a day trip only when Makers shows the return the SAME day AND the person is booked on a

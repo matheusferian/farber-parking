@@ -294,3 +294,27 @@ Deno.test('check-in return lookup: surname with JR / III on the booking', async 
   assertEquals(await lookupReturn(s, 'JOHN NOBODY', '2026-11-20'), { state: 'not_found' });
   assertEquals(calls.length, 6);   // plain + 5 suffixes, then stops
 });
+
+// Owner 2026-11-30 (real 11/25 #3225): the Passenger Flight List has one row per LEG — FXE→ELH for everyone, then
+// ELH→TYM for those who stay on board. Departures must count the island they end at (Staniel Cay), not the stop.
+Deno.test('departures count the final island, following the same person leg by leg', async () => {
+  const legs: Leg[] = [
+    { date: '11/25/2026', dep: '06:45', arr: '07:40', flight: '3225', from: 'FXE', to: 'ELH', tail: 'N821DD' },
+    { date: '11/25/2026', dep: '08:00', arr: '08:40', flight: '3225', from: 'ELH', to: 'TYM', tail: 'N821DD' },
+  ];
+  const row = (flight: string, from: string, to: string, last: string): PaxRow => ({ date: '11/25/2026', flight, from, to, last, first: 'X', retDate: '' });
+  const out = [row('3225', 'FXE', 'ELH', 'E1'), row('3225', 'FXE', 'ELH', 'T1'), row('3225', 'FXE', 'ELH', 'T2'), row('3225', 'FXE', 'ELH', 'D1')];
+  const all = [...out, row('3225', 'ELH', 'TYM', 'T1'), row('3225', 'ELH', 'TYM', 'T2'),
+    row('954', 'ELH', 'FXE', 'D1'),                          // day trip back to FXE: stays ELH
+    row('3225', 'ELH', 'TYM', 'OTHER')];                     // boarded at ELH: not one of ours
+  const base = { schedule: async () => legs, passengers: async (_m: string, d: { to?: string }) => d.to ? [] : out, trips: async () => [] };
+  const r = await runSync({ ...base, passengersRange: async () => all }, { date: '2026-11-25', today: '2026-11-24', feedback: [], pool: [] });
+  assertEquals(r.outbound[0].route, 'FXE-ELH');
+  assertEquals(r.outbound[0].dests, [{ to: 'ELH', pax: 2 }, { to: 'TYM', pax: 2 }]);
+  // no range reader (older suite) or a failed read: first stop, as before
+  const r2 = await runSync(base, { date: '2026-11-25', today: '2026-11-24', feedback: [], pool: [] });
+  assertEquals(r2.outbound[0].dests, [{ to: 'ELH', pax: 4 }]);
+  const r3 = await runSync({ ...base, passengersRange: async () => { throw new Error('x'); } }, { date: '2026-11-25', today: '2026-11-24', feedback: [], pool: [] });
+  assertEquals(r3.outbound[0].dests, [{ to: 'ELH', pax: 4 }]);
+  assertEquals(r3.warnings.includes('final destinations not read (first stop shown)'), true);
+});
