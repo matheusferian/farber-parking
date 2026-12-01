@@ -18828,6 +18828,9 @@ function tv4TomorrowCard(r){
 }
 // Biggest text that fits w×h: 1 column while text stays >= minS, then 2, then 3 (status moves under
 // the name in 2-3 columns so names keep their width). Measured off-screen in #tvMeasureProbe.
+// Owner 2026-12-01: on a smaller TV (≈1366 wide) 3 narrow columns cut every name — a column is never narrower than
+// 470 px at 100% (cards scale with --s), so a small screen gets 1–2 wide columns instead.
+var TV4_MIN_COL_W = 470;
 function tv4Fit(html, w, h, minS, maxScale, minCols){
   var probe = document.getElementById('tvMeasureProbe');
   if(!probe || w <= 0 || h <= 0) return {cols:1, s:1};
@@ -18835,7 +18838,8 @@ function tv4Fit(html, w, h, minS, maxScale, minCols){
   var inner = probe.firstChild.firstChild;
   function maxS(cols){
     inner.style.setProperty('--cols', cols); inner.classList.toggle('tv4-multi', cols > 1);
-    var lo = .3, hi = maxScale || 1.0;   // owner 2026-11-06: never bigger than 100% (2 cars looked huge)
+    var lo = .3, hi = Math.min(maxScale || 1.0, w / cols / TV4_MIN_COL_W);   // owner 2026-11-06: never bigger than 100% (2 cars looked huge)
+    if(hi < .3) return 0;
     for(var i = 0; i < 14; i++){ var mid = (lo + hi) / 2; inner.style.setProperty('--s', mid);
       if(inner.scrollHeight <= h && inner.scrollWidth <= w + 1) lo = mid; else hi = mid; }
     return lo;
