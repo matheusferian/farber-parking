@@ -18284,6 +18284,17 @@ function tvMakersDestTags(dd){
   return '<span class="mk-dtags">'+(dd.stop ? '<span class="mk-stop">1ST STOP</span>'+tag(dd.stop, 0)+'<span class="mk-then">&#8250;</span>' : '')+
     dd.list.map(function(d){ return tag(d.to, dd.list.length > 1 ? d.pax : 0); }).join('')+'</span>';
 }
+// Owner 2026-12-01 (TV photo): on a smaller TV the TODAY column (it has the extra Status column) is too narrow
+// for 2 bag tags, they wrapped to a 2nd line and the row cut it. The tags stay on one line and shrink just
+// enough to fit (never below 55%). Runs every time a page is shown (tvShowPage).
+function tvMakersFitTags(root){
+  if(!root) return;
+  Array.prototype.forEach.call(root.querySelectorAll('.mk-dtags'), function(el){
+    el.style.transform = '';
+    var avail = el.parentNode ? el.parentNode.clientWidth : 0, need = el.scrollWidth;
+    if(avail > 0 && need > avail + 1) el.style.transform = 'scale(' + Math.max(.55, avail / need).toFixed(3) + ')';
+  });
+}
 function tvMakersRowHtml(f, dayKey, nextKey, withStatus, grp){
   var dd = tvMakersDests(f), dest = dd.main;
   var code = (typeof MF_TAG_CODE !== 'undefined' && MF_TAG_CODE[dest]) || dest;
@@ -19907,6 +19918,7 @@ function tvShowPage(idx){
     if(p) p.classList.toggle('tv-page-active', i===idx);
   }
   try { tv4PostFit(document.getElementById('tvPageBody'+idx)); } catch(e) {}
+  try { tvMakersFitTags(document.getElementById('tvPageBody'+idx)); } catch(e) {}
   var TV5_NAMES = {today:'TODAY', makers:'DEPARTURES', tomorrow:'TOMORROW', checkin:'CHECK-IN', ops:'OPERATIONS'};
   var tkp = document.getElementById('tvTickerPage');
   if(tkp && _tv.pageKinds) tkp.textContent = (TV5_NAMES[_tv.pageKinds[idx]] || '') + ' \u00b7 ' + (idx + 1) + '/' + _tv.pageCount;
