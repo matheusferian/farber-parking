@@ -139,7 +139,8 @@
 // v218: Live sync iPad/iPhone — channel watchdog + rejoin on wake, ~0.6 s updates, open car card follows (owner 11/20).
 // v245: Flight changed by the Makers robot → red bar on every device until the new flight tag prints (owner 11/29).
 // v247: TV Departures TODAY — 2 bag tags stay on one line and shrink to fit (no cut tag on a smaller TV) (owner 12/01).
-var CACHE_VERSION = 'v247';
+// v248: WhatsApp button on the car sheet when Notes contain WHATSAPP (owner 12/02).
+var CACHE_VERSION = 'v248';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [

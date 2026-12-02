@@ -9555,6 +9555,23 @@ function dxOpen(id){
   d.open = true;
   try { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e) { d.scrollIntoView(); }
 }
+// WhatsApp button (owner 12/02): shows only when the car's Notes contain
+// WHATSAPP. Opens WhatsApp with the last message staff texted this guest,
+// so the same words go out on WhatsApp too. Staff press Send themselves.
+function waNoteOn(r){ return /\bWHATSAPP\b/i.test(String(r&&r.obs||'')); }
+function waLink(r,text){
+  var d=String(r.phone||'').replace(/\D/g,''); var intl=guestPhoneIntl(r.phone);
+  if(intl) d=String(intl).replace(/\D/g,''); else if(d.length===10) d='1'+d;
+  return 'https://wa.me/'+d+(text?'?text='+encodeURIComponent(text):'');
+}
+async function waFillText(r){
+  try{
+    var rows=await smsApi('/rest/v1/airvalet_sms_messages?select=body&passenger_id=eq.'+r.id+'&direction=eq.outbound&message_type=eq.REPLY&order=created_at.desc&limit=1');
+    var body=rows&&rows[0]&&rows[0].body; if(!body) return;
+    body=String(body).replace(/^Farber Parking( at [^:]+)?:\s*/,'Hi! This is Makers Air Valet by Farber Parking. ');
+    var a=document.getElementById('dxWa'); if(a) a.href=waLink(r,body);
+  }catch(e){}
+}
 function showDet(id){
   _editChanges={};
   var r=null;for(var i=0;i<data.length;i++){if(data[i].id===id){r=data[i];break;}}
@@ -9617,6 +9634,8 @@ function showDet(id){
     :(r.status==='DELIVERED'?'<div class="dx-done"><b>Delivered</b>'+deliveryMethodHtml(r.delivery_type)+(r.previous_delivery_location?'<small>From '+escapeHTML(r.previous_delivery_location)+'</small>':'')+'</div>':''))+
     (r.phone?'<div class="dx-2"><button type="button" class="dx-b dx-b-link" onclick="sendGenericTextSms('+r.id+')">Text guest</button>'+
       '<a class="dx-b dx-b-link" href="tel:'+telHref+'">Call</a></div>':'')+
+    // WhatsApp only for a car whose note says WHATSAPP (owner 12/02: one guest at a time).
+    (r.phone&&waNoteOn(r)?'<a id="dxWa" class="dx-b dx-wa" target="_blank" rel="noopener" href="'+escapeHTML(waLink(r,''))+'">WhatsApp</a>':'')+
     '<div id="detHero" class="dx-hero" hidden></div>'+
     (r.archived_by?'<div class="dx-note">Archived by <b>'+escapeHTML(r.archived_by)+'</b> · '+escapeHTML(r.archived_at||'')+'</div>':'')+
     (isApproxRecord(r)&&r.status!=='DELIVERED'?
@@ -9674,6 +9693,7 @@ function showDet(id){
     if(sb) sb.addEventListener('click',function(){saveEdits(parseInt(sb.dataset.rid));});
   },50);
   document.getElementById('detOv').classList.add('on');
+  if(r.phone&&waNoteOn(r)) waFillText(r);
   carPhotosLoad(r);
   loadPassengerChangeHistory(r);
   vpLoadStaff(r);
