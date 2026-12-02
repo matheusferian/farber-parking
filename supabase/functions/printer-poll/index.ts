@@ -75,7 +75,7 @@ async function pick(): Promise<Picked | null> {
       }
     }
   }
-  const { data: pax } = await admin.from('passengers').select('id,name,return_flight,departure_time,return_operator,delivery_at_customs').eq('ret', retOf(job.date)).eq('status', 'PENDING');
+  const { data: pax } = await admin.from('passengers').select('id,name,return_flight,departure_time,return_operator,delivery_at_customs,not_returning_with_makers_air').eq('ret', retOf(job.date)).eq('status', 'PENDING');
   const slips = buildSlips(((pax || []) as Pax[]).filter((p) => !skip.has(p.id)), matches, keepFor(job.kind));
   const ids = slips.flatMap((s) => s.ids);
   const base = { job_key: job.key, kind: job.kind, service_date: job.date, updated_at: now.toISOString() };
