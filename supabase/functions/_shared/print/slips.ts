@@ -4,7 +4,13 @@
 //   2 PM  → tomorrow's cars on flights landing up to 1 PM (owner 2026-11-27: "voos de amanhã até 13 hrs")
 // Only name, flight and arrival time are printed.
 
-export type Pax = { id: number; name: string; return_flight?: string | null; departure_time?: string | null };
+export type Pax = { id: number; name: string; return_flight?: string | null; departure_time?: string | null;
+  return_operator?: string | null; delivery_at_customs?: boolean | null };
+
+// Car goes to Customs, not back to the hangar (owner 12/02): Ascend returns and
+// approved Makers Customs exceptions. Printed next to the name.
+export const atCustoms = (p: Pax) => String(p.return_operator || '').toUpperCase() === 'ASCEND'
+  || (String(p.return_operator || 'MAKERS').toUpperCase() === 'MAKERS' && p.delivery_at_customs === true);
 export type Match = { passenger_id: number; registration?: string | null; flight_number?: string | null; arrival_time?: string | null; kind?: string };
 export type Slip = { flight: string; time: string; names: string[]; ids: number[] };
 
@@ -28,7 +34,7 @@ export function buildSlips(pax: Pax[], matches: Match[], keep: (time: string) =>
     const flight = num ? `${tail} #${num}` : tail;
     const key = `${time}|${flight}`;
     const g = groups.get(key) || { flight, time, names: [], ids: [] };
-    g.names.push(String(p.name || '').trim().toUpperCase().slice(0, 40)); g.ids.push(p.id);
+    g.names.push(String(p.name || '').trim().toUpperCase().slice(0, 32) + (atCustoms(p) ? ' - CUSTOMS' : '')); g.ids.push(p.id);
     groups.set(key, g);
   }
   const out = [...groups.values()];

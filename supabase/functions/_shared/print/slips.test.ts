@@ -42,3 +42,14 @@ Deno.test('xml escapes names and has one cut per flight', () => {
   assertEquals((x.match(/<cut /g) || []).length, 1);
   assertEquals(x.includes('<printjobid>am-2026-11-27~1</printjobid>'), true);
 });
+
+Deno.test('Customs cars are marked on the slip (Ascend + Makers exception)', () => {
+  const pax = [
+    { id: 1, name: 'Ken Morgan', return_operator: 'ASCEND', departure_time: '14:00', return_flight: 'XX' },
+    { id: 2, name: 'Mike Pace', return_operator: 'MAKERS', delivery_at_customs: true, departure_time: '14:00', return_flight: 'XX' },
+    { id: 3, name: 'Ann Hangar', return_operator: 'MAKERS', delivery_at_customs: false, departure_time: '14:00', return_flight: 'XX' },
+  ];
+  const s = buildSlips(pax, [], () => true);
+  const names = s[0].names;
+  if (!names.includes('KEN MORGAN - CUSTOMS') || !names.includes('MIKE PACE - CUSTOMS') || !names.includes('ANN HANGAR')) throw new Error(JSON.stringify(names));
+});
