@@ -97,6 +97,26 @@ async function pick(): Promise<Picked | null> {
   return { jobId: `${job.key}~${attempts}`, epos: eposXml(slips, dayLabel(job.date), stamp), flights: slips.length, cars: ids.length };
 }
 
+// Owner 2026-12-05 ("manda pelo ipad"): a key tag queued by staff ({action:'queue'}) goes out on the iPad's
+// next ask, before the slips. Same claim rules: 3 minutes per try, 3 tries, then left alone (12 h at most).
+type TagPicked = { jobId: string; soap: string };
+async function pickTag(): Promise<TagPicked | null> {
+  const since = new Date(Date.now() - 12 * 3600_000).toISOString();
+  const { data: rows } = await admin.from('airvalet_print_jobs').select('job_key,status,attempts,sent_at,soap')
+    .eq('kind', 'tag').in('status', ['queued', 'sent']).lt('attempts', 3).gt('created_at', since).order('created_at', { ascending: true }).limit(10);
+  for (const row of rows || []) {
+    if (!row.soap) continue;
+    if (row.status === 'sent' && row.sent_at && Date.now() - new Date(row.sent_at).getTime() < 3 * 60_000) continue;
+    const attempts = (row.attempts || 0) + 1, now = new Date().toISOString();
+    const { data: won } = await admin.from('airvalet_print_jobs').update({ status: 'sent', attempts, sent_at: now, updated_at: now })
+      .eq('job_key', row.job_key).eq('attempts', row.attempts || 0).select('job_key');
+    if (!won || !won.length) continue;
+    console.log(JSON.stringify({ event: 'print_sent', job: row.job_key, attempts }));
+    return { jobId: `${row.job_key}~${attempts}`, soap: row.soap };
+  }
+  return null;
+}
+
 async function getRequest(): Promise<Response> {
   const p = await pick();
   return p ? xml(printRequestInfo(p.epos, p.jobId)) : nothing();
@@ -104,7 +124,7 @@ async function getRequest(): Promise<Response> {
 
 async function markDone(jobId: string, ok: boolean, note: string) {
   const key = String(jobId || '').split('~')[0];
-  if (!/^(am|pm)-\d{4}-\d{2}-\d{2}$/.test(key)) return;
+  if (!/^(am|pm)-\d{4}-\d{2}-\d{2}$/.test(key) && !/^tag-\d+-\d+$/.test(key)) return;
   await admin.from('airvalet_print_jobs').update({ status: ok ? 'printed' : 'failed', printed_at: ok ? new Date().toISOString() : null,
     last_result: note.slice(0, 500), updated_at: new Date().toISOString() }).eq('job_key', key);
   console.log(JSON.stringify({ event: 'print_result', job: key, ok }));
@@ -121,7 +141,25 @@ async function appRequest(req: Request): Promise<Response> {
   if (!OPS.includes(String(role))) return jsonRes(403, { ok: false, error: { code: 'FORBIDDEN' } });
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { body = {}; }
+  if (body.action === 'queue') {
+    // A key tag as the app prints it (one SOAP envelope with one epos-print page), for one passenger.
+    const soap = String(body.soap || ''), pid = Number(body.passenger_id), ticket = String(body.ticket || '').slice(0, 40);
+    if (!Number.isInteger(pid) || pid <= 0 || soap.length > 200_000 || !soap.startsWith('<s:Envelope')
+        || (soap.match(/<epos-print[\s>]/g) || []).length !== 1 || !soap.endsWith('</s:Envelope>')) {
+      return jsonRes(400, { ok: false, error: { code: 'BAD_TAG' } });
+    }
+    const { data: pax } = await admin.from('passengers').select('id,ticket').eq('id', pid).maybeSingle();
+    if (!pax) return jsonRes(404, { ok: false, error: { code: 'NO_PASSENGER' } });
+    const key = `tag-${pid}-${Date.now()}`, now = new Date().toISOString();
+    const { error } = await admin.from('airvalet_print_jobs').insert({ job_key: key, kind: 'tag', service_date: etParts().date, status: 'queued',
+      attempts: 0, passenger_ids: [pid], flights: 0, soap, ticket: ticket || pax.ticket, created_by: u.user.email || u.user.id, updated_at: now });
+    if (error) return jsonRes(500, { ok: false, error: { code: 'QUEUE_FAILED' } });
+    console.log(JSON.stringify({ event: 'tag_queued', job: key }));
+    return jsonRes(200, { ok: true, job: key });
+  }
   if (body.action === 'due') {
+    const t = await pickTag();
+    if (t) return jsonRes(200, { ok: true, job: t.jobId, soap: t.soap, flights: 0, cars: 1 });
     const p = await pick();
     if (!p) return jsonRes(200, { ok: true, job: null });
     const soap = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>' + p.epos + '</s:Body></s:Envelope>';
