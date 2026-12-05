@@ -21,7 +21,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { MakersSuite, MakersSuiteError } from '../_shared/makers/suite.ts';
-import { type AscendOut, ascendOfRun, HeldCar, lookupReturn, runSync, runWatch, SyncResult } from '../_shared/makers/sync.ts';
+import { type AscendOut, ascendOfRun, HeldCar, lookupReturn, runLive, runSync, runWatch, SyncResult } from '../_shared/makers/sync.ts';
 import { carUpdate, diffMoves, type Move, moveLine, normT, seenOf, boardOf } from '../_shared/makers/moves.ts';
 import { Feedback, parseDate } from '../_shared/manifest/match.ts';
 import { notifyCategory } from '../_shared/notify/staff.ts';
@@ -152,12 +152,22 @@ Deno.serve(async (req) => {
   // Owner 2026-11-08 (staff schedule): every Monday 8 AM Fort Lauderdale, next week's days with 2+ flights at
   // 6:45 AM or 12:45 PM. cron body {"week":"next"} (fires 12 and 13 UTC; only the 8 AM ET run works) or
   // {"week":"next","force":true} for an on-demand run.
-  let weekRun = false, forecastRun = false, watchRun = false;
+  let weekRun = false, forecastRun = false, watchRun = false, liveRun = false;
   // Owner 2026-11-08: demand forecast every morning, 5 AM Fort Lauderdale (cron 'makers-forecast' fires 9 and 10 UTC),
   // or {"forecast":true,"force":true} on demand.
   // Owner 2026-11-12 (flight changes): quick check of TODAY's arrivals every 30 minutes, 6:30 AM to 6 PM Fort
   // Lauderdale (cron 'makers-watch' every :00 and :30 UTC).
-  if (isCron && cronBody.watch === true) {
+  // Owner 2026-12-05 ("tudo em tempo real na TV… delay de 5 minutos"): live reading of TODAY and TOMORROW every
+  // 5 minutes, 5 AM to 9 PM Fort Lauderdale (cron 'makers-live' every 5 min). It replaces the 30-min quick check.
+  // The slots of the other runs are skipped (one run at a time): 5 AM forecast, 6 AM / 11 AM / 3 PM / 4:30 PM /
+  // 7 PM full runs, Monday 8 AM weekly peaks.
+  if (isCron && cronBody.live === true) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+    const now = (+p.hour % 24) * 60 + +p.minute;
+    const busy = [5 * 60, 6 * 60, 11 * 60, 15 * 60, 16 * 60 + 30, 19 * 60, ...(p.weekday === 'Mon' ? [8 * 60] : [])];
+    if (cronBody.force !== true && (now < 5 * 60 || now > 21 * 60 || busy.some((b) => now >= b && now < b + 5))) return json(200, { ok: true, skipped: 'live: 5 AM–9 PM Fort Lauderdale, every 5 min' });
+    liveRun = true; target = etDay(0);
+  } else if (isCron && cronBody.watch === true) {
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date()).map((x) => [x.type, x.value]));
     const h = +p.hour % 24, half = +p.minute >= 25 && +p.minute < 55 ? 30 : 0, hh = +p.minute >= 55 ? h + 1 : h;
     const slot = hh * 60 + half;
@@ -267,7 +277,7 @@ Deno.serve(async (req) => {
   // The previous reading of the same day, full or quick: its matches are the baseline.
   const prevMatches = async (day: string) => {
     const { data } = await admin.from('airvalet_manifest_scans').select('created_at,result')
-      .eq('service_date', day).in('usage->>mode', ['makers_sync', 'makers_watch']).eq('usage->>ok', 'true')
+      .eq('service_date', day).in('usage->>mode', ['makers_sync', 'makers_watch', 'makers_live']).eq('usage->>ok', 'true')
       .order('created_at', { ascending: false }).limit(1).maybeSingle();
     return data && Array.isArray(data.result?.matches) ? data.result.matches as Record<string, unknown>[] : null;
   };
@@ -292,6 +302,20 @@ Deno.serve(async (req) => {
     }
     return n;
   };
+  // Owner 2026-12-05 ("se algum passageiro que tiver carro cancelar ou mudar o voo, eu preciso que isso seja
+  // rastreado"): every flight change of a guest with a car here goes to the car's history (activity_log), also
+  // when the car itself was not changed (no longer on a flight, now on one, unsure, or a value staff typed).
+  const logMoves = async (moves: Move[], pool: (HeldCar & { loc?: string | null })[], day: string) => {
+    const rows = moves.filter((x) => !(x as Move & { car_updated?: boolean }).car_updated).map((x) => {
+      const car = pool.find((c) => c.id === x.passenger_id);
+      const was = x.was_flight ? `${x.was_flight} ${x.was_time || ''}`.trim() : '';
+      const now = x.what === 'off' ? 'none' : x.flight ? `${x.flight} ${x.time || ''}`.trim() : '';
+      return { ts: etStamp(), action: 'FLIGHT_NOTE', passenger: car?.name || x.system_name, ticket: String(car?.ticket || x.ticket || ''), location: car?.loc || '',
+        detail: `Makers robot (${day === today ? 'today' : day}): ${moveLine(x)}`, passenger_id: x.passenger_id, changed_by: 'Makers robot',
+        field_name: 'makers_flight', old_value: was, new_value: now };
+    });
+    if (rows.length) await admin.from('activity_log').insert(rows);
+  };
   const pushMoves = async (moves: Move[], day: string) => {
     if (!moves.length) return;
     const lines = moves.map((x) => moveLine(x) + ((x as Move & { car_updated?: boolean }).car_updated ? (x.what === 'swap' ? ' Car tail updated — reprint the key tag.' : ' Car time updated.') : ''));
@@ -307,6 +331,63 @@ Deno.serve(async (req) => {
     } catch (e) { console.log(JSON.stringify({ event: 'ascend_sync.error', msg: (e as Error)?.name })); }
   };
 
+  if (liveRun) {
+    const days = [etDay(0), etDay(1)];
+    const out: Record<string, unknown>[] = [];
+    try {
+      const [{ data: cars, error: cErr }, { data: fb, error: fErr }] = await Promise.all([
+        admin.from('passengers').select('id,ticket,name,ret,status,deldate,return_flight,departure_time,return_operator,ts,archived_at,loc').in('status', ['PENDING', 'NO DATE']).limit(2000),
+        admin.from('airvalet_manifest_feedback').select('manifest_name,system_name,verdict').limit(5000),
+      ]);
+      if (cErr || fErr) throw new Error('LOOKUP_FAILED');
+      const pool = (cars || []).filter((c) => !c.archived_at).map((c) => ({ ...c, checkin: parseDate(String(c.ts || '').split(',')[0]) }));
+      const held = new Set(pool.map((c) => c.id));
+      const suite = new MakersSuite();
+      await suite.login(user, pass);
+      for (const day of days) {
+        const prev = await prevMatches(day);
+        // Departures: what changed since the previous reading of this day (live or full), anonymous keys only.
+        const { data: prevRow } = await admin.from('airvalet_manifest_scans').select('created_at,result')
+          .eq('service_date', day).in('usage->>mode', ['makers_sync', 'makers_live']).eq('usage->>ok', 'true')
+          .order('created_at', { ascending: false }).limit(1).maybeSingle();
+        const r = await runLive(suite, { date: day, pool, feedback: (fb || []) as Feedback[], keySecret: Deno.env.get('MAKERS_SYNC_SECRET') || undefined });
+        const moves = prev ? diffMoves(prev, r.match.matches, held) : [];
+        if (moves.length) { await applyMoves(moves, pool); await logMoves(moves, pool, day); }
+        let changes: { since: string; items: DepChange[]; lines: string[] } | null = null;
+        const prevOut = prevRow?.result?.kv === KEY_VERSION ? prevRow?.result?.outbound as DepFlight[] | undefined : undefined;
+        if (prevRow && Array.isArray(prevOut)) {
+          const items = diffDepartures(prevOut, r.outbound as DepFlight[]);
+          changes = { since: prevRow.created_at, items, lines: items.map(changeLine) };
+        }
+        await admin.from('airvalet_manifest_scans').insert({ created_by: userId, service_date: day,
+          result: { kv: KEY_VERSION, date: day, inbound: r.inbound, outbound: r.outbound, changes, moves, matches: seenOf(r.match.matches), board: boardOf(r.match.matches), warnings: r.warnings },
+          usage: { mode: 'makers_live', ok: true, cron: isCron, secs: Math.round((Date.now() - t0) / 1000) } });
+        await pushMoves(moves, day);
+        await saveAscend(day, r.ascend);
+        out.push({ date: day, inbound: r.inbound.length, outbound: r.outbound.length, matches: r.match.matches.length, moves: moves.length, changes: changes ? changes.items.length : 0 });
+      }
+      // Live readings are kept 2 days (the TV only needs today and tomorrow).
+      await admin.from('airvalet_manifest_scans').delete().eq('usage->>mode', 'makers_live').lt('created_at', new Date(Date.now() - 2 * 864e5).toISOString());
+      await unlock();
+      return json(200, { ok: true, live: true, days: out, secs: Math.round((Date.now() - t0) / 1000) });
+    } catch (e) {
+      const code = e instanceof MakersSuiteError ? e.code : 'READ_FAILED';
+      console.log(JSON.stringify({ event: 'makers_live.error', code, msg: (e as Error).message }));
+      const stop = code === 'LAYOUT' || code === 'BLOCKED' || code === 'LOGIN_FAILED';
+      // Same as the quick check: a refused login or a changed page stops every robot run; anything else is only
+      // logged and the next live reading tries again in 5 minutes.
+      await admin.from('airvalet_manifest_scans').insert({ created_by: userId, service_date: today, result: { error: code },
+        usage: { mode: stop ? 'makers_sync' : 'makers_live', ok: false, cron: isCron } });
+      if (stop) await notifyCategory(deps, 'DAILY', {
+        title: code === 'LOGIN_FAILED' ? 'Makers robot could not read the flights' : 'Makers robot STOPPED — Makers page changed',
+        body: code === 'LOGIN_FAILED' ? 'Makers Air Suite did not accept the login. Did the password change? Tell Matheus. The robot stopped trying.'
+          : 'Nothing was changed in Makers. The robot stopped and will not run again until it is fixed. Tell Matheus.',
+        url: '/?mf=1', tag: 'makers-sync-error' });
+      await unlock();
+      return json(200, { ok: false, error: { code }, days: out });
+    }
+  }
+
   if (watchRun) {
     try {
       const [{ data: cars, error: cErr }, { data: fb, error: fErr }] = await Promise.all([
@@ -321,6 +402,7 @@ Deno.serve(async (req) => {
       const w = await runWatch(suite, { date: today, pool, feedback: (fb || []) as Feedback[] });
       const moves = prev ? diffMoves(prev, w.match.matches, new Set(pool.map((c) => c.id))) : [];
       const updated = moves.length ? await applyMoves(moves, pool) : 0;
+      if (moves.length) await logMoves(moves, pool, today);
       await admin.from('airvalet_manifest_scans').insert({ created_by: userId, service_date: today, result: { kv: KEY_VERSION, date: today, matches: seenOf(w.match.matches), moves, inbound: w.inbound, board: boardOf(w.match.matches) },
         usage: { mode: 'makers_watch', ok: true, cron: isCron, secs: Math.round((Date.now() - t0) / 1000) } });
       await admin.from('airvalet_manifest_scans').delete().eq('usage->>mode', 'makers_watch').lt('created_at', new Date(Date.now() - 3 * 864e5).toISOString());
@@ -419,7 +501,7 @@ Deno.serve(async (req) => {
   // Flight changes since the previous reading of this day (full or quick). At 6 AM that is last night's 11 PM
   // reading, so the morning report says who changed overnight.
   const moves = prevForMoves ? diffMoves(prevForMoves, m.matches, new Set(heldPool.map((c) => c.id)), new Set(no_show.map((x) => x.passenger_id))) : [];
-  if (moves.length) await applyMoves(moves, heldPool);
+  if (moves.length) { await applyMoves(moves, heldPool); await logMoves(moves, heldPool, date); }
   const saved = {
     kv: KEY_VERSION,
     moves,

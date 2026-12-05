@@ -226,6 +226,20 @@ export async function runWatch(suite: SuiteLike, o: { date: string; pool: HeldCa
   return { inbound, match: matchManifest(pagesOf(inbound, inPax, o.date, L), o.pool, o.feedback), ascend: ascendOut(L, outPax) };
 }
 
+// Owner 2026-12-05 ("tudo em tempo real na TV, com delay de 5 minutos"): the live reading every 5 minutes, for
+// today AND tomorrow — that day's schedule, its arrivals at FXE (matched with our cars: who moved or cancelled)
+// and its departures (counts + anonymous keys, no names). 4 read-only searches a day; never the per-car return
+// lookups of the full run (those stay on the full runs).
+export async function runLive(suite: SuiteLike, o: { date: string; pool: HeldCar[]; feedback: Feedback[]; keySecret?: string }): Promise<{ inbound: FlightSummary[]; outbound: FlightSummary[]; match: MatchResult; ascend: AscendOut[]; warnings: string[] }> {
+  const warnings: string[] = [];
+  const L = await suite.schedule(isoToMdy(o.date));
+  const inPax = (await suite.passengers(isoToMdy(o.date), { to: 'FXE' })).filter((r) => !isPetRow(r));
+  const outPax = (await suite.passengers(isoToMdy(o.date), { from: 'FXE' })).filter((r) => !isPetRow(r));
+  const inbound = inboundOf(L, inPax);
+  const outbound = await departuresOf(suite, o.date, L, inPax, outPax, o.keySecret, warnings);
+  return { inbound, outbound, match: matchManifest(pagesOf(inbound, inPax, o.date, L), o.pool, o.feedback), ascend: ascendOut(L, outPax), warnings };
+}
+
 // Ascend flights leaving FXE with people on board, earliest first (Ascend reminders). dest = where most of them go.
 export type AscendOut = { flight: string; route: string; dest: string; time: string; pax: number; tail: string };
 export function ascendOut(L: Leg[], outPax: PaxRow[]): AscendOut[] {
@@ -256,6 +270,16 @@ export async function runSync(suite: SuiteLike, o: { date: string; today: string
   const L = await legs(o.date), inPax = await arrivals(o.date), outPax = humans(await suite.passengers(isoToMdy(o.date), { from: 'FXE' }));
   // The report can list the same person twice (both legs of one booking): count each name once.
   const inbound = inboundOf(L, inPax);
+  const outbound = await departuresOf(suite, o.date, L, inPax, outPax, o.keySecret, warnings);
+  const match = matchManifest(pagesOf(inbound, inPax, o.date, L), o.pool, o.feedback);
+  return await runSyncRest(suite, o, { L, inbound, outbound, match, outPax, warnings, arrivals });
+}
+
+// Departures from FXE that day, one line per flight, with anonymous passenger keys (changes.ts) — shared by the
+// full run and the live reading (owner 2026-12-05).
+export async function departuresOf(suite: SuiteLike, date: string, L: Leg[], inPax: PaxRow[], outPax: PaxRow[], keySecret: string | undefined, warnings: string[]): Promise<FlightSummary[]> {
+  const humans = (rows: PaxRow[]) => rows.filter((r) => !isPetRow(r));
+  const o = { date, keySecret };
   // Departures: one line per flight (owner: destination only, no stops). Each passenger is counted once;
   // a return booked the same day is a day trip.
   const sameDay = (d: string) => { const m = d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return !!m && `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` === o.date; };
@@ -288,7 +312,13 @@ export async function runSync(suite: SuiteLike, o: { date: string; today: string
     for (const r of outPax) if (r.flight === f.flight && (!leg || legFor(L, r, 'out') === leg)) keys.add(await paxKey(r.last, r.first, o.keySecret));
     f.ids = [...keys].sort();
   }
-  const match = matchManifest(pagesOf(inbound, inPax, o.date, L), o.pool, o.feedback);
+  return outbound;
+}
+
+// The rest of the full run (surname checks, return dates of every car we hold, follow-up guests, check-in names).
+async function runSyncRest(suite: SuiteLike, o: { date: string; today: string; pool: HeldCar[]; feedback: Feedback[]; maxLookups?: number; keySecret?: string },
+  r: { L: Leg[]; inbound: FlightSummary[]; outbound: FlightSummary[]; match: MatchResult; outPax: PaxRow[]; warnings: string[]; arrivals: (iso: string) => Promise<PaxRow[]> }): Promise<SyncResult> {
+  const { L, inbound, outbound, match, outPax, warnings, arrivals } = r;
   if (suite.passengersByLast) {
     let n = 0;
     for (const m of match.matches) {

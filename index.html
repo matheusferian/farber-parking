@@ -17889,7 +17889,9 @@ function tvWelcomeBackBadge(r){
 // plane actually leaves). Flights with 0 passengers never show (freight,
 // pilot training). No data for a day → that column says so; no data at all →
 // no page. Reduced motion → no flips, no blink.
-var TV_MAKERS_FETCH_MS = 300000;      // the robot reads Makers 2-4× a day; 5 min is plenty
+var TV_MAKERS_FETCH_MS = 60000;       // owner 2026-12-05: the robot reads Makers every 5 min (live) — the TV asks every minute
+var TV_MAKERS_LIVE_MIN = 15;          // LIVE while the newest reading is under 15 min old
+var TV_MAKERS_RECENT_MIN = 60;        // a +/− on a flight stays 60 min
 var TV_MAKERS_BOARDING_MIN = 30;      // BOARDING from 30 min before the scheduled time
 var TV_MAKERS_DEPARTED_MIN = 5;       // struck through 5 min after the scheduled time
 // ── JET RUNWAY RIDES (owner 2026-11-11, mockups approved) ──────────────
@@ -18206,6 +18208,33 @@ function tvMakersChangeFor(dayKey, f){
   for(var i = 0; i < items.length; i++){ if(String(items[i].flight) === String(f.flight) && items[i].dest === dest) return items[i]; }
   return null;
 }
+// Owner 2026-12-05 (live board): how many people a flight gained or lost in the last 60 min (live readings),
+// and when the newest of those changes happened. Counts only — the robot keeps no other passenger's name.
+function tvMakersRecentFor(dayKey, f){
+  var day = tvMakersDay(dayKey), list = day && day.recent && day.recent.departures;
+  if(!list || !list.length) return null;
+  var dest = String(f.route || '').replace(/^FXE-/, ''), first = null, last = null, isNew = false;
+  list.forEach(function(r){ (r.items || []).forEach(function(c){
+    if(String(c.flight) !== String(f.flight) || c.dest !== dest) return;
+    if(!first || r.at < first.at) first = {at: r.at, c: c};
+    if(!last || r.at > last.at) last = {at: r.at, c: c};
+    if(c.status === 'new') isNew = true;
+  }); });
+  if(!first) return null;
+  var delta = (Number(f.pax) || 0) - (Number(first.c.pax_from) || 0);
+  var mins = Math.max(0, Math.round((Date.now() - new Date(last.at).getTime()) / 60000));
+  if(!isNew && !delta && !last.c.time_from && !last.c.tail_from) return null;
+  return {delta: delta, isNew: isNew, mins: mins, time_from: last.c.time_from || '', tail_from: last.c.tail_from || ''};
+}
+function tvMakersAgo(m){ return m < 1 ? 'just now' : m + ' min ago'; }
+// LIVE / last update for a day column: LIVE (pulsing) while the newest reading is under 15 min old.
+function tvMakersLiveHtml(day){
+  var at = day && (day.live_at || day.at) ? new Date(day.live_at || day.at) : null;
+  if(!at || isNaN(at)) return '';
+  var mins = Math.max(0, Math.round((Date.now() - at.getTime()) / 60000));
+  if(day.live_at && mins <= TV_MAKERS_LIVE_MIN) return ' &middot; <span class="mk-live"><i></i>LIVE</span> <span class="mk-live-ago">updated '+tvMakersAgo(mins)+'</span>';
+  return ' &middot; updated '+escapeHTML(at.toLocaleString('en-US', {weekday:'short', hour:'numeric', minute:'2-digit'}));
+}
 // One TV alert per new set of changes (skipped on the first load, so a reload never replays old news).
 // Owner 2026-11-10: no "Departures changed" pop-up alerts (cancelled / new / moved flights) on the TV for now.
 var TV_MAKERS_CHANGE_ALERTS = false;
@@ -18324,7 +18353,8 @@ function tvMakersRowHtml(f, dayKey, nextKey, withStatus, grp){
   var dayTrips = typeof mfDayTrips === 'function' ? mfDayTrips(f) : 0;
   var st = withStatus ? tvMakersStatus(f, dayKey, nextKey) : null;
   var chg = tvMakersChangeFor(dayKey, f);
-  var cls = 'mk-row' + (st ? ' mk-' + st.code.toLowerCase() : '') + (chg ? ' mk-upd' : '') + (grp ? ' ' + grp : '');
+  var rc = tvMakersRecentFor(dayKey, f);
+  var cls = 'mk-row' + (st ? ' mk-' + st.code.toLowerCase() : '') + (chg ? ' mk-upd' : '') + (rc ? ' mk-live-chg' + (rc.delta < 0 ? ' mk-live-down' : '') : '') + (grp ? ' ' + grp : '');
   var key = dayKey + '|' + f.time + '|' + f.flight;
   return '<div class="'+cls+'" data-mk-key="'+escapeHTML(key)+'">'+
     '<div class="mk-time" data-flap="'+escapeHTML(key+'|t')+'" data-val="'+escapeHTML(tm.t)+'">'+tvFlapHtml(tm.t, 5)+'<small>'+tm.ap+'</small></div>'+
@@ -18334,7 +18364,8 @@ function tvMakersRowHtml(f, dayKey, nextKey, withStatus, grp){
       '<span class="mk-fn">Flight '+escapeHTML(String(f.flight || ''))+
       (ascend ? '<img class="mk-asc" src="assets/ascend-logo.png" alt="Ascend">' : '')+
       (dayTrips ? '<span class="mk-dt">'+dayTrips+' DAY TRIP</span>' : '')+
-      (chg ? '<span class="mk-updtag">UPDATED'+(chg.pax_from !== chg.pax_to && chg.status !== 'new' ? ' &middot; WAS '+chg.pax_from : '')+'</span>' : '')+'</span></div>'+
+      (rc ? '<span class="mk-livetag'+(rc.delta < 0 ? ' mk-livetag-down' : '')+'">'+(rc.isNew ? 'NEW FLIGHT' : rc.delta ? (rc.delta > 0 ? '+' : '&minus;')+Math.abs(rc.delta)+' PAX' : rc.time_from ? 'TIME CHANGED' : 'PLANE CHANGED')+' &middot; '+tvMakersAgo(rc.mins)+'</span>'
+        : chg ? '<span class="mk-updtag">UPDATED'+(chg.pax_from !== chg.pax_to && chg.status !== 'new' ? ' &middot; WAS '+chg.pax_from : '')+'</span>' : '')+'</span></div>'+
     (function(){ var now = Number(f.pax) || 0, was = tvMakersFirstPax(dayKey, f);   // owner: "9 struck through, then 6"
       return '<div class="mk-pax'+(was != null && was !== now ? ' mk-pax-chg' : '')+'" data-flap="'+escapeHTML(key+'|p')+'" data-val="'+now+'">'+
         (was != null && was !== now && was > 0 ? '<s class="mk-was">'+was+'</s>' : '')+now+'<small>pax</small></div>'; })()+
@@ -18350,8 +18381,7 @@ function tvMakersColumnHtml(label, dayKey, rowH, maxRows, withStatus){
   if(!day) return '<section class="mk-col">'+head(escapeHTML(dayTxt))+'<div class="mk-empty">No departures listed yet.</div></section>';
   var list = tvMakersFlights(day);
   var pax = list.reduce(function(a, f){ return a + (Number(f.pax) || 0); }, 0);
-  var at = day.at ? new Date(day.at) : null;
-  var upd = at && !isNaN(at) ? ' &middot; updated '+escapeHTML(at.toLocaleString('en-US', {weekday:'short', hour:'numeric', minute:'2-digit'})) : '';
+  var upd = tvMakersLiveHtml(day);
   var sub = escapeHTML(dayTxt)+' &middot; '+list.length+' flight'+(list.length === 1 ? '' : 's')+' &middot; '+pax+' pax'+upd;
   if(!list.length) return '<section class="mk-col">'+head(sub)+'<div class="mk-empty">No passenger departures.</div></section>';
   var nextKey = null;
@@ -18385,6 +18415,25 @@ function tvMakersColumnHtml(label, dayKey, rowH, maxRows, withStatus){
 }
 function tvMakersTickerHtml(todayKey, tomorrowKey){
   var bits = [];
+  // Owner 2026-12-05: our guests (a car here) who changed or left their flight in the last 60 min come first.
+  [todayKey, tomorrowKey].forEach(function(dk, idx){
+    var rec = tvMakersDay(dk) && tvMakersDay(dk).recent;
+    ((rec && rec.moves) || []).forEach(function(r){ (r.items || []).forEach(function(x){
+      var who = escapeHTML(typeof tvShortName === 'function' ? tvShortName(x.system_name) : x.system_name) + ' #' + escapeHTML(x.ticket || '');
+      var t = function(h){ var z = tvMakersTime12(h); return z.ap ? z.t + ' ' + z.ap : ''; };
+      var txt = x.what === 'off' ? 'no longer on flight ' + escapeHTML(x.was_flight || '') + (x.was_time ? ' ' + t(x.was_time) : '')
+        : x.what === 'on' ? 'now on flight ' + escapeHTML(x.flight || '') + ' landing ' + t(x.time)
+        : x.what === 'swap' ? 'plane changed on flight ' + escapeHTML(x.flight || '')
+        : x.what === 'unsure' ? 'flight ' + escapeHTML(x.flight || '') + ' lands twice — check in Makers'
+        : 'flight changed ' + t(x.was_time) + ' → <b>' + t(x.time) + '</b>';
+      bits.push('<b class="mk-tk-alert">FLIGHT CHANGE' + (idx ? ' TOMORROW' : '') + '</b> ' + who + ' · ' + txt);
+    }); });
+    ((rec && rec.departures) || []).forEach(function(r){ (r.items || []).forEach(function(c){
+      if(c.status !== 'gone') return;
+      var z = tvMakersTime12(c.time);
+      bits.push('<b class="mk-tk-alert">FLIGHT REMOVED' + (idx ? ' TOMORROW' : '') + '</b> ' + z.t + ' ' + z.ap + ' · ' + escapeHTML(String(c.dest || '')) + ' · ' + (Number(c.pax_from) || 0) + ' pax');
+    }); });
+  });
   var t = tvMakersFlights(tvMakersDay(todayKey)), nx = null;
   for(var i = 0; i < t.length; i++){ var c = tvMakersStatus(t[i], todayKey, null).code; if(c !== 'DEPARTED'){ nx = t[i]; break; } }
   if(nx){ var tm = tvMakersTime12(nx.time);

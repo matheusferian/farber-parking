@@ -140,7 +140,8 @@
 // v245: Flight changed by the Makers robot → red bar on every device until the new flight tag prints (owner 11/29).
 // v247: TV Departures TODAY — 2 bag tags stay on one line and shrink to fit (no cut tag on a smaller TV) (owner 12/01).
 // v248: WhatsApp button on the car sheet when Notes contain WHATSAPP (owner 12/02).
-var CACHE_VERSION = 'v248';
+// v249: TV Makers board LIVE — robot every 5 min (today + tomorrow), LIVE pulse, +/− PAX per flight, guest flight changes in the ticker (owner 12/05).
+var CACHE_VERSION = 'v249';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [

@@ -53,6 +53,13 @@ Retention: robot readings (`airvalet_manifest_scans`, mode `makers_sync`) are de
 quick checks (mode `makers_watch`, every 30 min 6:30 AM–6 PM, today's arrivals only, our guests' ticket +
 name + flight) after **3 days**.
 
+Live reading (owner 2026-12-05, written OK: "Pode fazer de 5 em 5 minutos"): mode `makers_live`, every 5 min
+5 AM–9 PM Fort Lauderdale, today AND tomorrow, 4 read-only searches a day (schedule, arrivals at FXE, departures
+from FXE, the day's island legs) — never the per-car return lookups. It keeps exactly what the full run keeps for
+the TV: flights and counts, other passengers only as anonymous HMAC keys, our own guests' ticket + name + flight.
+Deleted after **2 days**. It replaces the 30-min quick check (cron `makers-watch` paused, not removed). Every flight
+change of a guest with a car here is written to that car's history (`activity_log`, "Makers robot").
+
 Writes to AirValet (owner 2026-11-12, the only one): a guest who moved to another flight that day gets the
 car's `departure_time` (and `return_flight` tail) updated, only while the car still shows the old flight;
 each change is logged in `activity_log` as "Makers robot". Nothing is ever written to Makers.
@@ -61,7 +68,8 @@ The scheduler's copy of each answer (`net._http_response`) holds **counts only**
 ## 4. Who can run it
 
 - **Schedule** (pg_cron, `X-Makers-Sync-Secret`, its own secret, compared in constant time): 6 AM, 11 AM,
-  4:30 PM (today) and 3 PM, 7 PM, 11 PM (tomorrow), Fort Lauderdale time.
+  4:30 PM (today) and 3 PM, 7 PM, 11 PM (tomorrow), Fort Lauderdale time; the live reading every 5 min
+  5 AM–9 PM (today + tomorrow), skipping the slots of the other runs.
 - **By hand: only the owner's login** (`matheusferian@airvalet.local`, ADMIN). Every other login, including
   other ADMIN logins, gets `FORBIDDEN`; the app hides the "Update from Makers" button for them.
 - **Check-in return lookup (owner 2026-11-19, written OK "Sim, autorizo"):** staff logins with an ops role
