@@ -3,7 +3,7 @@
 begin;
 set local lock_timeout = '5s';
 select cron.unschedule('makers-live') where exists (select 1 from cron.job where jobname = 'makers-live');
-update cron.job set active = true where jobname = 'makers-watch';
+select cron.alter_job(jobid, active := true) from cron.job where jobname = 'makers-watch';
 CREATE OR REPLACE FUNCTION public.airvalet_makers_board()
  RETURNS jsonb
  LANGUAGE plpgsql

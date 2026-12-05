@@ -22,7 +22,7 @@ select cron.schedule('makers-live', '*/5 * * * *', $cmd$
     timeout_milliseconds := 120000
   );
 $cmd$);
-update cron.job set active = false where jobname = 'makers-watch';
+select cron.alter_job(jobid, active := false) from cron.job where jobname = 'makers-watch';
 
 create or replace function public.airvalet_makers_board()
  returns jsonb
