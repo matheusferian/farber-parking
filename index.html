@@ -16116,12 +16116,24 @@ function crSetLoading(on){
   if(on) vals.forEach(function(v){v.textContent='…';});
 }
 
+// Owner 2026-12-06 (12/05 closing saved 0 check-ins / 0 delivered / 0 in custody): the counts came from the
+// car list already on the device, which had not loaded yet. The car list is now read fresh from the server
+// here; if it does not load (or comes back empty) the Closing stops with an error + Retry, never saves zeros.
+async function crLoadCars(){
+  var rows;
+  try{ rows=await sbGet(); }catch(e){ throw new Error('the car list did not load ('+(e.message||'connection')+'). Check the connection and tap Retry.'); }
+  if(!Array.isArray(rows)||!rows.length) throw new Error('the car list came back empty. Tap Retry.');
+  var cars=rows.map(mapPassengerRow);
+  try{ cars=cars.concat(await loadPendingOfflineRows()); }catch(e){}
+  return cars;
+}
 async function crLoadAutoData(){
+  var cars=await crLoadCars();
   var checkins=0,delivered=0,inCustody=0;
-  for(var i=0;i<data.length;i++){
-    if(crGetCheckinDateET(data[i])===_crBusinessDate) checkins++;
-    if(crGetDeliveredDateET(data[i])===_crBusinessDate) delivered++;
-    var st=String(data[i].status||'').toUpperCase();
+  for(var i=0;i<cars.length;i++){
+    if(crGetCheckinDateET(cars[i])===_crBusinessDate) checkins++;
+    if(crGetDeliveredDateET(cars[i])===_crBusinessDate) delivered++;
+    var st=String(cars[i].status||'').toUpperCase();
     if(st!=='DELIVERED'&&st!=='ARCHIVED') inCustody++;
   }
   // Cash tips recorded on tickets (A) come from the audited ledger.
@@ -16186,7 +16198,7 @@ async function crLoadAutoData(){
     _crValetsError=true;
   }
 
-  var ltRows=data.filter(function(r){
+  var ltRows=cars.filter(function(r){
     return isTmrw(r.ret)&&r.status!=='DELIVERED'&&r.status!=='ARCHIVED';
   });
   _crLtCount=ltRows.length;
