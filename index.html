@@ -16787,6 +16787,7 @@ var _tv = {
   aircraftLegOwners:null,   // {reg:{passengerId:true}} — which guests own the aircraft's current leg (tvComputeAircraftLegOwners)
   legLanded:null,           // {key, map:{passengerId:landed_at}} — today's landings already seen per guest
   makers:null,              // airvalet_makers_board() — Makers departures today/tomorrow + origins of our guests
+  bags:null,                // airvalet_makers_bags_today() — per flight, how many are checked on the Makers luggage sheet (counts only)
   photos:{},                // passenger_id -> {at, url} — valet pass car photo (e.g. at Customs), blob URL
   spider:{},                // registration -> Spidertracks satellite position (airvalet_spider_board)
   spiderLastFetchAt:null,
@@ -18086,6 +18087,10 @@ async function fetchTvMakersBoard(){
     if(!res.ok) throw new Error('Makers board fetch failed: ' + res.status);
     var b = await res.json();
     _tv.makers = (b && typeof b === 'object') ? b : {};
+    try {   // luggage sheet counts (owner 2026-12-06) — never blocks the board
+      var rb = await fetch(SUPABASE_URL + '/rest/v1/rpc/airvalet_makers_bags_today', { method:'POST', headers: sbHeaders(), body:'{}' });
+      if(rb.ok) _tv.bags = await rb.json();
+    } catch(e) { console.warn('Makers luggage counts unavailable:', e); }
     if(document.body.classList.contains('tv-active')){ try { tvMakersChangeAlerts(); } catch(e) { console.warn('Makers change alerts:', e); } }
     renderTvDashboard();
   } catch(e){
@@ -18297,7 +18302,27 @@ function tvFlapHtml(text, width){
   var s = String(text); while(s.length < width) s = ' ' + s;
   return s.split('').map(function(c){ return c === ':' ? '<span class="mk-fl-sep">:</span>' : tvFlapTile(c); }).join('');
 }
+// Makers luggage sheet (owner 2026-12-06): "quantos passageiros faltam chegar de cada voo" — the robot reads the
+// sheet every 2 min and sends only counts. Total stays the Makers Suite pax; this is how many are checked HERE.
+// Only today, only while the reading is fresh (< 15 min) — an old reading never shows READY.
+var TV_BAGS_FRESH_MIN = 15;
+function tvMakersHere(f, dayKey){
+  var b = _tv.bags; if(!b || !Array.isArray(b.flights) || dayKey !== tvDayKeyOffset(0) || b.day !== dayKey) return null;
+  var at = Date.parse(b.updated_at || ''); if(!isFinite(at) || Date.now() - at > TV_BAGS_FRESH_MIN * 60000) return null;
+  var fl = String(f.flight || '').replace(/\D/g, ''); if(!fl) return null;
+  var same = b.flights.filter(function(x){ return String(x.flight) === fl; });
+  if(same.length > 1){ var tm = String(f.time || '').slice(0, 5); same = same.filter(function(x){ return x.time === tm; }); }
+  return same.length === 1 ? (Number(same[0].arrived) || 0) : null;
+}
+// Owner 2026-12-06: "quando todos os passageiros estiverem aqui colocar READY (piscando) e depois segue os status
+// normal" — READY only replaces ON TIME / NEXT; BOARDING, FINAL CALL, CLOSING DOORS, DELAYED, DEPARTED win.
 function tvMakersStatus(f, dayKey, nextKey){
+  var s = tvMakersStatusBase(f, dayKey, nextKey);
+  if(s.code !== 'SCHEDULED' && s.code !== 'NEXT') return s;
+  var here = tvMakersHere(f, dayKey), pax = Number(f.pax) || 0;
+  return here != null && pax > 0 && here >= pax ? {code:'READY', text:'READY'} : s;
+}
+function tvMakersStatusBase(f, dayKey, nextKey){
   var m = /^(\d{1,2}):(\d{2})/.exec(String(f.time || ''));
   if(!m || dayKey !== tvDayKeyOffset(0)) return {code:'SCHEDULED', text:'SCHEDULED'};
   var now = new Date(), dep = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +m[1], +m[2]);
@@ -18325,6 +18350,10 @@ function tvMakersStatus(f, dayKey, nextKey){
     return {code:'NEXT', text: h ? 'NEXT · ' + h + 'H' + ('0' + mm).slice(-2) : 'NEXT · ' + mm + ' MIN'};
   }
   return {code:'SCHEDULED', text:'ON TIME'};
+}
+function tvMakersBagsFresh(){
+  var b = _tv.bags, at = b && Date.parse(b.updated_at || '');
+  return !!(b && b.day === tvDayKeyOffset(0) && isFinite(at) && Date.now() - at <= TV_BAGS_FRESH_MIN * 60000);
 }
 function tvMakersStillAtFxe(f, dep){
   var sp = _tv.spider && _tv.spider[String(f.tail || '').toUpperCase()]; if(!sp) return false;
@@ -18386,6 +18415,9 @@ function tvMakersRowHtml(f, dayKey, nextKey, withStatus, grp){
       (rc ? '<span class="mk-livetag'+(rc.delta < 0 ? ' mk-livetag-down' : '')+'">'+(rc.isNew ? 'NEW FLIGHT' : rc.delta ? (rc.delta > 0 ? '+' : '&minus;')+Math.abs(rc.delta)+' PAX' : rc.time_from ? 'TIME CHANGED' : 'PLANE CHANGED')+' &middot; '+tvMakersAgo(rc.mins)+'</span>'
         : chg ? '<span class="mk-updtag">UPDATED'+(chg.pax_from !== chg.pax_to && chg.status !== 'new' ? ' &middot; WAS '+chg.pax_from : '')+'</span>' : '')+'</span></div>'+
     (function(){ var now = Number(f.pax) || 0, was = tvMakersFirstPax(dayKey, f);   // owner: "9 struck through, then 6"
+      var here = st && st.code !== 'DEPARTED' ? tvMakersHere(f, dayKey) : null;   // luggage sheet: here / Makers pax
+      if(here != null && now > 0) return '<div class="mk-pax mk-here" data-flap="'+escapeHTML(key+'|p')+'" data-val="'+here+'/'+now+'">'+
+        '<span class="'+(here >= now ? 'mk-here-ok' : 'mk-here-wait')+'">'+here+'</span><span class="mk-here-of">/'+now+'</span></div>';
       return '<div class="mk-pax'+(was != null && was !== now ? ' mk-pax-chg' : '')+'" data-flap="'+escapeHTML(key+'|p')+'" data-val="'+now+'">'+
         (was != null && was !== now && was > 0 ? '<s class="mk-was">'+was+'</s>' : '')+now+'<small>pax</small></div>'; })()+
     (st ? '<div class="mk-status" data-flap="'+escapeHTML(key+'|s')+'" data-val="'+escapeHTML(st.text)+'"><i class="mk-dot"></i><span class="mk-led">'+escapeHTML(st.text)+'</span></div>' : '')+
@@ -18396,7 +18428,7 @@ function tvMakersColumnHtml(label, dayKey, rowH, maxRows, withStatus){
   var d = new Date(dayKey + 'T12:00:00');
   var dayTxt = isNaN(d) ? dayKey : d.toLocaleDateString('en-US', {weekday:'short', month:'numeric', day:'numeric'});
   var head = function(sub){ return '<div class="mk-col-head"><span class="mk-col-day">'+label.toUpperCase()+'</span><span class="mk-col-sub">'+sub+'</span></div>'+
-    '<div class="mk-cols'+(withStatus ? ' mk-cols-st' : '')+'"><span>Time</span><span>Aircraft</span><span>Destination</span><span>Pax</span>'+(withStatus ? '<span>Status</span>' : '')+'</div>'; };
+    '<div class="mk-cols'+(withStatus ? ' mk-cols-st' : '')+'"><span>Time</span><span>Aircraft</span><span>Destination</span><span>'+(withStatus && tvMakersBagsFresh() ? 'Here/Pax' : 'Pax')+'</span>'+(withStatus ? '<span>Status</span>' : '')+'</div>'; };
   if(!day) return '<section class="mk-col">'+head(escapeHTML(dayTxt))+'<div class="mk-empty">No departures listed yet.</div></section>';
   var list = tvMakersFlights(day);
   var pax = list.reduce(function(a, f){ return a + (Number(f.pax) || 0); }, 0);
@@ -18406,7 +18438,7 @@ function tvMakersColumnHtml(label, dayKey, rowH, maxRows, withStatus){
   var nextKey = null;
   if(withStatus){
     for(var i = 0; i < list.length; i++){
-      var s0 = tvMakersStatus(list[i], dayKey, null);
+      var s0 = tvMakersStatusBase(list[i], dayKey, null);   // a READY flight is still the next one
       if(s0.code === 'SCHEDULED'){ nextKey = String(list[i].time); break; }
     }
   }
