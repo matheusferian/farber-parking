@@ -31,6 +31,31 @@ export const boardOf = (ms: Match[]) => ms.filter((m) => m.kind !== 'surname_onl
   passenger_id: m.passenger_id, flight_number: String(m.flight_number || ''), route: m.route || '', registration: m.registration || '',
   arrival_time: m.arrival_time || '', ascend: !!m.ascend, kind: m.kind,
 }));
+// Owner 2026-12-05 (Albert Trapanese: "Returning with" said Ascend, Makers had him on Makers flight 676 — the
+// car would have gone to Customs for nothing): a guest with a car here whose Makers flight back is the other
+// operator than the car's "Returning with". Only sure name matches, cars still here; OTHER is never checked.
+// Nothing is changed: staff decide.
+export type OpCheck = { passenger_id: number; ticket: string; system_name: string; record: 'MAKERS' | 'ASCEND'; flight_op: 'MAKERS' | 'ASCEND';
+  flight: string; time: string; route: string };
+export function operatorChecks(ms: Match[]): OpCheck[] {
+  const out: OpCheck[] = [], seen = new Set<number>();
+  for (const m of ms) {
+    if (m.kind === 'surname_only' || m.state === 'delivered' || seen.has(m.passenger_id)) continue;
+    const rec = String(m.operator || '').toUpperCase();
+    if (rec !== 'MAKERS' && rec !== 'ASCEND') continue;
+    const fop = m.ascend ? 'ASCEND' : 'MAKERS';
+    if (rec === fop) continue;
+    seen.add(m.passenger_id);
+    out.push({ passenger_id: m.passenger_id, ticket: m.ticket, system_name: m.system_name, record: rec, flight_op: fop,
+      flight: String(m.flight_number || ''), time: normT(m.arrival_time), route: m.route || '' });
+  }
+  return out;
+}
+const OP_LABEL = { MAKERS: 'Makers Air', ASCEND: 'Ascend' } as const;
+export const opCheckLine = (x: OpCheck) =>
+  `${x.system_name} #${x.ticket}: comes back on ${OP_LABEL[x.flight_op]} flight ${x.flight}${x.time ? ' ' + t12(x.time) : ''}, the car says ${OP_LABEL[x.record]}. Check "Returning with"${x.flight_op === 'MAKERS' ? ' (Hangar 19, not Customs)' : ' (Customs)'}.`;
+export const opCheckKey = (x: OpCheck) => `${x.flight_op}|${x.flight}`;
+
 export const normT = (t: unknown) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '').trim()); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''; };
 
 // prev: the previous reading's matches (any shape with these fields; surname-only and delivered are skipped).

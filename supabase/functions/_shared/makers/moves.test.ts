@@ -1,7 +1,7 @@
 // deno test supabase/functions/_shared/makers/  — synthetic names only.
 import { assertEquals } from 'jsr:@std/assert@1';
 import type { Match } from '../manifest/match.ts';
-import { carUpdate, diffMoves, moveLine, seenOf } from './moves.ts';
+import { carUpdate, diffMoves, moveLine, opCheckKey, opCheckLine, operatorChecks, seenOf } from './moves.ts';
 import { runWatch, type SuiteLike } from './sync.ts';
 import type { Leg, PaxRow } from './suite.ts';
 
@@ -94,4 +94,23 @@ Deno.test('plane swap: same flight and time, other aircraft → alert + car tail
   assertEquals(carUpdate(mv[0], { departure_time: '08:30', return_flight: 'RV' }), null);   // typed by hand: never overwritten
   assertEquals(carUpdate(mv[0], { departure_time: '08:30', return_flight: '' }), null);     // empty stays for staff
   assertEquals(carUpdate({ ...mv[0], state: 'early' }, { departure_time: '08:30', return_flight: 'JR' }), null);
+});
+
+// Owner 2026-12-05 (Albert Trapanese): the car said Ascend, Makers had him on Makers flight 676.
+Deno.test('operator check: car says one operator, the flight back is the other', () => {
+  const ms = [
+    mk(1, 'ALBERT SAMPLE', '676', '17:01', 'N310CH', { operator: 'ASCEND' }),                   // Ascend on the car, Makers flight → check
+    mk(2, 'BETTY SAMPLE', '9219', '18:45', 'N821DD', { operator: 'MAKERS', ascend: true }),    // Makers on the car, Ascend flight → check
+    mk(3, 'CARL OK', '676', '17:01', 'N310CH'),                                                  // Makers / Makers → fine
+    mk(4, 'DORA OK', '9219', '18:45', 'N821DD', { operator: 'ASCEND', ascend: true }),         // Ascend / Ascend → fine
+    mk(5, 'ED OTHER', '676', '17:01', 'N310CH', { operator: 'OTHER' }),                        // another airline: never checked
+    mk(6, 'FAY SURNAME', '676', '17:01', 'N310CH', { operator: 'ASCEND', kind: 'surname_only' }),
+    mk(7, 'GIL GONE', '676', '17:01', 'N310CH', { operator: 'ASCEND', state: 'delivered' }),
+    mk(1, 'ALBERT SAMPLE', '676', '17:01', 'N310CH', { operator: 'ASCEND' }),                   // same guest twice → once
+  ];
+  const c = operatorChecks(ms);
+  assertEquals(c.map((x) => [x.passenger_id, x.record, x.flight_op]), [[1, 'ASCEND', 'MAKERS'], [2, 'MAKERS', 'ASCEND']]);
+  assertEquals(opCheckLine(c[0]), 'ALBERT SAMPLE #1110-1: comes back on Makers Air flight 676 5:01 PM, the car says Ascend. Check "Returning with" (Hangar 19, not Customs).');
+  assertEquals(opCheckLine(c[1]), 'BETTY SAMPLE #1110-2: comes back on Ascend flight 9219 6:45 PM, the car says Makers Air. Check "Returning with" (Customs).');
+  assertEquals(opCheckKey(c[0]), 'MAKERS|676');
 });

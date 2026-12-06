@@ -22,8 +22,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { MakersSuite, MakersSuiteError } from '../_shared/makers/suite.ts';
 import { type AscendOut, ascendOfRun, HeldCar, lookupReturn, runLive, runSync, runWatch, SyncResult } from '../_shared/makers/sync.ts';
-import { carUpdate, diffMoves, type Move, moveLine, normT, seenOf, boardOf } from '../_shared/makers/moves.ts';
-import { Feedback, parseDate } from '../_shared/manifest/match.ts';
+import { carUpdate, diffMoves, type Move, moveLine, normT, opCheckKey, opCheckLine, operatorChecks, seenOf, boardOf } from '../_shared/makers/moves.ts';
+import { Feedback, type Match, parseDate } from '../_shared/manifest/match.ts';
 import { notifyCategory } from '../_shared/notify/staff.ts';
 import { changeLine, diffDepartures, KEY_VERSION, type DepChange, type DepFlight } from '../_shared/makers/changes.ts';
 import { readVapid } from '../_shared/notify/runtime.ts';
@@ -323,6 +323,32 @@ Deno.serve(async (req) => {
       body: lines.slice(0, 4).join('\n') + (lines.length > 4 ? `\n+${lines.length - 4} more` : ''), url: '/?mf=1', tag: `makers-moves-${day}-${Date.now()}` });
   };
 
+  // Owner 2026-12-05 ("Toda vez que for voar de Ascend e voltar de Makers, ou o contrário"): a guest whose flight
+  // back is the other operator than the car's "Returning with" goes to the car's history and one alert, once per
+  // guest and flight (3 days). Nothing on the car is changed: staff decide. Never breaks a run.
+  const alertOpChecks = async (ms: Match[], pool: (HeldCar & { loc?: string | null })[], day: string) => {
+    try {
+      const checks = operatorChecks(ms).filter((x) => pool.some((c) => c.id === x.passenger_id && String(c.return_operator || '').toUpperCase() === x.record));
+      if (!checks.length) return 0;
+      const { data: done } = await admin.from('activity_log').select('passenger_id,new_value').eq('field_name', 'operator_check')
+        .in('passenger_id', checks.map((x) => x.passenger_id)).gt('created_at', new Date(Date.now() - 3 * 864e5).toISOString());
+      const seen = new Set((done || []).map((d) => `${d.passenger_id}|${d.new_value}`));
+      const fresh = checks.filter((x) => !seen.has(`${x.passenger_id}|${opCheckKey(x)}`));
+      if (!fresh.length) return 0;
+      const { error } = await admin.from('activity_log').insert(fresh.map((x) => {
+        const car = pool.find((c) => c.id === x.passenger_id);
+        return { ts: etStamp(), action: 'FLIGHT_NOTE', passenger: car?.name || x.system_name, ticket: String(car?.ticket || x.ticket || ''), location: car?.loc || '',
+          detail: `Makers robot (${day === today ? 'today' : day}): ${opCheckLine(x)}`, passenger_id: x.passenger_id, changed_by: 'Makers robot',
+          field_name: 'operator_check', old_value: x.record, new_value: opCheckKey(x) };
+      }));
+      if (error) { console.log(JSON.stringify({ event: 'opcheck.log_error', code: error.code })); return 0; }
+      const lines = fresh.map(opCheckLine);
+      await notifyCategory(deps, 'DAILY', { title: `Check Returning with · ${day === today ? 'today' : 'tomorrow'}`,
+        body: lines.slice(0, 4).join('\n') + (lines.length > 4 ? `\n+${lines.length - 4} more` : ''), url: '/?mf=1', tag: `makers-opcheck-${day}-${Date.now()}` });
+      return fresh.length;
+    } catch (e) { console.log(JSON.stringify({ event: 'opcheck.error', msg: (e as Error)?.name })); return 0; }
+  };
+
   // Ascend departures for the reminders (owner 2026-11-25). Never breaks a run.
   const saveAscend = async (day: string, list: AscendOut[]) => {
     try {
@@ -363,6 +389,7 @@ Deno.serve(async (req) => {
           result: { kv: KEY_VERSION, date: day, inbound: r.inbound, outbound: r.outbound, changes, moves, matches: seenOf(r.match.matches), board: boardOf(r.match.matches), warnings: r.warnings },
           usage: { mode: 'makers_live', ok: true, cron: isCron, secs: Math.round((Date.now() - t0) / 1000) } });
         await pushMoves(moves, day);
+        await alertOpChecks(r.match.matches, pool, day);
         await saveAscend(day, r.ascend);
         out.push({ date: day, inbound: r.inbound.length, outbound: r.outbound.length, matches: r.match.matches.length, moves: moves.length, changes: changes ? changes.items.length : 0 });
       }
@@ -407,6 +434,7 @@ Deno.serve(async (req) => {
         usage: { mode: 'makers_watch', ok: true, cron: isCron, secs: Math.round((Date.now() - t0) / 1000) } });
       await admin.from('airvalet_manifest_scans').delete().eq('usage->>mode', 'makers_watch').lt('created_at', new Date(Date.now() - 3 * 864e5).toISOString());
       await pushMoves(moves, today);
+      await alertOpChecks(w.match.matches, pool, today);
       await saveAscend(today, w.ascend);
       await unlock();
       return json(200, { ok: true, watch: true, date: today, matches: w.match.matches.length, moves: moves.length, cars_updated: updated });
@@ -532,6 +560,7 @@ Deno.serve(async (req) => {
       body: summaryText(result) + (moves.length ? ` Flight changes since last reading: ${moves.length}.` : ''), url: '/?mf=1', tag: `makers-sync-${date}` });
   }
   await pushMoves(moves, date);
+  await alertOpChecks(m.matches, heldPool, date);
   if (no_show.length) {
     await notifyCategory(deps, 'DAILY', { title: `Possible no-show · ${no_show.map((x) => x.ticket).join(', ')}`.slice(0, 60),
       body: no_show.map((x) => `${x.system_name} (#${x.ticket}) is no longer on flight ${x.was_flight}${x.was_time ? ' ' + x.was_time : ''}`).join('\n') + '\nCheck with Makers.',

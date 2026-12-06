@@ -9224,7 +9224,10 @@ function returnPickupPanelHtml(r){
   } else {
     pickHtml='<span class="rp-manual">Manual — Returning with Other. No automatic pickup instructions.</span>';
   }
-  return '<div class="di" style="grid-column:1/-1"><div class="di-l">Flying with</div><div class="di-v">'+RETURN_OPERATOR_LABELS[departureOperator(r)]+
+  var opc = opCheckOf(r, opOriginFor(r));
+  var opHtml = opc ? '<div class="di" style="grid-column:1/-1"><div class="di-l">Makers flight back</div><div class="di-v">'+opChipHtml(r)+
+      (opc.bad ? '<div class="rp-sub">Makers has this guest on a '+RETURN_OPERATOR_LABELS[opc.back]+' flight. If that is right, change Returning with below and Save.</div>' : '')+'</div></div>' : '';
+  return opHtml+'<div class="di" style="grid-column:1/-1"><div class="di-l">Flying with</div><div class="di-v">'+RETURN_OPERATOR_LABELS[departureOperator(r)]+
       ' <span class="rp-sub">(from the ticket)</span></div></div>'+
     '<div class="di" style="grid-column:1/-1"><div class="di-l">Returning with ✎</div><div class="di-v">'+
       '<select class="rp-select" '+(r.isOfflinePending?'disabled ':'')+'onchange="markDirty(\'return_operator\',this.value)">'+opts+'</select>'+
@@ -17796,6 +17799,7 @@ function tvCard(r){
     '<div class="tv-card-meta">'+metaParts.join(' &middot; ')+'</div>'+
     tvFlightLine(r)+
     tvFromLineHtml(tvMakersOriginFor(r, tvDayKeyOffset(1)))+
+    (opChipHtml(r, tvMakersOriginFor(r, tvDayKeyOffset(1))) ? '<div class="tv-card-badges">'+opChipHtml(r, tvMakersOriginFor(r, tvDayKeyOffset(1)))+'</div>' : '')+
     (allBadges ? '<div class="tv-card-badges">'+allBadges+'</div>' : '')+
     (r.obs ? '<div class="tv-card-notes">'+escapeHTML(r.obs)+'</div>' : '')+
   '</div>';
@@ -18047,7 +18051,7 @@ document.addEventListener('visibilitychange', function(){ if (!document.hidden) 
 // App (iPhone/iPad dashboard): the same plane status as the TV, refreshed every minute without re-rendering
 // the cards (staff may be typing a flight/time on one).
 function appPlanePill(r){
-  try { if(!r || !_tv.makers) return ''; var p = tv4LegPill(r); return /SCHEDULED/.test(p.html) ? '' : p.html; } catch(e) { return ''; }
+  try { if(!r || !_tv.makers) return ''; var p = tv4LegPill(r); return (/SCHEDULED/.test(p.html) ? '' : p.html) + opChipHtml(r); } catch(e) { return ''; }
 }
 function updatePlanePills(){
   Array.prototype.forEach.call(document.querySelectorAll('.dc-plane[data-pid]'), function(el){
@@ -18548,6 +18552,27 @@ function tvMakersOriginFor(r, dayKey){
   for(var i = 0; i < list.length; i++){ if(Number(list[i].passenger_id) === Number(r.id)) return list[i]; }
   return null;
 }
+// Owner 2026-12-05 ("Toda vez que for voar de Ascend e voltar de Makers, ou o contrário"): the Makers flight
+// the robot found for the guest says who brings them back. "Went Ascend · back Makers Air" is information; when
+// the car's "Returning with" is not that operator it turns red (Customs vs Hangar 19). Nothing is changed.
+function opFlightOp(o){ return (o && (o.ascend || /^9\d{3}$/.test(String(o.flight || '')))) ? 'ASCEND' : 'MAKERS'; }
+function opOriginFor(r){
+  try { return tvMakersOriginFor(r, tvDayKeyOffset(0)) || tvMakersOriginFor(r, tvDayKeyOffset(1)); } catch(e) { return null; }
+}
+function opCheckOf(r, o){
+  if(!r || !o || r.status === 'DELIVERED' || r.status === 'ARCHIVED') return null;
+  var back = opFlightOp(o), rec = returnOperator(r), went = departureOperator(r);
+  if(rec !== 'MAKERS' && rec !== 'ASCEND') return null;
+  if(rec !== back) return { bad: true, went: went, back: back, rec: rec };
+  if(went !== back) return { bad: false, went: went, back: back, rec: rec };
+  return null;
+}
+function opChipHtml(r, o){
+  var c = opCheckOf(r, o === undefined ? opOriginFor(r) : o); if(!c) return '';
+  var L = RETURN_OPERATOR_LABELS;
+  if(c.bad) return '<span class="tv-badge op-chip op-bad">&#9888; BACK ON '+escapeHTML(L[c.back].toUpperCase())+' &middot; CAR SAYS '+escapeHTML(L[c.rec].toUpperCase())+'</span>';
+  return '<span class="tv-badge op-chip">WENT '+escapeHTML(L[c.went].toUpperCase())+' &middot; BACK '+escapeHTML(L[c.back].toUpperCase())+'</span>';
+}
 function tvFromLineHtml(o){
   if(!o) return '';
   var code = String(o.route || '').split('-')[0];
@@ -18866,6 +18891,7 @@ function tv4LeavingCard(r){
   var t = getDepartureTime(r), dayTrip = isDayTripRow(r), o = tv4Origin(r, tvDayKeyOffset(0));
   var chips = [];
   if(o) chips.push(tv4FromChip(o));
+  var opc = opChipHtml(r, o); if(opc) chips.push(opc);
   if(returnOperator(r) === 'OTHER') chips.push(OTHER_BOAT_TV_BADGE_HTML);
   if(tvNeedsH19Move(r)) chips.push(tvMoveH19Badge('today', r));
   var wcb = tvWelcomeBackBadge(r); if(wcb) chips.push(wcb);
@@ -18895,6 +18921,7 @@ function tv4TomorrowCard(r){
   var t = getDepartureTime(r), o = tv4Origin(r, tvDayKeyOffset(1));
   var chips = [];
   if(o) chips.push(tv4FromChip(o));
+  var opc = opChipHtml(r, o); if(opc) chips.push(opc);
   var b = tvBadges(r); if(b) chips.push(b);
   if(tvNeedsH19Move(r)) chips.push(tvMoveH19Badge('tomorrow', r));
   var tail = String((r.return_flight || '').trim().split(/\s+/)[0] || '').toUpperCase();
@@ -19413,7 +19440,7 @@ function tvTodayRowHtml(r, kind){
       // without silently inheriting this layout.
       combineFlightTime: true,
       notReturning: notReturning,
-      fromHtml: tvFromLineHtml(tvMakersOriginFor(r, tvDayKeyOffset(0)))
+      fromHtml: tvFromLineHtml(tvMakersOriginFor(r, tvDayKeyOffset(0))) + opChipHtml(r, tvMakersOriginFor(r, tvDayKeyOffset(0)))
     });
   }
   var d = r.checkin_date ? new Date(r.checkin_date) : null;
