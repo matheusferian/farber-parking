@@ -17910,6 +17910,7 @@ var TV_MAKERS_LIVE_MIN = 15;          // LIVE while the newest reading is under 
 var TV_MAKERS_RECENT_MIN = 60;        // a +/− on a flight stays 60 min
 var TV_MAKERS_BOARDING_MIN = 30;      // BOARDING from 30 min before the scheduled time
 var TV_MAKERS_DEPARTED_MIN = 5;       // struck through 5 min after the scheduled time
+var TV_MAKERS_DOORS_LATE_MIN = 15;    // CLOSING DOORS turns DELAYED 15 min after the time if still on the ground
 // ── JET RUNWAY RIDES (owner 2026-11-11, mockups approved) ──────────────
 // Phone number only. Staff: New Entry → Jet Runway → number → Send text. Guest replies READY (or calls) →
 // red card on top of the Dashboard (iPhone/iPad) + push + red bar on the TV. On my way → Done (tip text, 1-day link).
@@ -18308,7 +18309,9 @@ function tvMakersStatus(f, dayKey, nextKey){
     var spOn = sp.departed_at ? Date.parse(sp.departed_at) : NaN, dist = Number(sp.dist_fxe_nm), kt = Number(sp.speed_kt) || 0;
     var thisLeg = isFinite(spOn) && spOn >= dep.getTime() - 60 * 60000;
     if(thisLeg && kt >= 50 && dist > 1 && !sp.inbound) return {code:'DEPARTED', text:'DEPARTED'};
-    if(thisLeg && dist <= 2 && sp.track_status !== 'POWER_OFF' && kt < 50) return {code:'DOORS', text:'CLOSING DOORS'};
+    // Owner 2026-12-06 (10:00 JR still on the ground at 10:35 showed CLOSING DOORS): more than 15 min past the
+    // time and still on the ground at FXE = DELAYED.
+    if(thisLeg && dist <= 2 && sp.track_status !== 'POWER_OFF' && kt < 50) return mins < -TV_MAKERS_DOORS_LATE_MIN ? {code:'DELAYED', text:'DELAYED'} : {code:'DOORS', text:'CLOSING DOORS'};
   }
   // Owner 2026-11-12 (6:45 RV still at the hangar, shown DEPARTED): past the time, the plane's last known
   // position is FXE and it has not flown since → DELAYED. A parked tracker sends nothing (no fresh fix), so
