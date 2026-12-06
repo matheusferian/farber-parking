@@ -39,3 +39,15 @@ Deno.test('scheduled text: claim error → nothing sent', async () => {
   assertEquals(await sendScheduledSms(db, () => { throw new Error('must not send'); }), 0);
   assertEquals(updates, []);
 });
+
+Deno.test('delivered text: delivers at Customs first when the car is still here, then sends; already delivered → just sends', async () => {
+  const calls: string[] = [];
+  const { db, updates } = fakeDb([{ ...row(1, 10), body: null, message_type: 'VEHICLE_DELIVERED', deliver_at_customs: true },
+    { ...row(2, 11), body: null, message_type: 'VEHICLE_DELIVERED', deliver_at_customs: true }], { 10: 'PENDING', 11: 'DELIVERED' });
+  const rpc = db.rpc;
+  db.rpc = (fn: string, args?: Record<string, unknown>) => { if (fn === 'airvalet_sms_scheduled_deliver') calls.push('deliver:' + args?.p_id); return rpc(fn); };
+  const n = await sendScheduledSms(db, (r) => { calls.push('send:' + r.id); return Promise.resolve({ ok: true, status: 'accepted' }); });
+  assertEquals(n, 2);
+  assertEquals(calls, ['deliver:1', 'send:1', 'send:2']);
+  assertEquals(updates.map((u) => u.status), ['sent', 'sent']);
+});
