@@ -4254,3 +4254,14 @@ body:not(.tv-active) .cr-header-loc i{color:var(--tint)}
 body:not(.tv-active) .nb-count{font:400 15px/20px var(--ui);color:var(--l2);font-variant-numeric:tabular-nums}
 body:not(.tv-active) .nb-count[hidden]{display:none}
 @media (max-width:700px){ body:not(.tv-active) .nb-meta .hdr-date,body:not(.tv-active) #syncStatus,body:not(.tv-active) .nb-count{font-size:13px!important;line-height:18px!important} }
+/* iPad table next to the fixed sidebar: name, ticket and hangar stay on one line; cells breathe less */
+@media (min-width:601px){
+  body:not(.tv-active) .tw td:nth-child(2),body:not(.tv-active) .tw td:nth-child(4),body:not(.tv-active) .tw td:nth-child(7){white-space:nowrap}
+  body:not(.tv-active) .tw td,body:not(.tv-active) .tw th{padding-left:8px;padding-right:8px}
+}
+/* car sheet: Deliver is the one filled button; every other action is the same quiet secondary (fill, no border) */
+body:not(.tv-active) .dx .dx-b:not(.dx-wa):not(.dx-b-pur){border:0;background:var(--fill);color:var(--ink);font:600 17px var(--ui);min-height:50px;border-radius:14px}
+body:not(.tv-active) .dx .dx-b.dx-b-link{color:var(--tint)}
+body:not(.tv-active) .dx .dx-sec{border:0;background:var(--fill);border-radius:14px}
+body:not(.tv-active) .dx .dx-sec>summary b{font:400 17px var(--ui)}
+body:not(.tv-active) .dtitle{font-weight:700}
