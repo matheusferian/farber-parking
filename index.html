@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
-<meta name="theme-color" content="#0B2547">
+<meta name="theme-color" content="#0E0E0D">
 <title>AirValet</title>
 <link rel="manifest" href="manifest.webmanifest">
 <!-- Fonts/icons from CDNs never block opening the app (hangar Wi-Fi without
@@ -326,7 +326,7 @@
       <div id="reportPreview" style="font-size:13px;color:var(--tx);line-height:2;padding:14px 16px;"></div>
     </div>
 
-    <button onclick="generatePDF()" style="width:100%;background:linear-gradient(135deg,var(--navy),#2a5db0);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:15px;font-family:'Sora',sans-serif;font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;">
+    <button onclick="generatePDF()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:15px;font-family:'Sora',sans-serif;font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;">
       🖨️ Print / Save PDF
     </button>
     <button onclick="generatePDF('share')" style="width:100%;background:var(--s2);color:var(--mu);border:1px solid var(--b);border-radius:10px;padding:12px;font-family:'Sora',sans-serif;font-size:13px;cursor:pointer;">
@@ -366,7 +366,7 @@
           <option value="LOCKBOX">Lockbox Only</option>
         </select>
       </div>
-      <button onclick="generateOperationsReport().catch(function(err){console.error(err);alert('Report generation failed: '+err.message);})" style="width:100%;background:linear-gradient(135deg,var(--navy2),var(--navy2));color:#fff;border:1px solid var(--gold);border-radius:10px;padding:14px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+      <button onclick="generateOperationsReport().catch(function(err){console.error(err);alert('Report generation failed: '+err.message);})" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:14px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
         📊 Generate Operations PDF
       </button>
     </div>
@@ -375,7 +375,7 @@
     <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--b);">
       <div style="font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">Passenger Contacts Export</div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
-        <button onclick="downloadVcfContacts('all')" style="width:100%;background:linear-gradient(135deg,var(--navy2),var(--blue-tx));color:#fff;border:1px solid var(--gold);border-radius:10px;padding:13px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;">
+        <button onclick="downloadVcfContacts('all')" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:13px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;">
           📇 Export All Contacts (.vcf)
         </button>
         <button onclick="downloadVcfContacts('new')" style="width:100%;background:var(--s2);color:var(--tx);border:1px solid var(--b);border-radius:10px;padding:13px;font-family:'Sora',sans-serif;font-weight:700;font-size:14px;cursor:pointer;">
@@ -419,7 +419,7 @@
           </div>
         </div>
 
-        <button id="syncPrimaryBtn" onclick="openSyncPreview()" style="width:100%;background:linear-gradient(135deg,var(--navy2),var(--blue-tx));color:#fff;border:1px solid var(--gold);border-radius:10px;padding:13px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;margin-bottom:8px;">
+        <button id="syncPrimaryBtn" onclick="openSyncPreview()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:13px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;margin-bottom:8px;">
           📲 Sync Pending Contacts
         </button>
         <button id="syncPreviewBtn" onclick="openSyncPreview()" style="width:100%;background:var(--s2);color:var(--tx);border:1px solid var(--b);border-radius:10px;padding:11px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:8px;">
@@ -599,7 +599,7 @@
       <button class="btnc" onclick="tryCloseAdd()">Cancel</button>
       <button class="btnp" id="saveBtnSms" onclick="saveEntry(true)" style="background:linear-gradient(135deg,var(--tx-ok),var(--ok));border-color:var(--ok);">&#128172; Save + Review SMS</button>
       <button class="btnp" id="saveBtn" onclick="saveEntry(false)">Save Only</button>
-      <button class="btnp" id="saveBtnPrint" onclick="saveEntry(true,'both')" style="background:linear-gradient(135deg,#1a3d7c,#2a5db0);border-color:var(--gold);">🖨 Save + Print + Review SMS</button>
+      <button class="btnp" id="saveBtnPrint" onclick="saveEntry(true,'both')" style="background:var(--navy);border-color:var(--gold);">🖨 Save + Print + Review SMS</button>
     </div>
     </div><!-- end #ciLegacy -->
     </div><!-- end #passengerFields -->
@@ -920,7 +920,7 @@
           </div>
           <div class="fg"><label style="font-size:10px;">User (email)</label><input type="text" id="alfUser" placeholder="email..." style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
         </div>
-        <button onclick="searchActivityLogs()" style="width:100%;background:linear-gradient(135deg,var(--navy),var(--blue-tx));color:#fff;border:1px solid var(--gold);border-radius:10px;padding:10px;font-family:'Sora',sans-serif;font-weight:800;font-size:13px;cursor:pointer;">&#128269; Search Activity Logs</button>
+        <button onclick="searchActivityLogs()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:10px;font-family:'Sora',sans-serif;font-weight:800;font-size:13px;cursor:pointer;">&#128269; Search Activity Logs</button>
       </div>
       <!-- Results -->
       <div id="actLogsContainer" style="padding:0 20px 12px;">
@@ -972,7 +972,7 @@
             </select>
           </div>
         </div>
-        <button onclick="searchRentalLogs()" style="width:100%;background:linear-gradient(135deg,var(--tx-gold),var(--gold));color:#fff;border:1px solid var(--gold);border-radius:10px;padding:10px;font-family:'Sora',sans-serif;font-weight:800;font-size:13px;cursor:pointer;">&#128273; Search Rental Logs</button>
+        <button onclick="searchRentalLogs()" style="width:100%;background:var(--tx-gold);color:#fff;border:1px solid var(--tx-gold);border-radius:10px;padding:10px;font-family:'Sora',sans-serif;font-weight:800;font-size:13px;cursor:pointer;">&#128273; Search Rental Logs</button>
       </div>
       <!-- Results -->
       <div id="rentalLogsContainer" style="padding:0 20px 12px;">
@@ -1027,7 +1027,7 @@
 
   <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:#e86030;margin-bottom:4px">&#128295; Connection Diagnostics</div>
   <div style="font-size:11px;color:var(--mu);margin-bottom:16px">Use this tab to test if the Google Apps Script is responding correctly.</div>
-  <button onclick="runDiagnostic()" style="background:linear-gradient(135deg,var(--navy2),var(--blue-tx));color:#fff;border:1px solid var(--gold);border-radius:10px;padding:12px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:12px;">&#9654; Run Connection Test</button>
+  <button onclick="runDiagnostic()" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:12px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:12px;">&#9654; Run Connection Test</button>
   <button onclick="runTestAppend()" style="background:linear-gradient(135deg,var(--tx-ok),var(--ok));color:#fff;border:none;border-radius:10px;padding:12px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:12px;margin-left:8px;">&#128196; Test Append (writes TEST row)</button>
   <div id="diagLog" style="background:var(--navy);border:1px solid var(--b);border-radius:10px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#6fc898;min-height:120px;white-space:pre-wrap;word-break:break-all;"></div>
   <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--b);">
@@ -1241,7 +1241,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
 <div class="pane" id="pane-useraccess" style="padding:16px 20px 100px">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:4px">
     <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:#e86030;">👤 User Access</div>
-    <button onclick="openCreateUserModal()" style="background:linear-gradient(135deg,var(--navy2),var(--blue-tx));color:#fff;border:1px solid var(--gold);border-radius:8px;padding:8px 16px;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;cursor:pointer;">＋ Create User</button>
+    <button onclick="openCreateUserModal()" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:8px;padding:8px 16px;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;cursor:pointer;">＋ Create User</button>
   </div>
   <div style="font-size:11px;color:var(--mu);margin-bottom:16px">AirValet accounts and their fixed roles. Internal login identities (usernames only) — no email is shown here.</div>
   <div id="uaError" style="display:none;color:var(--red);background:rgba(192,57,43,0.08);border:1px solid rgba(192,57,43,0.3);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;"></div>

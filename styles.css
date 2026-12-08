@@ -1,46 +1,48 @@
-/* AirValet — Developed by Matt Solutions. Built exclusively for Makers Air. © 2026 */
+/* AirValet by Farber Parking — Developed by Matt Solutions. © 2026 */
 
-/* ── ROOT PALETTE — AirValet V2 (approved Canva "Concept 02" brand:
-   Navy #011532 · Blue #1B66FD · Cyan #32C5E6 · Amber #FFC547).
-   Token NAMES unchanged from v1 — only values updated — so every
-   existing var() reference across styles.css/index.html repaints
-   automatically with no other edits required. --tv-* tokens (TV Mode,
-   further down this file) are a fully separate block and are not
-   touched here. ── */
+/* ── ROOT PALETTE — AirValet by Farber Parking, "Preto Farber" (owner 2026-12-08, full rebrand v262).
+   Black #0E0E0D · Ivory #F6F4EF · Champagne #D6C49A (only on dark; on light use --tx-gold / --gold-line).
+   Status is separate from the brand: anything amber that means "attention" uses --warn*, never champagne.
+   Token NAMES unchanged, so every var() reference repaints automatically. --tv-* tokens (TV Mode,
+   further down this file) are a separate block. ── */
 :root{
-  --navy:#011532;
-  --navy2:#0B2547;
-  --blue:#1B66FD;
-  --gold:#FFC547;
-  --gold2:#9A6B00;
+  --navy:#0E0E0D;   /* brand black (name kept from v1) */
+  --navy2:#1F1E1B;  /* black 2 */
+  --blue:#1B66FD;   /* action blue (status, unchanged) */
+  --gold:#D6C49A;   /* champagne: fills and text on dark only */
+  --gold2:#6E5A2C;  /* dark champagne for text/icons on light (6.0:1 on ivory) */
+  --gold-line:#8A7138; /* champagne line/focus on light (4.2:1 on ivory, passes 3:1 for UI) */
   --ok:#1A9E6A;
   --red:#C0392E;
   --crit:#C0392E;   /* Closing Report alerts (cr-warning, cash difference); was used but never defined */
-  --pur:#5B7FBD;
-  --bg:#F4F6FB;
+  --pur:#6A52A3;    /* category color ("Tomorrow", no date, other boat): violet, 5.7:1 on ivory */
+  --bg:#F6F4EF;
   --s:#FFFFFF;
-  --s2:#F8FAFD;
-  --b:#E1E7F2;
-  --tx:#011532;
-  --mu:#5A6B8C;
-  --acc:#FFC547;
-  --acc2:#011532;
-  /* Text-on-light versions of the status colors (2026-11-18 proposal): the fills above stay for
-     badges and buttons; titles and small text use these so they pass 4.5:1 on the light cards. */
-  --tx-gold:#7A5400;  /* 5.8:1 on #E9EDF5, was #FFC547 at 1.3:1 */
-  --tx-ok:#13774F;    /* 4.7:1, was #1A9E6A at 2.9:1 */
-  --tx-pur:#3F5F99;   /* 5.4:1, was #5B7FBD at 3.4:1 */
-  --tx-sun:#B8401A;   /* 4.7:1, was #E86030 at 3.1:1 */
-  /* One palette (owner 2026-11-20 "unificar cores"): each color has a fill, a text tone and a light background.
-     ~320 near-duplicate tones in the app were mapped onto these (TV, prints and canvas drawings untouched). */
+  --s2:#FAF9F6;
+  --b:#E6E1D6;
+  --tx:#0E0E0D;
+  --mu:#6B665C;
+  --acc:#B8790A;    /* status amber (pending, back today, edited) = --warn */
+  --acc2:#0E0E0D;
+  /* Text-on-light versions of the status colors: the fills above stay for badges and buttons;
+     titles and small text use these so they pass 4.5:1 on the light cards. */
+  --tx-gold:#6E5A2C;  /* 6.0:1 on ivory */
+  --tx-ok:#13774F;
+  --tx-pur:#55408A;   /* 7.7:1 on ivory */
+  --tx-sun:#B8401A;
+  /* One palette: each color has a fill, a text tone and a light background. */
   --blue-tx:#1550C8;
   --blue-bg:#E8F0FF;
   --ok-bg:#E7F6EF;
-  --gold-bg:#FFF4D6;
+  --gold-bg:#F3EEE2;
   --red-tx:#A12F25;
   --red-bg:#FDECEA;
-  --pur-bg:#EEF2FA;
-  --navy-bg:#E9EDF5;
+  --pur-bg:#F1EEF8;
+  --navy-bg:#EDEAE3;
+  /* Status amber (attention: pending, error, duplicate, late, doors, back today, sync pending) */
+  --warn:#B8790A;
+  --warn-bg:#FBEEDA;
+  --warn-tx:#8A5A00;  /* 5.2:1 on --warn-bg, 5.9:1 on white */
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{max-width:100%;overflow-x:hidden;}
@@ -53,14 +55,14 @@ body{background:var(--bg);color:var(--tx);font-family:'Inter',sans-serif;min-hei
 
 /* ── HEADER ── */
 header{
-  background:linear-gradient(90deg,var(--navy2) 0%,var(--blue) 100%);
-  border-bottom:1px solid rgba(255,255,255,.28);
+  background:var(--navy);
+  border-bottom:1px solid rgba(214,196,154,.35);
   padding:14px 24px;
   min-height:72px;
   display:flex;align-items:center;justify-content:space-between;
   gap:18px;
   position:sticky;top:0;z-index:100;
-  box-shadow:0 6px 18px rgba(32,50,77,.12);
+  box-shadow:0 6px 18px rgba(14,14,13,.12);
   overflow:hidden;
 }
 header img{display:none!important;}
@@ -1076,8 +1078,8 @@ body{-webkit-text-size-adjust:100%;}
   cursor: pointer; border: 1px solid var(--gold); transition: transform .15s;
 }
 .epson-btn:hover { transform: translateY(-1px); }
-.epson-btn-navy { background: linear-gradient(135deg, var(--navy), var(--blue)); color: #fff; }
-.epson-btn-gold { background: linear-gradient(135deg, var(--gold2), var(--gold)); color: var(--navy); }
+.epson-btn-navy { background: var(--navy); color: #fff; }
+.epson-btn-gold { background: var(--gold); color: var(--navy); }
 .epson-btn-outline { background: var(--s); color: var(--navy); border: 1.5px solid var(--navy); }
 .epson-btn-outline:hover { background: rgba(27,59,111,.06); }
 
@@ -1319,7 +1321,7 @@ body.tv-active #tvMode{display:flex;}
   position:relative;z-index:1;
   display:flex;align-items:center;justify-content:space-between;
   padding:18px 32px;
-  background:linear-gradient(120deg,var(--tv-navy),var(--tv-accent));
+  background:var(--navy);
   color:#fff;
   flex-shrink:0;
 }
@@ -1909,7 +1911,7 @@ body.tv-stale .tv-stale-banner{display:block;}
 .smsdev.off{background:rgba(192,57,46,.06);border-color:rgba(192,57,46,.3)}
 .smsdev-acts{display:flex;gap:8px;flex-wrap:wrap}
 .smsbtn{min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid var(--b);background:var(--s);color:var(--navy);font:700 15px 'Sora',sans-serif;cursor:pointer}
-.smsbtn.pri{background:linear-gradient(135deg,var(--navy2),var(--blue-tx));color:#fff;border-color:var(--gold)}
+.smsbtn.pri{background:var(--navy);color:#fff;border-color:var(--gold)}
 .smsbtn.go{background:linear-gradient(135deg,var(--tx-ok),var(--ok));color:#fff;border-color:var(--ok)}
 .smsbtn.stop{background:#fff;color:var(--red);border-color:rgba(192,57,46,.5)}
 .smsbtn:disabled{opacity:.5;cursor:default}
