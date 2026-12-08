@@ -3225,6 +3225,10 @@ img.mk-asc{height:calc(var(--r)*.24);border:0;padding:0;}
 #tvMode .tv5-tk-lbl{height:100%;display:flex;align-items:center;gap:10px;padding:0 20px;background:#D6C49A;color:#111;font:700 22px 'Barlow Condensed',sans-serif;letter-spacing:.1em;flex-shrink:0;}
 #tvMode .tv5-tk-lbl small{font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.1em;opacity:.7;}
 #tvMode .tv5-ticker .mk-tk-run{font-size:24px;}
+/* Owner 2026-12-08 (TV): the running text looked blurry and off-style (thin condensed caps, wide spacing). Same font as the
+   card details (Sora), solid ivory, its own GPU layer so it slides smoothly; speed is set in JS (~85 px/s). */
+#tvMode .tv5-ticker .mk-tk-run{font:600 22px 'Sora',sans-serif;letter-spacing:0;color:#F6F4EF;will-change:transform;backface-visibility:hidden;-webkit-font-smoothing:antialiased;}
+#tvMode .tv5-ticker .mk-tk-run b{color:#fff;font-weight:700;}
 /* App dashboard: the guest's plane status (owner 2026-11-06) */
 .dc-plane{margin-top:6px;}
 .dc-plane:empty{display:none;}
@@ -3993,8 +3997,10 @@ header{padding-top:max(14px,env(safe-area-inset-top));padding-left:max(24px,env(
 /* 7 — card print button: full 44 x 44. */
 .qd-btn.fbprint{min-width:44px!important;padding:0 12px;}
 /* 8 — TV: the page-timer plane gets its own lane under the bar; pages start below it. Nothing is covered. */
-#tvMode .tv-page{top:20px;}
-#tvMode .tv-dwell-plane{top:2px;bottom:auto;width:36px;}
+/* owner 12/08 (TV photo): the plane looked odd under the line and too small: bigger, wheels ON the line; the line drops a little so the plane flies in its own lane under the KPIs, and pages start below. */
+#tvMode #tvDwellBar{top:24px;}
+#tvMode .tv-dwell-plane{top:-27px;bottom:auto;width:72px;}
+#tvMode .tv-page{top:40px;}
 /* 9 — finish: no text under 11 px (badges 11, text 12); active filter without the champagne ring; iPhone bar aligned. */
 .dc-l,.chip .lbl,.fg label,.di-l,.htitle,.msg-row-time,.rstat-lbl,.cst-sec-sub,.ibx-meta,#appFooter,.stripe-kpi-label,.epson-stat-label,.ci2-cal-g button small{font-size:12px;}
 .tab-group-label,th,.badge,.tag,.t-freq,.checkin-badge,.cst-card-badge,.task-sent-badge,.dc-history-badge,.rp-tag,.rr-tab-badge,.fta-chip,.stp-req,.kv-tab em,.cr-badge,.dc-l-no-hangar,.hangar-missing-alert,.dc-authpk b,.epson-history-table th{font-size:11px;}
@@ -4010,3 +4016,9 @@ header{padding-top:max(14px,env(safe-area-inset-top));padding-left:max(24px,env(
 #tvMode .tv-badge-critical{color:#FF8A80;}
 /* Rebase on main v261: icon + label in Makers flights / Print pilot slips buttons keep their space (flex drops the text space). */
 .mf-btn{gap:8px;}
+/* Owner 2026-12-08 (iPhone photo): on small iPhones "Synced 5:41 PM" ran under the Refresh button. The status side
+   now shrinks and cuts with "…" instead of overlapping the buttons. */
+@media (max-width:600px){
+  .hdr-status{overflow:hidden;}
+  #syncStatus{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+}

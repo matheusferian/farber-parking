@@ -148,7 +148,8 @@
 // v263: rebrand round 2 — build ships every shell file, dark-only Return colours, icons instead of emoji, 44 pt targets, one filled button per card, safe areas (owner 12/08).
 // v264: rebrand round 3 — icons work offline (Font Awesome kept in its own cache), ticket logo, safe areas, finish (owner 12/08).
 // v265: contrast — Print N slips button dark green, TV page 4 overdue icon pulses softly (owner 12/08).
-var CACHE_VERSION = 'v265';
+// v266: TV — plane bigger on the line, Departures twice per round, page time follows what is on screen, steady crisp ticker; iPhone solid status bar, header never overlaps (owner 12/08).
+var CACHE_VERSION = 'v266';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [

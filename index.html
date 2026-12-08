@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><!-- owner 12/08 (iPhone photo): solid black status bar; the translucent one let iOS draw a light glass smear over the header -->
 <meta name="apple-mobile-web-app-title" content="AirValet">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
@@ -18878,7 +18878,7 @@ function tvBuildMakersPages(vm){
   var n = Math.max(nT, nM, 1);
   var rowH = Math.max(24, Math.min(84, Math.floor(colW / 11.8), Math.floor(availH / n)));
   var maxRows = Math.max(1, Math.floor(availH / rowH));
-  return [{kind:'makers', sub:0, of:1, fitTier:'v4', dwell: Math.min(50, Math.max(30, 12 + 1 * (nT + nM))) * 1000, render:function(bodyEl){   // owner: at least 30 s
+  return [{kind:'makers', sub:0, of:1, fitTier:'v4', dwell: tvDwellMs(12 + 1.5 * (nT + nM), 25, 45), render:function(bodyEl){   // owner 12/08: time follows the number of flights; shown twice per round
     bodyEl.className = 'tv-page-body tv-density-normal tv4-dep';
     bodyEl.style.flexDirection = ''; bodyEl.style.gap = '';
     tvBodyHtml(bodyEl, titleHtml + '<div class="mk-board">'+
@@ -19407,6 +19407,9 @@ function tvBodyHtml(el, html){
   if(el.__tvSig === sig){ el.__tvSame = true; return; }
   el.__tvSig = sig; el.__tvSame = false; el.innerHTML = html;
 }
+// Owner 2026-12-08: every TV page stays on screen according to how much it shows (about 10 s to glance + a little per car,
+// flight or row), between a floor and a ceiling. Operations pages are timed from the rows they actually drew (tvDoRender).
+function tvDwellMs(sec, min, max){ return Math.round(Math.min(max, Math.max(min, sec))) * 1000; }
 function tvBuildTodayPages(vm){
   // TV v4 (owner 2026-11-06): Leaving Today + the aircraft panel; Checked In Today has its own page.
   var box = tvRealPageBodyBox(), gap = 22;
@@ -19419,8 +19422,8 @@ function tvBuildTodayPages(vm){
   var lFit = lHtml ? tv4Fit(lHtml, leftW, box.height - tH - 4, .8) : {cols:1, s:1};
   var legs = air ? tv4PanelLegs().length + tv4OtherLegs().length * .5 : 0;
   return [{kind:'today', sub:0, of:1, fitTier:'v4 '+lFit.cols+'c '+Math.round(lFit.s * 100)+'%',
-    // Owner 2026-11-06: this page passed too fast — at least 30 s, up to 60 s with more cars/planes.
-    dwell: Math.min(60, Math.max(30, 14 + 1 * vm.leavingTodayRemaining.length + 6 * legs)) * 1000,
+    // Owner 2026-12-08: time follows what is on screen — quick when nobody is leaving, longer with more cars/planes (was a flat 30 s minimum).
+    dwell: tvDwellMs(10 + 2.5 * vm.leavingTodayRemaining.length + 6 * legs, 10, 60),
     render:function(bodyEl){
       bodyEl.className = 'tv-page-body tv-density-normal tv4-today';
       bodyEl.style.flexDirection = 'row'; bodyEl.style.gap = gap+'px';
@@ -19445,7 +19448,7 @@ function tvBuildCheckinPages(vm){
   // Wide page: at least 2 columns once there are a few check-ins (one long thin column wastes the screen).
   var fit = html ? tv4Fit(html, box.width, box.height - tvMeasureElementOuterHeight(title) - 4, .6, .9, vm.checkedInToday.length > 3 ? 2 : 1) : {cols:1, s:1};
   return [{kind:'checkin', sub:0, of:1, fitTier:'v4 '+fit.cols+'c '+Math.round(fit.s * 100)+'%',
-    dwell: Math.min(25, 8 + 0.4 * vm.checkedInToday.length) * 1000,
+    dwell: tvDwellMs(10 + 1.5 * vm.checkedInToday.length, 10, 35),
     render:function(bodyEl){
       bodyEl.className = 'tv-page-body tv-density-normal tv4-checkin';
       bodyEl.style.flexDirection = ''; bodyEl.style.gap = '';
@@ -19459,7 +19462,7 @@ function tvBuildTomorrowPages(vm){
   var html = vm.leavingTomorrow.map(tv4TomorrowCard).join('');
   var fit = html ? tv4Fit(html, box.width, box.height - tvMeasureElementOuterHeight(title) - 4, .75) : {cols:1, s:1};
   return [{kind:'tomorrow', sub:0, of:1, fitTier:'v4 '+fit.cols+'c '+Math.round(fit.s * 100)+'%',
-    dwell: Math.min(40, 10 + 0.6 * vm.leavingTomorrow.length) * 1000,
+    dwell: tvDwellMs(10 + 2 * vm.leavingTomorrow.length, 10, 45),
     render:function(bodyEl){
       bodyEl.className = 'tv-page-body tv-density-normal tv4-tomorrow';
       bodyEl.style.flexDirection = ''; bodyEl.style.gap = '';
@@ -19615,13 +19618,20 @@ function tvDoRender(){
   // since local re-runs on an already-settled page rarely change KPI
   // height render-to-render the way a fresh real device does.
   tvRenderKpis(vm);
-  var pages = [].concat(tvBuildTodayPages(vm), tvBuildMakersPages(vm), tvBuildTomorrowPages(vm), tvBuildCheckinPages(vm), tvBuildOpsPages(vm));
+  // Owner 2026-12-08: the Departures board (Today/Tomorrow flights) comes up TWICE per round, a bit longer each time:
+  // Today, Departures, Tomorrow, Check-in, Departures again, Operations.
+  var tdPages = tvBuildTodayPages(vm), mkPages = tvBuildMakersPages(vm), tmPages = tvBuildTomorrowPages(vm), ciPages = tvBuildCheckinPages(vm);   // same build order as before
+  var pages = [].concat(tdPages, mkPages, tmPages, ciPages, (tmPages.length || ciPages.length) ? mkPages : [], tvBuildOpsPages(vm));
   tvReconcilePageDom(pages);
   _tv.pageDwells = pages.map(function(pg){ return pg.dwell || 0; });   // TV v4: more to read = longer on screen
   try {   // TV v5: global FXE ticker (same text everywhere; only re-written when it changes, so it keeps scrolling)
     var tk = tvMakersTickerHtml(tvDayKeyOffset(0), tvDayKeyOffset(1)).replace(/^[\s\S]*?<span class="mk-tk-run">/, '').replace(/<\/span><\/div><\/div>$/, '');
     var run = document.getElementById('tvTickerRun');
     if(run && run.getAttribute('data-v') !== tk){ run.innerHTML = tk; run.setAttribute('data-v', tk); }
+    // Owner 2026-12-08: the ticker ran too fast on some screens and too slow on others (fixed 45 s for any text length).
+    // Same reading speed always: ~85 px a second, whatever the text length (re-timed only when the width changes).
+    if(run){ var tkW = run.scrollWidth / 2, tkD = tkW > 0 ? Math.max(20, Math.round(tkW / 85)) : 0;
+      if(tkD && run.__tkDur !== tkD){ run.style.animationDuration = tkD + 's'; run.__tkDur = tkD; } }
   } catch(e) {}
   try { tv4CheckLandings(); } catch(e) { console.warn('TV landing alerts:', e); }
   try { tv4CheckCustomsPickups(); } catch(e) { console.warn('TV customs pickup alerts:', e); }
@@ -19638,6 +19648,10 @@ function tvDoRender(){
   pages.forEach(function(pg, i){
     var bodyEl = document.getElementById('tvPageBody'+i);
     if(bodyEl){ pg.render(bodyEl); if(i === _tv.currentPage && !bodyEl.__tvSame) tv4PostFit(bodyEl); }
+    // Owner 2026-12-08: Operations pages are timed by the rows they really show (10 s + 1.5 s a row, 10-40 s).
+    if(bodyEl && pg.kind === 'ops' && !pg.dwell){
+      try { _tv.pageDwells[i] = tvDwellMs(10 + 1.5 * bodyEl.querySelectorAll('.tv-row, .tv4-wo').length, 10, 40); } catch(e) {}
+    }
   });
   tvVerifyNoOverflow();
 }
