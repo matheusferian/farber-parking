@@ -18,7 +18,13 @@ export type Move = {
   route?: string;
   was_flight?: string; was_time?: string; was_registration?: string;
   flight?: string; time?: string; registration?: string; state?: string;
+  // 'off' only (owner 2026-12-08): the guest's next flight landing at FXE in Makers; null = none found.
+  next?: { date: string; flight: string; route: string } | null;
 };
+const dayLab = (iso: string) => { const d = new Date(iso + 'T12:00:00Z'); return isNaN(+d) ? iso : d.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'numeric', day: 'numeric' }).replace(',', ''); };
+export const nextLine = (x: Move): string => x.next === undefined ? ''
+  : x.next === null ? ' No other flight to FXE for this guest in Makers (next 120 days) — cancelled?'
+  : ` Next flight to FXE in Makers: ${dayLab(x.next.date)}, flight ${x.next.flight} (${x.next.route}).`;
 
 const counts = (m: { kind: string; state?: string }) => m.kind !== 'surname_only' && m.state !== 'delivered';
 export const seenOf = (ms: Match[]): Seen[] => ms.filter((m) => m.state !== 'delivered').map((m) => ({
@@ -109,7 +115,7 @@ const tailOf = (r?: string) => (r ? flightValueFor(r) || r : '?');
 export function moveLine(x: Move): string {
   const who = `${x.system_name} (#${x.ticket})`;
   if (x.what === 'unsure') return `${who}: flight ${x.flight} lands twice today (${x.route || 'two planes'}). Makers' list does not say which one — check in Makers before getting the car ready.`;
-  if (x.what === 'off') return `${who}: no longer on flight ${x.was_flight}${x.was_time ? ' ' + t12(x.was_time) : ''}. Check with Makers before waiting.`;
+  if (x.what === 'off') return `${who}: no longer on flight ${x.was_flight}${x.was_time ? ' ' + t12(x.was_time) : ''}.${nextLine(x)} Check with Makers before waiting.`;
   if (x.what === 'swap') return `${who}: plane changed ${tailOf(x.was_registration)} → ${tailOf(x.registration)} (flight ${x.flight}, ${t12(x.time)}). Check the key tag.`;
   if (x.what === 'on') return `${who}: now on flight ${x.flight} landing ${t12(x.time)}${x.state === 'early' ? ' — earlier than our return date' : ''}.`;
   const later = (x.time || '') > (x.was_time || '');

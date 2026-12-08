@@ -21,7 +21,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { MakersSuite, MakersSuiteError } from '../_shared/makers/suite.ts';
-import { type AscendOut, ascendOfRun, HeldCar, lookupReturn, runLive, runSync, runWatch, SyncResult } from '../_shared/makers/sync.ts';
+import { type AscendOut, ascendOfRun, HeldCar, lookupNextLanding, lookupReturn, runLive, runSync, runWatch, SyncResult } from '../_shared/makers/sync.ts';
 import { carUpdate, diffMoves, type Move, moveLine, normT, opCheckKey, opCheckLine, operatorChecks, seenOf, boardOf } from '../_shared/makers/moves.ts';
 import { Feedback, type Match, parseDate } from '../_shared/manifest/match.ts';
 import { notifyCategory } from '../_shared/notify/staff.ts';
@@ -316,6 +316,18 @@ Deno.serve(async (req) => {
     });
     if (rows.length) await admin.from('activity_log').insert(rows);
   };
+  // Owner 2026-12-08 ("mudou o voo mas nao falou pra quando"): a guest no longer on their flight gets one
+  // read-only search for their next flight landing at FXE (at most 6 per run). Never breaks a run.
+  // deno-lint-ignore no-explicit-any
+  const findNext = async (suite: any, moves: Move[]) => {
+    let n = 0;
+    for (const x of moves) {
+      if (x.what !== 'off' || !x.system_name || n >= 6) continue;
+      n++;
+      try { const r = await lookupNextLanding(suite, x.system_name, today); if (r !== undefined) x.next = r; }
+      catch (e) { console.log(JSON.stringify({ event: 'next_landing.error', code: e instanceof MakersSuiteError ? e.code : (e as Error)?.name })); }
+    }
+  };
   const pushMoves = async (moves: Move[], day: string) => {
     if (!moves.length) return;
     const lines = moves.map((x) => moveLine(x) + ((x as Move & { car_updated?: boolean }).car_updated ? (x.what === 'swap' ? ' Car tail updated — reprint the key tag.' : ' Car time updated.') : ''));
@@ -378,6 +390,7 @@ Deno.serve(async (req) => {
           .order('created_at', { ascending: false }).limit(1).maybeSingle();
         const r = await runLive(suite, { date: day, pool, feedback: (fb || []) as Feedback[], keySecret: Deno.env.get('MAKERS_SYNC_SECRET') || undefined });
         const moves = prev ? diffMoves(prev, r.match.matches, held) : [];
+        await findNext(suite, moves);
         if (moves.length) { await applyMoves(moves, pool); await logMoves(moves, pool, day); }
         let changes: { since: string; items: DepChange[]; lines: string[] } | null = null;
         const prevOut = prevRow?.result?.kv === KEY_VERSION ? prevRow?.result?.outbound as DepFlight[] | undefined : undefined;
@@ -428,6 +441,7 @@ Deno.serve(async (req) => {
       await suite.login(user, pass);
       const w = await runWatch(suite, { date: today, pool, feedback: (fb || []) as Feedback[] });
       const moves = prev ? diffMoves(prev, w.match.matches, new Set(pool.map((c) => c.id))) : [];
+      await findNext(suite, moves);
       const updated = moves.length ? await applyMoves(moves, pool) : 0;
       if (moves.length) await logMoves(moves, pool, today);
       await admin.from('airvalet_manifest_scans').insert({ created_by: userId, service_date: today, result: { kv: KEY_VERSION, date: today, matches: seenOf(w.match.matches), moves, inbound: w.inbound, board: boardOf(w.match.matches) },
@@ -459,9 +473,11 @@ Deno.serve(async (req) => {
   let result: SyncResult;
   let noDateIds = new Set<number>();   // Return Date Follow-Up guests (status NO DATE)
   let heldPool: (HeldCar & { loc?: string | null })[] = [];
+  let fullSuite: MakersSuite | null = null;   // kept for the next-flight search of guests who left their flight
   try {
     const suite = new MakersSuite();
     await suite.login(user, pass);
+    fullSuite = suite;
     const [{ data: cars, error: cErr }, { data: fb, error: fErr }] = await Promise.all([
       admin.from('passengers').select('id,ticket,name,ret,status,deldate,return_flight,departure_time,return_operator,ts,archived_at,loc').in('status', ['PENDING', 'NO DATE']).limit(2000),
       admin.from('airvalet_manifest_feedback').select('manifest_name,system_name,verdict').limit(5000),
@@ -529,6 +545,7 @@ Deno.serve(async (req) => {
   // Flight changes since the previous reading of this day (full or quick). At 6 AM that is last night's 11 PM
   // reading, so the morning report says who changed overnight.
   const moves = prevForMoves ? diffMoves(prevForMoves, m.matches, new Set(heldPool.map((c) => c.id)), new Set(no_show.map((x) => x.passenger_id))) : [];
+  if (fullSuite) await findNext(fullSuite, moves);
   if (moves.length) { await applyMoves(moves, heldPool); await logMoves(moves, heldPool, date); }
   const saved = {
     kv: KEY_VERSION,

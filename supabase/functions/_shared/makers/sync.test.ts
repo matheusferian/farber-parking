@@ -1,6 +1,6 @@
 // deno test supabase/functions/_shared/makers/  — synthetic names only.
 import { assertEquals } from 'jsr:@std/assert@1';
-import { HeldCar, isAscendFlight, lookupReturn, pickTrip, runSync, SuiteLike, tripFromFlights } from './sync.ts';
+import { HeldCar, isAscendFlight, lookupNextLanding, lookupReturn, pickTrip, runSync, SuiteLike, tripFromFlights } from './sync.ts';
 import type { Leg, PaxRow, Trip } from './suite.ts';
 
 const LEGS: Leg[] = [
@@ -317,4 +317,22 @@ Deno.test('departures count the final island, following the same person leg by l
   const r3 = await runSync({ ...base, passengersRange: async () => { throw new Error('x'); } }, { date: '2026-11-25', today: '2026-11-24', feedback: [], pool: [] });
   assertEquals(r3.outbound[0].dests, [{ to: 'ELH', pax: 4 }]);
   assertEquals(r3.warnings.includes('final destinations not read (first stop shown)'), true);
+});
+
+// Owner 2026-12-08 ("mudou o voo mas nao falou pra quando"): a guest who left their flight — the next flight of
+// that person landing at FXE, from today on. One read-only search; pets and other people never count.
+Deno.test('next landing after a guest leaves their flight: first real flight to FXE from today', async () => {
+  const rows: PaxRow[] = [
+    { date: '12/05/2026', flight: '2112', from: 'FXE', to: 'TYM', last: 'AMBROSE', first: 'DAVID', retDate: '12/09/2026' },   // the flight out (past)
+    { date: '12/11/2026', flight: '954', from: 'TYM', to: 'FXE', last: 'AMBROSE', first: 'DAVID', retDate: '' },
+    { date: '12/10/2026', flight: '412', from: 'ASD', to: 'FXE', last: 'AMBROSE', first: 'PET', retDate: '' },              // a pet
+    { date: '12/10/2026', flight: '412', from: 'ASD', to: 'FXE', last: 'AMBROSE', first: 'LINDA', retDate: '' },            // other person
+    { date: '12/12/2026', flight: '960', from: 'TYM', to: 'FXE', last: 'AMBROSE', first: 'DAVID', retDate: '' },
+  ];
+  const calls: string[] = [];
+  const s: SuiteLike = { ...fake(calls), passengersByLast: async (last, from, to) => { calls.push(`last ${last} ${from}-${to}`); return rows.filter((r) => r.last === last); } };
+  assertEquals(await lookupNextLanding(s, 'DAVID AMBROSE', '2026-12-08'), { date: '2026-12-11', flight: '954', route: 'TYM-FXE' });
+  assertEquals(calls, ['last AMBROSE 12/8/2026-4/7/2027']);   // ONE read-only search
+  assertEquals(await lookupNextLanding(s, 'DAVID AMBROSE', '2026-12-13'), null);   // nothing left: cancelled?
+  assertEquals(await lookupNextLanding(s, 'AMBROSE', '2026-12-08'), undefined);   // a single name: no search
 });

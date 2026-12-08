@@ -18520,6 +18520,7 @@ function tvMakersColumnHtml(label, dayKey, rowH, maxRows, withStatus){
   return '<section class="mk-col'+(withStatus ? ' mk-col-today' : '')+'" style="--mk-row:'+rowH+'px">'+head(sub)+
     '<div class="mk-rows">'+rows+'</div>'+totalHtml+'</section>';
 }
+function tvMakersDayLab(iso){ var d = new Date(String(iso || '') + 'T12:00:00'); return isNaN(d) ? String(iso || '') : d.toLocaleDateString('en-US', {weekday:'short', month:'numeric', day:'numeric'}).replace(',', ''); }
 function tvMakersTickerHtml(todayKey, tomorrowKey){
   var bits = [];
   // Owner 2026-12-05: our guests (a car here) who changed or left their flight in the last 60 min come first.
@@ -18528,7 +18529,9 @@ function tvMakersTickerHtml(todayKey, tomorrowKey){
     ((rec && rec.moves) || []).forEach(function(r){ (r.items || []).forEach(function(x){
       var who = escapeHTML(typeof tvShortName === 'function' ? tvShortName(x.system_name) : x.system_name) + ' #' + escapeHTML(x.ticket || '');
       var t = function(h){ var z = tvMakersTime12(h); return z.ap ? z.t + ' ' + z.ap : ''; };
-      var txt = x.what === 'off' ? 'no longer on flight ' + escapeHTML(x.was_flight || '') + (x.was_time ? ' ' + t(x.was_time) : '')
+      // Owner 2026-12-08: say WHEN they fly now (the robot's search of their next flight to FXE).
+      var nx = x.next ? ' → now <b>' + escapeHTML(tvMakersDayLab(x.next.date)) + ' · flight ' + escapeHTML(x.next.flight || '') + '</b>' : x.next === null ? ' → no other flight in Makers' : '';
+      var txt = x.what === 'off' ? 'no longer on flight ' + escapeHTML(x.was_flight || '') + (x.was_time ? ' ' + t(x.was_time) : '') + nx
         : x.what === 'on' ? 'now on flight ' + escapeHTML(x.flight || '') + ' landing ' + t(x.time)
         : x.what === 'swap' ? 'plane changed on flight ' + escapeHTML(x.flight || '')
         : x.what === 'unsure' ? 'flight ' + escapeHTML(x.flight || '') + ' lands twice — check in Makers'

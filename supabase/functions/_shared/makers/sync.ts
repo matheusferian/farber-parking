@@ -442,3 +442,18 @@ export async function lookupReturn(suite: SuiteLike, name: string, today: string
   const booked = rows.filter((r) => r.from === 'FXE' && mdyToIso(r.date) === dep).map((r) => mdyToIso(r.retDate)).filter((d) => d && d !== dep).sort().pop() || null;
   return { state: 'no_return', booked, out_date: dep };
 }
+
+// Owner 2026-12-08 ("mudou o voo mas nao falou pra quando"): a guest with a car here who is no longer on the
+// flight the robot had for them. One read-only search of the Passenger Flight List by last name, from today to
+// 120 days ahead: the first flight of that person LANDING AT FXE. undefined = the search could not run;
+// null = no flight to FXE found (cancelled, or booked under another name). Pets never count.
+export type NextLanding = { date: string; flight: string; route: string };
+export async function lookupNextLanding(suite: SuiteLike, name: string, today: string): Promise<NextLanding | null | undefined> {
+  const toks = normTokens(name);
+  if (toks.length < 2 || !suite.passengersByLast) return undefined;
+  const rows = (await byLastAnySuffix(suite, toks[toks.length - 1], isoToMdy(today), isoToMdy(addDays(today, 120))))
+    .filter((r) => !isPetRow(r) && mdyToIso(r.date) >= today && r.to === 'FXE' && samePerson(name, r))
+    .sort((a, b) => mdyToIso(a.date).localeCompare(mdyToIso(b.date)));
+  const r = rows[0];
+  return r ? { date: mdyToIso(r.date), flight: String(r.flight || ''), route: `${r.from}-FXE` } : null;
+}

@@ -38,6 +38,12 @@ Deno.test('flight changed: later flight, earlier flight, off every flight, newly
   assertEquals(line('DAVID HOCHER'), "DAVID HOCHER (#1110-1): was 11:00 AM (flight 1534), now 5:00 PM (flight 1538). Don't get the car ready yet.");
   assertEquals(line('ANN EARLY'), 'ANN EARLY (#1110-2): was 5:00 PM (flight 1540), now 11:00 AM (flight 1534). Get the car ready sooner.');
   assertEquals(line('BOB GONE'), 'BOB GONE (#1110-3): no longer on flight 1534 11:00 AM. Check with Makers before waiting.');
+  // owner 2026-12-08: the robot's search says when they fly now (or that there is no other flight)
+  const gone = mv.find((x) => x.system_name === 'BOB GONE')!;
+  assertEquals(moveLine({ ...gone, next: { date: '2026-12-11', flight: '954', route: 'TYM-FXE' } }),
+    'BOB GONE (#1110-3): no longer on flight 1534 11:00 AM. Next flight to FXE in Makers: Fri 12/11, flight 954 (TYM-FXE). Check with Makers before waiting.');
+  assertEquals(moveLine({ ...gone, next: null }),
+    'BOB GONE (#1110-3): no longer on flight 1534 11:00 AM. No other flight to FXE for this guest in Makers (next 120 days) — cancelled? Check with Makers before waiting.');
   assertEquals(line('FRED NEW'), 'FRED NEW (#1110-7): now on flight 1534 landing 11:00 AM — earlier than our return date.');
   // a no-show already reported by the no-show alert is not reported twice
   assertEquals(diffMoves(prev, cur, held, new Set([3])).some((x) => x.system_name === 'BOB GONE'), false);
