@@ -59,20 +59,19 @@
 <div id="bar"></div>
 <div id="msg" role="status" aria-live="polite"></div>
 <header>
-  <button type="button" class="hamburger-btn" id="navMenuBtn" onclick="toggleSidebarDrawer()" aria-label="Open navigation menu">&#9776;</button>
+  <button type="button" class="hamburger-btn" id="navMenuBtn" onclick="toggleSidebarDrawer()" aria-label="Open navigation menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
   <div class="brand-wrap">
     <div class="brand-name">AirValet</div>
     <div class="brand-divider"></div>
     <div class="brand-system">Valet Operations · FXE</div>
   </div>
+  <!-- v2-A: small page title, shows in the bar once the large title scrolls away (iOS large-title pattern) -->
+  <div class="nb-small" id="nbSmall" aria-hidden="true"></div>
   <div class="hdr-r">
-    <div class="hdr-status">
-      <div class="hdr-date" id="hdrDate"></div>
-      <div id="netStatusIndicator" style="font-family:var(--f-mono);font-size:var(--fz11,11px);font-weight:700;letter-spacing:.4px;white-space:nowrap;padding:4px 10px;border-radius:var(--rz20,20px);color:rgba(255,255,255,.7);">—</div>
-      <div id="syncStatus" style="display:none;font-family:var(--f-ui);font-size:var(--fz12,12px);font-weight:500;color:rgba(255,255,255,0.85);white-space:nowrap;"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> <span id="syncTime">—</span></div>
-    </div>
     <div class="hdr-actions">
-      <button class="ref-btn" onclick="loadData()"><i class="fa-solid fa-arrows-rotate"></i> Refresh</button>
+      <button class="ref-btn" onclick="loadData()" aria-label="Refresh"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> <span>Refresh</span></button>
+      <!-- v2-A: New check-in is always one tap away, on every page (was the iBar "New" / the FAB) -->
+      <button type="button" class="nb-add" data-go="new" onclick="openAdd()" aria-label="New check-in"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>New check-in</span></button>
     </div>
   </div>
 </header>
@@ -92,23 +91,37 @@
      with unsynced records still on this device, hidden otherwise. See
      updateOfflineModeBanner(). -->
 <div id="offlineModeBanner" role="status" aria-live="polite" style="display:none;align-items:center;gap:10px;color:#fff;padding:8px 16px;font-family:var(--f-ui);font-size:var(--fz12_5,12.5px);font-weight:600;"></div>
+<!-- v2-A: large title per page (text follows the open page) + meta line: date · network · last sync -->
+<div class="nb-large" id="nbLarge">
+  <h1 class="nb-title" id="nbTitle">Cars</h1>
+  <div class="hdr-status nb-meta">
+    <div class="hdr-date" id="hdrDate"></div>
+    <div id="netStatusIndicator" style="font-family:var(--f-mono);font-size:var(--fz11,11px);font-weight:700;letter-spacing:.4px;white-space:nowrap;padding:4px 10px;border-radius:var(--rz20,20px);color:rgba(255,255,255,.7);">—</div>
+    <div id="syncStatus" style="display:none;font-family:var(--f-ui);font-size:var(--fz12,12px);font-weight:500;color:rgba(255,255,255,0.85);white-space:nowrap;"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> <span id="syncTime">—</span></div>
+  </div>
+</div>
 <div class="tabs">
   <div class="sidebar-brand"><img src="assets/logo-icon.png" alt="AirValet"><div class="sb-name">AirValet</div></div>
   <div class="tab-group-label">Operations</div>
   <div class="tab" data-t="all" onclick="resetAllPassengersDefaults()"><i class="fa-solid fa-users"></i><span>All Passengers</span><span class="tbadge" id="ball">0</span></div>
   <div class="tab" data-t="guests" onclick="guestsOpenTab()"><i class="fa-solid fa-address-book"></i><span>Passengers</span></div>
-  <div class="tab on" data-t="day"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span><span class="tbadge red" id="bday">!</span></div>
+  <div class="tab on" data-t="day" data-title="Cars"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span><span class="tbadge red" id="bday">!</span></div>
   <div class="tab" data-t="hangars" data-action="1" onclick="hgOpen()"><i class="fa-solid fa-warehouse"></i><span>Cars by Hangar</span></div>
   <div class="tab" data-t="makers" data-action="1" onclick="mfOpen()"><i class="fa-solid fa-plane-arrival"></i><span>Makers Flights</span></div>
-  <div class="tab" data-t="tasks"><i class="fa-solid fa-square-check"></i><span>Tasks</span><span class="tbadge red" id="btasks">0</span></div>
+  <!-- v2-A (PLAN "já decidido"): Tasks leaves the menu; it shows here only while there is a pending confirmation
+       (red count), and Debug always has "Open Tasks". Same tab, same role rules. -->
+  <div class="tab tab-tasks" data-t="tasks"><i class="fa-solid fa-square-check"></i><span>Tasks</span><span class="tbadge red" id="btasks">0</span></div>
   <div class="tab" data-t="messages" onclick="renderMessagesWorkspace();loadReturnReviews();if(isServerSms())loadInbox()"><i class="fa-solid fa-message"></i><span>Messages</span><span id="rrTabBadge" class="rr-tab-badge" style="display:none">0</span></div>
   <div class="tab" data-t="tvmode" onclick="window.open(location.pathname+'?mode=tv','_blank')"><i class="fa-solid fa-tv"></i><span>TV Mode</span></div>
+  <!-- v2 hook (etapa B): the "This device" page (Alerts on, sound, texting status) goes here as
+       <div class="tab" data-t="device" data-title="This device">…</div> + 'device' in TAB_VISIBILITY_BY_ROLE + #pane-device. -->
   <div class="tab-group-label">Management</div>
   <div class="tab" data-t="closingreport" onclick="crOpenTab()"><i class="fa-solid fa-file-image"></i><span>Closing Report</span></div>
+  <!-- v2 hook (etapa D): the new "Reports" area goes here (data-t="reports"); the old Report stays reachable from Debug until the owner approves. -->
   <div class="tab" data-t="report" onclick="refreshSyncUI()"><i class="fa-solid fa-chart-line"></i><span>Report</span></div>
   <div class="tab" data-t="logs"><i class="fa-solid fa-clipboard-list"></i><span>Logs</span></div>
   <div class="tab-group-label">Administration</div>
-  <div class="tab" data-t="debug"><i class="fa-solid fa-screwdriver-wrench"></i><span>Debug</span></div>
+  <div class="tab" data-t="debug" onclick="slipDeviceRender()"><i class="fa-solid fa-screwdriver-wrench"></i><span>Debug</span></div>
   <div class="tab" data-t="useraccess" onclick="loadUserAccessList();loadSmsAdmin();vpAdminLoad()"><i class="fa-solid fa-user-shield"></i><span>User Access</span></div>
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
@@ -209,13 +222,13 @@
   </section>
   <div class="dsec">
     <div class="dtitle" style="color:var(--tx-ok)" id="titleArrived"><i class="fa-solid fa-car-side" aria-hidden="true"></i> Arrived Today <span class="tbadge" style="background:var(--ok);color:#000">0</span></div>
-    <div class="dsub">Registered today</div>
+    <div class="dsub" id="subArrived">Registered today</div>
     <div class="dcards" id="dArrived"></div>
     <div class="dtitle" style="color:var(--warn-tx)" id="titleToday"><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Coming back today <span class="tbadge" style="background:var(--acc);color:#000">0</span></div>
-    <div class="dsub">Returning today</div>
+    <div class="dsub" id="subToday">Returning today</div>
     <div class="dcards" id="dToday"></div>
     <div class="dtitle" style="color:var(--tx-pur)" id="titleTomorrow"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Coming back tomorrow <span class="tbadge" style="background:var(--pur);color:#fff">0</span></div>
-    <div class="dsub">Returning tomorrow</div>
+    <div class="dsub" id="subTomorrow">Returning tomorrow</div>
     <div class="dcards" id="dTomorrow"></div>
     <div class="dtitle" style="color:var(--tx-sun)" id="titleSunday"><i class="fa-solid fa-calendar" aria-hidden="true"></i> Returning Sunday <span class="tbadge" style="background:#e86030;color:#fff">0</span></div>
     <div class="dsub" id="subSunday">Returning next Sunday</div>
@@ -441,11 +454,11 @@
 </div>
 
 <button class="fab" onclick="openAdd()"><i class="fa-solid fa-circle-plus"></i> New Entry</button>
-<!-- iPhone tab bar (owner 2026-11-20): the 4 things the team does all day, one tap, thumb reach. -->
+<!-- iPhone tab bar (owner 2026-11-20): the things the team does all day, one tap, thumb reach.
+     v2-A: navigation only (Cars · Search · Messages · More); New check-in moved to the "+" in the top bar, always visible. -->
 <nav class="ibar" id="iBar" aria-label="Main" hidden>
   <button type="button" data-go="day"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span></button>
   <button type="button" data-go="all"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Search</span></button>
-  <button type="button" data-go="new" class="ibar-new"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>New</span></button>
   <button type="button" data-go="messages"><i class="fa-solid fa-message" aria-hidden="true"></i><span>Messages</span><em id="iBarMsg" hidden></em></button>
   <button type="button" data-go="more"><i class="fa-solid fa-bars" aria-hidden="true"></i><span>More</span></button>
 </nav>
@@ -986,6 +999,20 @@
 
 <!-- DEBUG PANE -->
 <div class="pane" id="pane-debug" style="padding:16px 20px 100px">
+
+  <!-- v2-A: this device. The automatic pilot slips (8 AM today, 2 PM tomorrow) no longer depend on the layout
+       (the Kiosk is on every device now): only the device switched on here asks the printer queue (slipTick). -->
+  <div class="epson-card v2-dev-card" style="margin-bottom:16px;">
+    <div class="epson-card-title"><i class="fa-solid fa-print" aria-hidden="true"></i> This device</div>
+    <div class="v2-row">
+      <div class="v2-row-txt"><b>This iPad prints the pilot slips</b><small>8 AM (today) and 2 PM (tomorrow), on the hangar Wi-Fi. Turn on only on the iPad next to the hangar printer.</small></div>
+      <button type="button" role="switch" class="v2-switch" id="slipDevSw" aria-checked="false" aria-label="This iPad prints the pilot slips" onclick="slipDeviceSet(this.getAttribute('aria-checked')!=='true')"></button>
+    </div>
+    <div class="v2-row">
+      <div class="v2-row-txt"><b>Tasks</b><small>Approximate return dates to confirm. In the menu only while one is pending.</small></div>
+      <button type="button" class="epson-btn epson-btn-navy" onclick="navOpenTasks()">Open Tasks</button>
+    </div>
+  </div>
 
   <!-- Check-in v2 switch for THIS device only (same as opening ?checkin=v2;
        the home-screen app cannot open that link). Other devices unchanged. -->
@@ -2393,7 +2420,7 @@ async function ftaPrinted(pid, retry){
 var _slipBusy = false, _slipLast = 0;
 function slipHourET(){ try { return +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hour12: false }).format(new Date()) % 24; } catch(e) { return -1; } }
 async function slipTick(){
-  if (_slipBusy || document.hidden || !_authToken || typeof kioskWanted !== 'function' || !kioskWanted()) return;
+  if (_slipBusy || document.hidden || !_authToken || typeof slipDevice !== 'function' || !slipDevice()) return;
   var h = slipHourET(); if (!((h >= 8 && h < 12) || (h >= 14 && h < 20))) return;
   if (Date.now() - _slipLast < 55000) return;
   _slipLast = Date.now(); _slipBusy = true;
@@ -3828,15 +3855,37 @@ function renderDay() {
 // It only MOVES the existing nodes (renderDay keeps filling them by id) and
 // puts them back when turned off, so no card or button logic is duplicated.
 // On/off per device: the button on the Dashboard, or ?kiosk=1 / ?kiosk=0.
-var KIOSK_KEY='av_kiosk', KIOSK_IDS=['ascendBoard','rideBoard','stripeTipsKpi','titleToday','dToday','titleTomorrow','dTomorrow','titleArrived','dArrived','titleSunday','subSunday','dSunday','forgotSection'], _kioskSpots=null;
+var KIOSK_KEY='av_kiosk', KIOSK_IDS=['ascendBoard','rideBoard','stripeTipsKpi','titleToday','subToday','dToday','titleTomorrow','subTomorrow','dTomorrow','titleArrived','subArrived','dArrived','titleSunday','subSunday','dSunday','forgotSection'], _kioskSpots=null;
+// v2-A (2026-12-08, PLAN "já decidido"): the Kiosk is the layout on every device; the Classic button is gone.
+// ?kiosk=0 still turns it off on one device (hidden escape hatch, nothing visible offers it).
+// av_kiosk no longer says "this is the hangar iPad": that is slipDevice() now (INVENTARIO P1-a).
+var KIOSK_OFF_KEY='av_kiosk_off';
 function kioskWanted(){
   try{
     var q=new URLSearchParams(location.search).get('kiosk');
-    if(q==='1'||q==='0') localStorage.setItem(KIOSK_KEY,q);
+    if(q==='0') localStorage.setItem(KIOSK_OFF_KEY,'1'); else if(q==='1') localStorage.removeItem(KIOSK_OFF_KEY);
+    return localStorage.getItem(KIOSK_OFF_KEY)!=='1';
+  }catch(e){ return true; }
+}
+// "This iPad prints the pilot slips" (Debug). Until someone sets it, the device that had the Kiosk
+// switched on before v2 (the hangar iPad) keeps printing them, exactly as before.
+var SLIP_KEY='av_slip_printer';
+function slipDevice(){
+  try{
+    var v=localStorage.getItem(SLIP_KEY);
+    if(v==='1'||v==='0') return v==='1';
     return localStorage.getItem(KIOSK_KEY)==='1';
   }catch(e){ return false; }
 }
-function kioskSet(on){ try{ localStorage.setItem(KIOSK_KEY,on?'1':'0'); }catch(e){} kioskApply(on); window.scrollTo(0,0); }
+function slipDeviceSet(on){
+  try{ localStorage.setItem(SLIP_KEY,on?'1':'0'); }catch(e){}
+  slipDeviceRender();
+  showMsg(on?'This device prints the pilot slips (8 AM and 2 PM).':'This device no longer prints the pilot slips.');
+}
+function slipDeviceRender(){
+  var b=document.getElementById('slipDevSw'); if(b){ var on=slipDevice(); b.setAttribute('aria-checked',String(on)); }
+}
+function kioskSet(on){ try{ if(on) localStorage.removeItem(KIOSK_OFF_KEY); else localStorage.setItem(KIOSK_OFF_KEY,'1'); }catch(e){} kioskApply(on); window.scrollTo(0,0); }
 function kioskBuild(){
   var pane=document.getElementById('pane-day'), v=document.createElement('div');
   v.id='kioskView'; v.className='kv';
@@ -3853,7 +3902,7 @@ function kioskApply(on){
   if(fresh) kioskBuild();
   if(!_kioskSpots) return;
   var dest={ascendBoard:'kvAscend',rideBoard:'kvRides',stripeTipsKpi:'kvTips',titleToday:'kvColToday',dToday:'kvColToday',titleTomorrow:'kvColTomorrow',dTomorrow:'kvColTomorrow',
-    titleArrived:'kvColArrived',dArrived:'kvColArrived',titleSunday:'kvColSunday',subSunday:'kvColSunday',dSunday:'kvColSunday',forgotSection:'kvColLate'};
+    titleArrived:'kvColArrived',subArrived:'kvColArrived',dArrived:'kvColArrived',subToday:'kvColToday',subTomorrow:'kvColTomorrow',titleSunday:'kvColSunday',subSunday:'kvColSunday',dSunday:'kvColSunday',forgotSection:'kvColLate'};
   KIOSK_IDS.forEach(function(id){
     var el=document.getElementById(id), ph=_kioskSpots[id]; if(!el||!ph) return;
     if(on) document.getElementById(dest[id]).appendChild(el); else ph.parentNode.insertBefore(el,ph);
@@ -3868,7 +3917,7 @@ function kioskGlance(arrived,lt,lm,forgot,ls){
   var el=document.getElementById('kvGlance'); if(!el) return;
   var miss=arrived.filter(function(r){return !r.loc||!String(r.loc).trim();}).length;
   var tile=function(col,n,label,cls){ return '<button type="button" class="kv-g '+cls+'" onclick="kioskJump(\''+col+'\')"><b>'+n+'</b><span>'+label+'</span></button>'; };
-  el.innerHTML='<div class="kv-gh"><span>Today at a glance</span><span class="kv-gh-btns"><button type="button" class="kv-classic kv-hangars" onclick="hgOpen()"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> Cars by hangar</button><button type="button" class="kv-classic" onclick="kioskSet(false)">Classic view</button></span></div><div class="kv-gg">'+
+  el.innerHTML='<div class="kv-gh"><span>Today at a glance</span><span class="kv-gh-btns"><button type="button" class="kv-classic kv-hangars" onclick="hgOpen()"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> Cars by hangar</button></span></div><div class="kv-gg">'+
     tile('kvColArrived',arrived.length,'Arrived'+(miss?' · <em>'+miss+' no hangar</em>':''),'g-arr')+
     tile('kvColToday',lt.filter(function(r){return r.status!=='DELIVERED';}).length,'Coming back today','g-today')+
     tile('kvColTomorrow',lm.length,'Coming back tomorrow','g-tmrw')+
@@ -3878,8 +3927,8 @@ function kioskGlance(arrived,lt,lm,forgot,ls){
   var t=function(id,n,label,cls,alert){ return '<button type="button" role="tab" class="kv-tab '+cls+'" data-tab="'+id+'" aria-selected="'+(_kioskTab===id)+'" onclick="kioskTab(\''+id+'\')"><b>'+n+'</b><span>'+label+(alert?' <em>!</em>':'')+'</span></button>'; };
   tabs.innerHTML=t('today',lt.filter(function(r){return r.status!=='DELIVERED';}).length,'Today','g-today')+t('tomorrow',lm.length,'Tomorrow','g-tmrw')+
     t('arrived',arrived.length,'Arrived','g-arr',miss>0)+t('sunday',(ls||[]).length,'Sunday','g-sun')+t('late',forgot.length,'Late','g-late')+
-    '<button type="button" class="kv-tab kv-tab-classic" onclick="hgOpen()" aria-label="Cars by hangar"><b><i class="fa-solid fa-warehouse" aria-hidden="true"></i></b><span>Hangars</span></button>'+
-    '<button type="button" class="kv-tab kv-tab-classic" onclick="kioskSet(false)" aria-label="Classic view"><b>&#8634;</b><span>Classic</span></button>';
+    t('all',lt.filter(function(r){return r.status!=='DELIVERED';}).length+lm.length+arrived.length+(ls||[]).length+forgot.length,'All','g-all')+
+    '<button type="button" class="kv-tab kv-tab-classic" onclick="hgOpen()" aria-label="Cars by hangar"><b><i class="fa-solid fa-warehouse" aria-hidden="true"></i></b><span>Hangars</span></button>';
 }
 var _kioskTab='today';
 // iPhone: the tab bar sticks under the (sticky) app header.
@@ -3892,7 +3941,7 @@ function kioskTab(id){
 }
 kioskApply(kioskWanted());
 function kioskJump(id){
-  if(window.matchMedia('(max-width:700px)').matches){ kioskTab({kvColToday:'today',kvColTomorrow:'tomorrow',kvColArrived:'arrived',kvColSunday:'sunday',kvColLate:'late'}[id]||'today'); return; }
+  if(window.matchMedia('(max-width:700px)').matches&&_kioskTab!=='all'){ kioskTab({kvColToday:'today',kvColTomorrow:'tomorrow',kvColArrived:'arrived',kvColSunday:'sunday',kvColLate:'late'}[id]||'today'); return; }
   var c=document.getElementById(id); if(!c) return;
   c.scrollIntoView({behavior:'smooth',block:'start'});
   c.classList.add('kv-flash'); setTimeout(function(){ c.classList.remove('kv-flash'); },1400);
@@ -4165,9 +4214,18 @@ function closeSidebarDrawer(){
   document.getElementById('navBackdrop').classList.remove('on');
 }
 function toggleSidebarDrawer(){
+  // v2-A: iPad landscape (>=1024 pt) has a fixed sidebar; the menu button folds it away / back (per device).
+  if(navSidebarMode()){ navSidebarCollapse(!document.body.classList.contains('sb-collapsed')); return; }
   if(document.querySelector('.tabs').classList.contains('open')) closeSidebarDrawer();
   else openSidebarDrawer();
 }
+function navSidebarMode(){ return window.matchMedia('(min-width:1024px)').matches && !(typeof isTvMode==='function'&&isTvMode()); }
+function navSidebarCollapse(on){
+  document.body.classList.toggle('sb-collapsed', !!on);
+  try{ localStorage.setItem('av_sb_collapsed', on?'1':'0'); }catch(e){}
+  if(typeof kioskHdr==='function') kioskHdr();
+}
+try{ if(localStorage.getItem('av_sb_collapsed')==='1') document.body.classList.add('sb-collapsed'); }catch(e){}
 
 // ── iPhone tab bar (owner 2026-11-20) ──────────────────────────
 // Cars · Search · New · Messages · More. Each item clicks the same sidebar tab (role rules stay in one place);
@@ -4203,7 +4261,82 @@ function iBarSync(){
   });
   document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){ setTimeout(iBarSync, 0); }); });
   window.addEventListener('resize', iBarSync);
-  setInterval(function(){ if(!document.body.classList.contains('tv-active')) iBarSync(); }, 5000);
+  setInterval(function(){ if(!document.body.classList.contains('tv-active')) { iBarSync(); navSync(); } }, 5000);
+})();
+
+// ── v2-A navigation bar: large title per page + compact bar on scroll (iOS large-title pattern) ──
+// The title is the open page's menu label (or its data-title). Badges show only what needs action:
+// a red count above 0 (Cars coming back today, Tasks, Messages); plain counts and "0" stay hidden.
+function navSync(){
+  var cur = document.querySelector('.tab.on'), t = 'AirValet';
+  if (cur) { var sp = cur.querySelector('span'); t = cur.getAttribute('data-title') || (sp ? sp.textContent.trim() : t); }
+  var big = document.getElementById('nbTitle'), small = document.getElementById('nbSmall');
+  if (big && big.textContent !== t) big.textContent = t;
+  if (small && small.textContent !== t) small.textContent = t;
+  document.querySelectorAll('.tabs .tbadge').forEach(function(b){
+    var n = String(b.textContent || '').trim(), idle = !b.classList.contains('red') || n === '' || n === '0' || n === '!';
+    if (b.classList.contains('nb-idle') !== idle) b.classList.toggle('nb-idle', idle);
+  });
+  var tk = document.getElementById('btasks'), tab = document.querySelector('.tab[data-t="tasks"]');
+  if (tab) { var pend = +(tk && tk.textContent || 0) > 0, idleTab = !pend && !tab.classList.contains('on'); if (tab.classList.contains('tab-idle') !== idleTab) tab.classList.toggle('tab-idle', idleTab); }
+}
+(function(){
+  document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){ setTimeout(navSync, 0); }); });
+  // panes/tabs switched from code (push tap, restore last page, Debug → Tasks) keep the title right too.
+  // The callback only writes text/classes outside what it observes, so it cannot loop.
+  if (window.MutationObserver) {
+    var mo = new MutationObserver(function(){ navSync(); });
+    document.querySelectorAll('.pane').forEach(function(p){ mo.observe(p, { attributes: true, attributeFilter: ['class'] }); });
+    ['btasks','bday','ball'].forEach(function(id){ var b = document.getElementById(id); if (b) mo.observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] }); });
+  }
+  var big = document.getElementById('nbTitle');
+  if (big && window.IntersectionObserver) {
+    new IntersectionObserver(function(es){
+      var gone = !es[0].isIntersecting && es[0].boundingClientRect.top < 80;
+      document.body.classList.toggle('nb-scrolled', gone);
+    }, { rootMargin: '-56px 0px 0px 0px' }).observe(big);
+  }
+  navSync();
+})();
+function navOpenTasks(){ var t = document.querySelector('.tab[data-t="tasks"]'); if (t) { t.click(); window.scrollTo(0, 0); } }
+
+// ── v2-A sheets: drag down to close ──────────────────────────────
+// Only from the top of a sheet that is scrolled to its top; past 110 pt (or a quick flick) it closes
+// through the SAME path as tapping outside / Cancel (tryCloseAdd still asks before discarding a check-in).
+// The full-screen Kiosk check-in is a cover, not a sheet: no drag there. Never on the TV.
+(function(){
+  var drag = null;
+  function sheetOf(t){
+    if (!t || !t.closest || document.body.classList.contains('tv-active')) return null;
+    var m = t.closest('.dx-sheet, .gx-sheet, .ov.on > .modal'); if (!m) return null;
+    if (m.closest('#addOv') && document.body.classList.contains('av-kiosk')) return null;
+    if (t.closest('input, textarea, select, [contenteditable="true"], .ci2-cal, .kv-tabs, .fltrs')) return null;
+    return m;
+  }
+  function closeSheet(m){
+    if (m.classList.contains('dx-sheet')) { if (typeof dxSheetClose === 'function') dxSheetClose(); return; }
+    if (m.classList.contains('gx-sheet')) { if (typeof gxSheetDismiss === 'function') gxSheetDismiss(); return; }
+    var ov = m.parentElement; if (ov) ov.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  }
+  document.addEventListener('touchstart', function(e){
+    if (e.touches.length !== 1) return;
+    var m = sheetOf(e.target); if (!m || m.scrollTop > 0) return;
+    drag = { m: m, y: e.touches[0].clientY, x: e.touches[0].clientX, t: Date.now(), dy: 0, on: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', function(e){
+    if (!drag) return;
+    var dy = e.touches[0].clientY - drag.y, dx = e.touches[0].clientX - drag.x;
+    if (!drag.on) { if (Math.abs(dy) < 8) return; if (dy < 0 || Math.abs(dx) > Math.abs(dy) || drag.m.scrollTop > 0) { drag = null; return; } drag.on = true; drag.m.classList.add('sheet-dragging'); }
+    drag.dy = Math.max(0, dy); drag.m.style.transform = 'translateY(' + drag.dy + 'px)';
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  function end(){
+    if (!drag) return; var d = drag; drag = null; if (!d.on) return;
+    d.m.classList.remove('sheet-dragging'); d.m.style.transform = '';
+    var fast = d.dy > 40 && d.dy / Math.max(1, Date.now() - d.t) > 0.6;
+    if (d.dy > 110 || fast) closeSheet(d.m);
+  }
+  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
 })();
 
 // ── TABS & FILTERS ─────────────────────────────────────────────
@@ -12666,13 +12799,13 @@ async function fetchCurrentUserProfile(){
 // bootstrapAfterAuth() already routes it straight into TV Mode before
 // this function is ever called for that role.
 var TAB_VISIBILITY_BY_ROLE = {
-  ADMIN:      ['all','guests','day','makers','tasks','messages','tvmode','closingreport','report','logs','debug','useraccess'],
-  IPAD_OPS:   ['all','guests','day','makers','tasks','messages','tvmode','closingreport','report','logs','debug'],
+  ADMIN:      ['all','guests','day','hangars','makers','tasks','messages','tvmode','closingreport','report','logs','debug','useraccess'],
+  IPAD_OPS:   ['all','guests','day','hangars','makers','tasks','messages','tvmode','closingreport','report','logs','debug'],
   // closingreport: the daily closing is done on the operation phones (owner
   // 2026-10-25 emergency, hotfix main 14e191d); server RLS allows IPHONE_OPS
   // on daily_closing_reports. debug: owner 2026-10-26 (same Debug tab IPAD_OPS has).
-  IPHONE_OPS: ['all','guests','day','makers','tasks','messages','tvmode','closingreport','debug'],
-  MANAGER:    ['all','guests','day','makers','tasks','messages','tvmode','closingreport','report','logs'],
+  IPHONE_OPS: ['all','guests','day','hangars','makers','tasks','messages','tvmode','closingreport','debug'],
+  MANAGER:    ['all','guests','day','hangars','makers','tasks','messages','tvmode','closingreport','report','logs'],
   TV_ONLY:    []
 };
 function applyRoleNavVisibility(role){
@@ -13063,7 +13196,7 @@ _supaClient.auth.getSession().then(function(result) {
   }
 });
 
-document.getElementById('hdrDate').textContent=today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+document.getElementById('hdrDate').textContent=today.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 var rd=document.getElementById('reportDate');
 if(rd){var t2=new Date();rd.value=t2.getFullYear()+'-'+String(t2.getMonth()+1).padStart(2,'0')+'-'+String(t2.getDate()).padStart(2,'0');}
 var defEl=document.getElementById('s-ts');
@@ -21557,13 +21690,13 @@ function offlineUpdateNetIndicator(){
   var el = document.getElementById('netStatusIndicator');
   if(!el) return;
   if(!_offlineNet.deviceOnline){
-    avIcText(el, '🔴 OFFLINE');
+    avIcText(el, '🔴 OFFLINE'); el.setAttribute('data-net','off');
     el.style.background = 'rgba(204,51,51,.16)'; el.style.color = '#ffb3b4';
   } else if(_offlineNet.supabaseReachable === false){
-    avIcText(el, '🟡 NETWORK — NO SERVER');
+    avIcText(el, '🟡 NETWORK — NO SERVER'); el.setAttribute('data-net','nosrv');
     el.style.background = 'rgba(255,178,36,.16)'; el.style.color = '#FFB224';
   } else {
-    avIcText(el, '🟢 ONLINE');
+    avIcText(el, '🟢 ONLINE'); el.setAttribute('data-net','on');
     el.style.background = 'rgba(34,197,94,.14)'; el.style.color = '#8CF0B8';
   }
   updateOfflineModeBanner();

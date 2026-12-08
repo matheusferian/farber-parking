@@ -4066,3 +4066,162 @@ body:not(.tv-active){
   --rz8:initial;--rz9:initial;--rz11:initial;--rz12:initial;--rz13:initial;--rz16:initial;--rz18:initial;--rz20:initial;
   --rz24:initial;
 }
+
+/* ── v2-A NAVIGATION ─────────────────────────────────────────────────────────────────────────────
+   Top bar (44 pt row, translucent ivory) + large title per page that scrolls away; the small title
+   fades into the bar once it does (iOS large-title pattern). Status (date · network · last sync)
+   lives on the meta line under the title. "+" New check-in is always in the bar. */
+body:not(.tv-active) header{
+  background:rgba(246,244,239,.86);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:.5px solid transparent;box-shadow:none;min-height:0;flex-wrap:nowrap;overflow:visible;gap:8px;
+  height:calc(56px + env(safe-area-inset-top,0px));align-items:center;
+  padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));
+  transition:border-color .2s ease;
+}
+body.nb-scrolled:not(.tv-active) header{border-bottom-color:var(--sep);}
+body:not(.tv-active) header .brand-wrap{display:none;}
+body:not(.tv-active) .nb-small{position:absolute;left:50%;bottom:0;height:56px;display:flex;align-items:center;transform:translateX(-50%);
+  max-width:calc(100% - 220px);font:600 17px/22px var(--ui);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .18s ease;pointer-events:none;}
+body.nb-scrolled:not(.tv-active) .nb-small{opacity:1;}
+body:not(.tv-active) .hdr-r{width:auto;margin-left:auto;gap:8px;flex:none;}
+body:not(.tv-active) .hdr-actions{gap:8px;}
+/* round 44 pt bar buttons */
+body:not(.tv-active) .hamburger-btn,body:not(.tv-active) .ref-btn,body:not(.tv-active) .nb-add{
+  width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--fill);color:var(--ink);font:600 17px var(--ui);cursor:pointer;transform:none;flex:none;}
+body:not(.tv-active) .hamburger-btn i,body:not(.tv-active) .ref-btn i{font-size:18px;}
+body:not(.tv-active) .ref-btn span{display:none;}
+body:not(.tv-active) .nb-add{background:var(--ink);color:var(--ivory);}
+body:not(.tv-active) .nb-add i{font-size:19px;}
+body:not(.tv-active) .nb-add span{display:none;}
+@media (min-width:701px){
+  body:not(.tv-active) .nb-add{width:auto;padding:0 18px 0 16px;}
+  body:not(.tv-active) .nb-add i{font-size:15px;}
+  body:not(.tv-active) .nb-add span{display:inline;font-size:16px;}
+}
+/* large title + meta line */
+.nb-large{display:none;}
+body:not(.tv-active) .nb-large{display:block;padding:2px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));}
+@media (min-width:701px){ body:not(.tv-active) .nb-large{padding:4px 24px 14px;} }
+body:not(.tv-active) .nb-title{font:700 34px/41px var(--display);letter-spacing:-.6px;color:var(--ink);margin:0;}
+body:not(.tv-active) .nb-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:2px;min-height:22px;overflow:visible;}
+body:not(.tv-active) .nb-meta .hdr-date{display:block;font:400 15px/20px var(--ui);color:var(--l2);margin:0;}
+body:not(.tv-active) #netStatusIndicator{font:600 12px/16px var(--ui)!important;letter-spacing:0!important;padding:3px 8px!important;border-radius:6px!important;
+  background:var(--fill)!important;color:var(--l2)!important;}
+body:not(.tv-active) #netStatusIndicator[data-net="on"]{background:var(--ok-bg)!important;color:var(--ok)!important;}
+body:not(.tv-active) #netStatusIndicator[data-net="nosrv"]{background:var(--st-today-bg)!important;color:var(--st-today)!important;}
+body:not(.tv-active) #netStatusIndicator[data-net="off"]{background:var(--st-late-bg)!important;color:var(--st-late)!important;}
+body:not(.tv-active) #syncStatus{font:400 15px/20px var(--ui)!important;color:var(--l2)!important;}
+body:not(.tv-active) #syncStatus .av-dot{color:var(--ok);font-size:8px;vertical-align:2px;margin-right:2px;}
+body:not(.tv-active) .fta-wrap{top:var(--fta-top,56px);}
+/* New check-in lives in the bar now: the floating New Entry button would be a second "+" */
+body:not(.tv-active) .fab{display:none!important;}
+
+/* ── side menu: iOS grouped list (drawer on iPhone / iPad portrait, fixed sidebar on iPad landscape) ── */
+body:not(.tv-active) .tabs{background:var(--ivory);border-right:.5px solid var(--sep);padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(24px + env(safe-area-inset-bottom,0px));width:280px;gap:0;}
+body:not(.tv-active) .tab-group-label{font:400 13px/18px var(--ui);letter-spacing:0;text-transform:uppercase;color:var(--l2);padding:18px 12px 6px;}
+body:not(.tv-active) .tab{min-height:44px;padding:0 12px;border-radius:10px;font:400 17px/22px var(--ui);color:var(--ink);gap:12px;}
+body:not(.tv-active) .tab i{width:24px;font-size:17px;color:var(--tint);opacity:1;}
+body:not(.tv-active) .tab:hover{background:var(--fill);color:var(--ink);}
+body:not(.tv-active) .tab.on{background:var(--ink);color:var(--ivory);font-weight:600;}
+body:not(.tv-active) .tab.on i{color:var(--champ);}
+body:not(.tv-active) .tab.on::before{display:none;}
+body:not(.tv-active) .tabs .tbadge{margin-left:auto;min-width:22px;height:22px;padding:0 7px;font:600 13px/22px var(--ui);background:var(--fill);color:var(--l2);}
+body:not(.tv-active) .tabs .tbadge.red{background:#C0392E;color:#fff;}
+body:not(.tv-active) .tabs .tbadge.nb-idle{display:none;}
+body:not(.tv-active) .tabs .rr-tab-badge{margin-left:auto;}
+body:not(.tv-active) .tabs .tab.tab-idle{display:none;}
+body:not(.tv-active) .tabs .tab-signout{margin-top:18px;border-top:.5px solid var(--sep);border-radius:0;padding-top:0;color:var(--st-late);}
+body:not(.tv-active) .tabs .tab-signout i{color:var(--st-late);}
+body:not(.tv-active) .sidebar-brand{display:flex;align-items:center;gap:10px;margin:0 0 4px;padding:6px 12px 10px;border-bottom:0;}
+body:not(.tv-active) .sidebar-brand img{width:28px;height:auto;}
+body:not(.tv-active) .sidebar-brand .sb-name{font:700 20px/25px var(--display);color:var(--ink);}
+body:not(.tv-active) .nav-backdrop{background:rgba(14,14,13,.32);}
+/* iPhone: the More tab opens the menu, so the ☰ in the bar is not needed there */
+@media (max-width:700px){ body:not(.tv-active) .hamburger-btn{display:none;} body:not(.tv-active) .tabs{width:min(320px,86vw);} }
+/* iPad landscape (>= 1024 pt): the sidebar stays open; ☰ folds it away (saved per device) */
+@media (min-width:1024px){
+  body:not(.tv-active){padding-left:280px;}
+  body:not(.tv-active) .tabs{transform:none;box-shadow:none;z-index:90;}
+  body:not(.tv-active) .nav-backdrop{display:none!important;}
+  body:not(.tv-active) .hamburger-btn{display:inline-flex;}
+  body.sb-collapsed:not(.tv-active){padding-left:0;}
+  body.sb-collapsed:not(.tv-active) .tabs{transform:translateX(-100%);}
+}
+
+/* ── iPhone tab bar: navigation only, floating translucent pill (Cars · Search · Messages · More) ── */
+body:not(.tv-active) .ibar{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));
+  height:62px;padding:4px;border-radius:31px;border:0;background:rgba(255,255,255,.86);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  box-shadow:0 8px 28px rgba(14,14,13,.14),0 0 0 .5px rgba(14,14,13,.08);grid-template-columns:repeat(auto-fit,minmax(0,1fr));}
+body:not(.tv-active) .ibar button{min-height:54px;height:54px;border-radius:27px;gap:2px;font:600 11px/13px var(--ui);color:var(--l2);}
+body:not(.tv-active) .ibar button i{font-size:21px;height:26px;}
+body:not(.tv-active) .ibar button[aria-current="page"]{color:var(--ink);background:var(--fill);}
+body:not(.tv-active) .ibar em{top:3px;background:#C0392E;font:700 11px/18px var(--ui);}
+body.has-ibar:not(.tv-active){padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));}
+
+/* ── v2-A KIOSK (every device; owner 2026-11-12 layout kept: board on iPad, tabs on iPhone) ──
+   Counts read as one iOS segmented control: neutral track, the selected segment white; the number
+   is ink, only Late turns red. Status color stays in the column titles, where it means something. */
+@media (max-width:700px){
+  body:not(.tv-active) .kv-tabs{gap:2px;margin:0 -10px;padding:8px 10px;background:rgba(246,244,239,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+  body:not(.tv-active) .kv-tabs::before{content:"";position:absolute;inset:8px 10px;border-radius:10px;background:var(--fill);z-index:-1;pointer-events:none}
+  body:not(.tv-active) .kv-tab{min-width:64px;min-height:52px;border-radius:8px;padding:4px 8px;background:transparent!important;box-shadow:none;margin:2px 0}
+  body:not(.tv-active) .kv-tab b{font:700 17px/20px var(--ui);color:var(--ink)!important;font-variant-numeric:tabular-nums}
+  body:not(.tv-active) .kv-tab span{font:500 13px/16px var(--ui);color:var(--ink)}
+  body:not(.tv-active) .kv-tab.g-late b{color:var(--st-late)!important}
+  body:not(.tv-active) .kv-tab[aria-selected="true"]{background:var(--card)!important;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+  body:not(.tv-active) .kv-tab-classic{border:0}
+  body:not(.tv-active) .kv-tab-classic b{color:var(--tint)!important;font-size:15px}
+  /* "All": every list on one scroll (what only the Classic view did on the iPhone) */
+  body[data-kvtab="all"]:not(.tv-active) .kv-board .kv-col{display:block;margin-bottom:12px}
+  body[data-kvtab="all"]:not(.tv-active) .kv-late:has(#forgotSection[style*="none"]){display:none}
+  body:not(.tv-active) .kv-col{scroll-margin-top:calc(var(--kv-hdr,56px) + 72px)}
+}
+body:not(.tv-active) .kv-w{border-radius:14px;box-shadow:none}
+body:not(.tv-active) .kv-gh{font:400 13px/18px var(--ui);letter-spacing:0;color:var(--l2)}
+body:not(.tv-active) .kv-classic{min-height:44px;border:0;background:var(--fill);color:var(--ink);font:600 15px var(--ui)}
+body:not(.tv-active) .kv-classic i{color:var(--tint)}
+body:not(.tv-active) .kv-g{background:var(--fill)!important;border-radius:10px;font-family:var(--ui)}
+body:not(.tv-active) .kv-g b{font:700 28px/34px var(--ui);color:var(--ink)!important;font-variant-numeric:tabular-nums}
+body:not(.tv-active) .kv-g span{font:500 13px/18px var(--ui);color:var(--l2)}
+body:not(.tv-active) .kv-g.g-late b{color:var(--st-late)!important}
+body:not(.tv-active) .kv-col{background:#ECE9E2;border-radius:14px}
+/* the "finish check-in" strip (owner 2026-11-19: blinks at the top until the rear photo is taken) sits under the bar */
+body:not(.tv-active) .fin-strip{top:calc(56px + env(safe-area-inset-top,0px))}
+body:not(.tv-active) .fin{border-radius:14px}
+body:not(.tv-active) .fin-go{border-radius:10px;font:600 15px var(--ui)}
+
+/* ── v2-A SHEETS: grabber + drag down to close (same close path as tapping outside / Cancel) ── */
+body:not(.tv-active) .ov .modal{border-top:0;border-radius:22px 22px 0 0;position:relative}
+body:not(.tv-active) .ov > .modal::before,body:not(.tv-active) .dx-sheet::before,body:not(.tv-active) .gx-sheet::before{
+  content:"";display:block;width:36px;height:5px;border-radius:3px;background:rgba(14,14,13,.2);margin:-14px auto 10px;flex:none}
+body:not(.tv-active) #detPanel.dx::before{margin:-8px auto 8px}
+body.av-kiosk:not(.tv-active) #addOv > .modal::before{display:none}
+body:not(.tv-active) .sheet-dragging{transition:none!important}
+
+/* ── v2-A TOUCH: every control answers the finger (WebKit has no haptics; this is the visual half) ── */
+@media (hover:none){
+  body:not(.tv-active) :is(button,.tab,.fb,.kv-tab,.kv-g,.ibar button,[role="button"],.chip,.lb,.ho,.dc,.tw-card):active{opacity:.6;transition:opacity 0s}
+  body:not(.tv-active) :is(button,.tab,.fb,.kv-tab,.ibar button,[role="button"],.lb,.ho):active{transform:scale(.97)}
+}
+body:not(.tv-active) :is(button,.tab,.fb,.kv-tab,.ibar button,.hamburger-btn,.nb-add,.ref-btn,.lb,.ho){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body:not(.tv-active) :is(button,.tab,.fb,.kv-tab,.ibar button,.lb,.ho,.chip){transition:opacity .2s ease,transform .12s ease}
+:where(body:not(.tv-active)) :focus-visible{outline:2px solid var(--gold-line);outline-offset:2px}
+
+/* ── v2-A EMPTY STATES: one pattern (glyph, one line, quiet) ── */
+body:not(.tv-active) .empty,body:not(.tv-active) .task-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:48px 24px;text-align:center;font:400 17px/22px var(--ui);color:var(--l2)}
+body:not(.tv-active) .empty[style*="none"]{display:none!important}
+body:not(.tv-active) .empty::before{content:"\f002";font:900 28px/1 "Font Awesome 6 Free";color:var(--chev);width:56px;height:56px;border-radius:50%;background:var(--fill);display:grid;place-items:center;margin-bottom:6px}
+body:not(.tv-active) .task-empty .big{width:56px;height:56px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;font:700 26px/1 var(--ui);margin:0 0 6px}
+body:not(.tv-active) .task-empty p{margin:0}
+/* v2-A: Debug "This device" rows + iOS switch */
+body:not(.tv-active) .v2-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 0;border-top:.5px solid var(--sep)}
+body:not(.tv-active) .v2-row:first-of-type{border-top:0}
+body:not(.tv-active) .v2-row-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+body:not(.tv-active) .v2-row-txt b{font:600 17px/22px var(--ui);color:var(--ink)}
+body:not(.tv-active) .v2-row-txt small{font:400 13px/18px var(--ui);color:var(--l2)}
+.v2-switch{position:relative;width:51px;height:31px;flex:none;border:0;border-radius:16px;background:rgba(120,120,128,.16);cursor:pointer;transition:background .2s ease;padding:0}
+.v2-switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 0 0 .5px rgba(0,0,0,.04);transition:left .2s ease}
+.v2-switch[aria-checked="true"]{background:var(--ok)}
+.v2-switch[aria-checked="true"]::after{left:22px}
