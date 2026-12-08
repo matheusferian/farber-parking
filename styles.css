@@ -3890,3 +3890,82 @@ body.has-ibar .fab{display:none!important;}
 /* Owner 2026-12-08: photos waiting for internet (photo queue) — small pill, bottom center, tap = try now. */
 .pq-badge{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9000;background:var(--navy2);color:#FFB224;border:1px solid #FFB224;border-radius:999px;padding:8px 14px;font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;max-width:92vw;text-align:center;}
 body.tv-active .pq-badge{display:none;}
+
+/* ══ Round 2 (owner 12/08): premium, native layer — Apple HIG review. Kept together at the end so it wins
+   the cascade and can be rolled back as one block. Handlers, labels and logic are unchanged. ══ */
+
+/* C9 — Font Awesome icons instead of colour emoji: same colour as the text next to them. */
+.dtitle i,.qd-btn i,.fb-print-all-btn i,.bbtn i,.fb i,.btnp i,.btnc i,.ob i,.tag i,.cr-badge i,.mf-btn i{color:currentColor;}
+.dtitle i,.qd-btn i,.fb-print-all-btn i{font-size:.9em;width:1.1em;text-align:center;}
+.av-dot{font-size:.55em;vertical-align:.18em;}
+#syncStatus .av-dot{color:var(--ok);margin-right:2px;}
+#tvMode .tv-page-title i{color:var(--tv-gold);margin-right:10px;}
+#tvMode .tv-page-title .fa-triangle-exclamation{color:var(--tv-warning);}   /* alert sections: amber icon only, title stays champagne */
+
+/* C10 — 44 pt touch targets, 13 px minimum text (badges 11 px). */
+.qd-btn{height:44px;min-width:44px;padding:0 14px;font:600 15px/1 'Inter',sans-serif;border-radius:12px;}
+.qd-btn.wcb-btn{font-size:15px;padding:0 12px;}
+@media (max-width:600px){
+  .qd-btn{height:44px;font-size:15px;padding:0 12px;}
+  .qd-btn.wcb-btn{font-size:15px;padding:0 12px;}
+  .checkin-badge{font-size:11px;}
+}
+.qd-btn.dc-undo-deliver-btn{font-size:15px!important;}
+.dc-qd{gap:8px;padding:10px 12px;flex-wrap:wrap;justify-content:flex-end;}
+.wcb-wrap{gap:8px;}
+.wcb-badge{font-size:11px;padding:2px 6px;top:-10px;right:-6px;border-radius:8px;font-family:'Inter',sans-serif;}
+.ref-btn{min-height:44px;padding:0 16px;font-weight:600;border-radius:12px;}
+.hamburger-btn{width:44px;height:44px;border-radius:12px;}
+.fb-print-all-btn{min-height:44px;padding:0 14px;font:600 14px 'Inter',sans-serif;border-radius:12px;}
+.fb-print-all-btn.lt-toolbar-btn-icon{width:44px;height:44px;}
+.return-flight-input,.departure-time-input{height:44px;font:500 16px 'Inter',sans-serif;font-variant-numeric:tabular-nums;}
+.kv-col .return-flight-input,.kv-col .departure-time-input{height:44px;font-size:16px;}
+.dtp-eye,#dtpPrev,#dtpNext{min-width:44px;min-height:44px;}
+.fb{min-height:44px;padding:0 16px;font:500 14px 'Inter',sans-serif;}
+/* No hover lift on touch: press feedback only. */
+.ref-btn:hover{transform:none;}
+.ref-btn:active,.qd-btn:active,.fb-print-all-btn:active{opacity:.7;}
+
+/* C11 — one filled button per card (Deliver). The others are neutral; alert actions get an amber outline. */
+.qd-btn.customs,.qd-btn.fbprint,.qd-btn.lockbox,.qd-btn.dc-h19-btn,.qd-btn.wcb-pending,.qd-btn.wcb-sent,.qd-btn.wcb-undo,.qd-btn.dc-undo-deliver-btn{
+  background:var(--s2)!important;border:1px solid var(--b)!important;color:var(--tx)!important;}
+.qd-btn.wcb-sent{color:var(--tx-ok)!important;}
+.qd-btn.dc-move-customs-btn,.wcb-wrap.urgent .qd-btn.wcb-pending{
+  background:var(--s)!important;color:var(--warn-tx)!important;border:1.5px solid var(--warn)!important;}
+.wcb-wrap.urgent .qd-btn.wcb-btn{animation:none;}          /* static: no pulsing */
+
+/* C12 — sections: colour only on the icon and the card edge; neutral title and count. */
+.dtitle{color:var(--tx)!important;}
+.dtitle .tbadge{background:var(--navy-bg)!important;color:var(--tx)!important;font:600 13px/22px 'Inter',sans-serif;min-width:24px;height:22px;}
+#titleArrived>i,#titleArrived>span>i{color:var(--tx-ok);}
+#titleToday i.fa-plane-arrival{color:var(--warn);}
+#titleTomorrow i.fa-calendar-day{color:var(--tx-pur);}
+#titleSunday>i{color:var(--tx-sun);}
+#titleForgot>i{color:var(--red);}
+
+/* C13 — no Stripe purple gradient: neutral surface, the Stripe mark stays. */
+.stripe-kpi{background:var(--s);border:1px solid var(--b);}
+.stripe-kpi-icon{background:var(--navy);color:var(--gold);}
+.stripe-kpi-val{color:var(--tx);}
+.eod-btn,.eod-btn:hover{background:var(--s);border:1px solid var(--b);color:var(--tx);}
+.eod-btn i{color:var(--tx-gold);}
+
+/* C14 — sheets stop without bouncing; no champagne stripe on top. */
+.modal{border-top:1px solid var(--b);transition:transform .2s ease-out;}
+
+/* C15 — TV: page-timer plane never over the section title; Full Screen button above the ticker. */
+#tvMode .tv-dwell-plane{top:auto;bottom:1px;}   /* rides ON the bar (above it), never across the title text below */
+.tv-fs-btn{bottom:72px;}
+@media (display-mode:fullscreen){.tv-fs-btn{display:none;}}
+#tvMode .tv5-lockup{height:64px;}
+
+/* C16 — installed app on iPhone (viewport-fit=cover): header and fixed bar clear the notch / home bar. */
+header{padding-top:max(14px,env(safe-area-inset-top));padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right));box-shadow:none;}
+@media (max-width:600px){header{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));}}
+.ibar{padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right));}
+
+/* C17 — login on iPhone: no big empty gap between the logo and the form. */
+@media (max-width:767px) and (orientation:portrait){.login-hero{flex:0 1 auto;padding:12vh 0 32px;}}
+.fin-ic{color:var(--gold);}                                 /* camera icon on the black tile (champagne on dark) */
+.fb-print-all-btn.lt-toolbar-btn-icon{background:var(--s2)!important;border:1px solid var(--b)!important;color:var(--tx)!important;}
+.return-flight-input,.departure-time-input{width:96px;max-width:96px;padding:0 10px;border-radius:10px;box-sizing:border-box;}

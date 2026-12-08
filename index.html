@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="AirValet">
@@ -40,8 +40,8 @@
       <img class="login-logo" src="assets/airvalet-lockup-white.png" width="1200" height="396" alt="AirValet by Farber Parking">
     </div>
     <div class="login-panel">
-      <h1 class="login-title">Staff access</h1>
-      <p class="login-sub">Farber Parking team sign in</p>
+      <h1 class="login-title">Sign in</h1>
+      <p class="login-sub">AirValet staff</p>
       <label class="login-lbl" for="loginEmail">Username</label>
       <input class="login-inp" type="text" id="loginEmail" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" />
       <label class="login-lbl" for="loginPwd">Password</label>
@@ -69,7 +69,7 @@
     <div class="hdr-status">
       <div class="hdr-date" id="hdrDate"></div>
       <div id="netStatusIndicator" style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.4px;white-space:nowrap;padding:4px 10px;border-radius:20px;color:rgba(255,255,255,.7);">—</div>
-      <div id="syncStatus" style="display:none;font-family:'Inter',sans-serif;font-size:12px;font-weight:500;color:rgba(255,255,255,0.85);white-space:nowrap;">🟢 <span id="syncTime">—</span></div>
+      <div id="syncStatus" style="display:none;font-family:'Inter',sans-serif;font-size:12px;font-weight:500;color:rgba(255,255,255,0.85);white-space:nowrap;"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> <span id="syncTime">—</span></div>
     </div>
     <div class="hdr-actions">
       <button class="ref-btn" onclick="loadData()"><i class="fa-solid fa-arrows-rotate"></i> Refresh</button>
@@ -81,7 +81,7 @@
 <!-- Offline Mode Phase 1 — service-worker update banner. Never shown
      automatically-reloading; requires an explicit tap. See PROJECT.md. -->
 <div id="offlineUpdateBanner" style="display:none;align-items:center;justify-content:space-between;gap:12px;background:var(--navy2);color:#fff;padding:8px 16px;font-family:'Inter',sans-serif;font-size:12.5px;">
-  <span>🔄 A new version of AirValet is available.</span>
+  <span><i class="fa-solid fa-rotate" aria-hidden="true"></i> A new version of AirValet is available.</span>
   <span style="display:flex;gap:8px;">
     <button onclick="offlineApplyUpdate()" style="background:var(--warn);color:var(--navy);border:none;border-radius:8px;padding:5px 12px;font-weight:700;font-size:11.5px;cursor:pointer;">Reload Now</button>
     <button onclick="offlineDismissUpdateBanner()" style="background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:5px 12px;font-size:11.5px;cursor:pointer;">Later</button>
@@ -128,23 +128,23 @@
     <button class="fb" data-f="DELIVERED">Delivered</button>
     <button class="fb" data-f="today">Out Today</button>
     <button class="fb" data-f="tomorrow">Out Tomorrow</button>
-    <button class="fb" data-f="sunday">&#128197; Sunday</button>
+    <button class="fb" data-f="sunday"><i class="fa-solid fa-calendar" aria-hidden="true"></i> Sunday</button>
     <button class="fb" data-f="overdue">Overdue</button>
     <button class="fb" data-f="frequent">Frequent</button>
     <button class="fb" id="fbDate" onclick="openDateFilterInput()">
-      <span id="fbDateLabel">&#128197; Date</span><span id="fbDateClear" onclick="event.stopPropagation();clearDateFilter();" style="display:none;margin-left:6px;">&#10005;</span>
+      <span id="fbDateLabel"><i class="fa-solid fa-calendar" aria-hidden="true"></i> Date</span><span id="fbDateClear" onclick="event.stopPropagation();clearDateFilter();" style="display:none;margin-left:6px;">&#10005;</span>
     </button>
     <input type="date" id="dateFilterInput" onchange="applyDateFilter(this.value)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;">
-    <button class="fb" data-f="ARCHIVED">📦 Archived</button>
+    <button class="fb" data-f="ARCHIVED"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archived</button>
   </div>
   <div class="bulk" id="bulkBar" style="display:none">
     <span class="bcount" id="bcount">0 selected</span>
     <button class="bbtn del" id="bdel" onclick="bulkAct('DELIVERED')">&#10003; Delivered</button>
-    <button class="bbtn nd" id="bnd" onclick="bulkAct('NO DATE')">&#128197; No Date</button>
-    <button class="bbtn loc" id="bloc" onclick="openBulkLoc()">&#128663; Move Hangar</button>
-    <button class="bbtn arc" id="barc" onclick="openArchiveModal('selected')">📦 Archive Selected</button>
+    <button class="bbtn nd" id="bnd" onclick="bulkAct('NO DATE')"><i class="fa-solid fa-calendar" aria-hidden="true"></i> No Date</button>
+    <button class="bbtn loc" id="bloc" onclick="openBulkLoc()"><i class="fa-solid fa-car-side" aria-hidden="true"></i> Move Hangar</button>
+    <button class="bbtn arc" id="barc" onclick="openArchiveModal('selected')"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive Selected</button>
     <button class="bbtn clr" id="bclr" onclick="clearSel()">&#10005; Clear</button>
-    <button class="bbtn dlt" id="bdlt" onclick="bulkDelete()">&#128465; Delete</button>
+    <button class="bbtn dlt" id="bdlt" onclick="bulkDelete()"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Delete</button>
   </div>
   <!-- Bulk Location Picker -->
   <div id="bulkLocBar" style="display:none;background:#1a1a1a;border-bottom:1px solid var(--b);padding:10px 20px;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -207,21 +207,21 @@
     <p class="dtp-note" id="dtpNote">Cash shows only what the team recorded. Some tips may not be recorded.</p>
   </section>
   <div class="dsec">
-    <div class="dtitle" style="color:var(--tx-ok)" id="titleArrived">&#128663; Arrived Today <span class="tbadge" style="background:var(--ok);color:#000">0</span></div>
+    <div class="dtitle" style="color:var(--tx-ok)" id="titleArrived"><i class="fa-solid fa-car-side" aria-hidden="true"></i> Arrived Today <span class="tbadge" style="background:var(--ok);color:#000">0</span></div>
     <div class="dsub">Registered today</div>
     <div class="dcards" id="dArrived"></div>
-    <div class="dtitle" style="color:var(--warn-tx)" id="titleToday">&#128276; Coming back today <span class="tbadge" style="background:var(--acc);color:#000">0</span></div>
+    <div class="dtitle" style="color:var(--warn-tx)" id="titleToday"><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Coming back today <span class="tbadge" style="background:var(--acc);color:#000">0</span></div>
     <div class="dsub">Return Date = today</div>
     <div class="dcards" id="dToday"></div>
-    <div class="dtitle" style="color:var(--tx-pur)" id="titleTomorrow">&#128198; Coming back tomorrow <span class="tbadge" style="background:var(--pur);color:#fff">0</span></div>
+    <div class="dtitle" style="color:var(--tx-pur)" id="titleTomorrow"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Coming back tomorrow <span class="tbadge" style="background:var(--pur);color:#fff">0</span></div>
     <div class="dsub">Return Date = tomorrow</div>
     <div class="dcards" id="dTomorrow"></div>
-    <div class="dtitle" style="color:var(--tx-sun)" id="titleSunday">&#128197; Returning Sunday <span class="tbadge" style="background:#e86030;color:#fff">0</span></div>
+    <div class="dtitle" style="color:var(--tx-sun)" id="titleSunday"><i class="fa-solid fa-calendar" aria-hidden="true"></i> Returning Sunday <span class="tbadge" style="background:#e86030;color:#fff">0</span></div>
     <div class="dsub" id="subSunday">Return Date = next Sunday</div>
     <div class="dcards" id="dSunday"></div>
   </div>
   <div class="dsec" id="forgotSection" style="display:none">
-    <div class="dtitle" style="color:var(--red)" id="titleForgot">&#9888; Return passed — not delivered <span class="tbadge" style="background:var(--red);color:#fff">0</span></div>
+    <div class="dtitle" style="color:var(--red)" id="titleForgot"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Return passed — not delivered <span class="tbadge" style="background:var(--red);color:#fff">0</span></div>
     <div class="dsub">Return date was yesterday — did you forget to deliver?</div>
     <div class="dcards" id="dForgot"></div>
   </div>
@@ -248,7 +248,7 @@
 <div class="pane" id="pane-tasks">
   <div class="dsec">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-      <div class="dtitle" style="color:var(--warn-tx)">&#128203; Pending Confirmations</div>
+      <div class="dtitle" style="color:var(--warn-tx)"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Pending Confirmations</div>
       <button onclick="refreshTasks()" style="background:none;border:1px solid var(--b);border-radius:8px;padding:6px 12px;color:var(--mu);font-size:11px;cursor:pointer;">&#8635; Refresh</button>
     </div>
     <div class="dsub">Passengers with approximate return dates that need text confirmation</div>
@@ -280,12 +280,12 @@
     <div class="ibx-thread" id="ibxThread"><div class="ibx-empty">Select a conversation</div></div>
   </div>
   <div class="dsec" id="msgWorkspaceSec">
-    <div class="dtitle" style="color:var(--navy)">&#128172; Messages Workspace</div>
+    <div class="dtitle" style="color:var(--navy)"><i class="fa-solid fa-comment" aria-hidden="true"></i> Messages Workspace</div>
     <div class="dsub" style="margin-bottom:2px">Session activity only — full messaging history will be available with Twilio integration.</div>
     <div style="font-size:11px;color:var(--mu);margin-bottom:14px;">Shows what was prepared/opened via the existing Welcome, Welcome Back, Customs, Tip, Tasks, and New Entry actions this session, plus historical entries where a real saved timestamp exists on the passenger record. Reloading the page clears session entries — they are not saved anywhere.</div>
 
     <div class="epson-card" style="opacity:0.6;margin-bottom:16px;">
-      <div class="epson-card-title">&#128274; Inbound &amp; Replies — Coming with Twilio integration</div>
+      <div class="epson-card-title"><i class="fa-solid fa-lock" aria-hidden="true"></i> Inbound &amp; Replies — Coming with Twilio integration</div>
       <div class="epson-card-sub">Receiving replies, unread counts, and delivery/read status all require a real Twilio account and server-side webhook, neither of which exist yet. This section is disabled on purpose — nothing here is simulated.</div>
     </div>
 
@@ -314,10 +314,10 @@
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;" id="reportTypePills">
       <button class="rpill on" data-v="all_pending" onclick="setRType(this)">All Pending</button>
-      <button class="rpill" data-v="arriving_tomorrow" onclick="setRType(this)">✈️ Tomorrow</button>
-      <button class="rpill" data-v="no_date" onclick="setRType(this)">📅 No Date</button>
-      <button class="rpill" data-v="today" onclick="setRType(this)">🔔 Today</button>
-      <button class="rpill" data-v="overdue" onclick="setRType(this)">⚠️ Overdue</button>
+      <button class="rpill" data-v="arriving_tomorrow" onclick="setRType(this)"><i class="fa-solid fa-plane" aria-hidden="true"></i> Tomorrow</button>
+      <button class="rpill" data-v="no_date" onclick="setRType(this)"><i class="fa-solid fa-calendar" aria-hidden="true"></i> No Date</button>
+      <button class="rpill" data-v="today" onclick="setRType(this)"><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Today</button>
+      <button class="rpill" data-v="overdue" onclick="setRType(this)"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Overdue</button>
     </div>
 
     <!-- Preview table -->
@@ -327,10 +327,10 @@
     </div>
 
     <button onclick="generatePDF()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:15px;font-family:'Sora',sans-serif;font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;">
-      🖨️ Print / Save PDF
+      <i class="fa-solid fa-print" aria-hidden="true"></i> Print / Save PDF
     </button>
     <button onclick="generatePDF('share')" style="width:100%;background:var(--s2);color:var(--mu);border:1px solid var(--b);border-radius:10px;padding:12px;font-family:'Sora',sans-serif;font-size:13px;cursor:pointer;">
-      🔗 Open in New Tab
+      <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> Open in New Tab
     </button>
 
     <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--b);">
@@ -367,7 +367,7 @@
         </select>
       </div>
       <button onclick="generateOperationsReport().catch(function(err){console.error(err);alert('Report generation failed: '+err.message);})" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:14px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
-        📊 Generate Operations PDF
+        <i class="fa-solid fa-chart-column" aria-hidden="true"></i> Generate Operations PDF
       </button>
     </div>
 
@@ -376,7 +376,7 @@
       <div style="font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">Passenger Contacts Export</div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
         <button onclick="downloadVcfContacts('all')" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:13px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;">
-          📇 Export All Contacts (.vcf)
+          <i class="fa-solid fa-address-book" aria-hidden="true"></i> Export All Contacts (.vcf)
         </button>
         <button onclick="downloadVcfContacts('new')" style="width:100%;background:var(--s2);color:var(--tx);border:1px solid var(--b);border-radius:10px;padding:13px;font-family:'Sora',sans-serif;font-weight:700;font-size:14px;cursor:pointer;">
           🆕 Export New Contacts (.vcf)
@@ -395,7 +395,7 @@
       <div style="font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">Daily Contact Sync</div>
 
       <div id="syncSchemaWarning" style="display:none;background:var(--s2);border:1px solid var(--warn);border-radius:10px;padding:12px 14px;font-size:12px;color:var(--tx);margin-bottom:10px;overflow-wrap:break-word;word-break:break-word;">
-        ⚠️ Daily Contact Sync requires a one-time database update that has not been applied yet. Ask an administrator to run <code>migrations/20260714_create_contact_sync_tables.sql</code> in the Supabase SQL Editor. The Passenger Contacts Export above still works normally.
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Daily Contact Sync requires a one-time database update that has not been applied yet. Ask an administrator to run <code>migrations/20260714_create_contact_sync_tables.sql</code> in the Supabase SQL Editor. The Passenger Contacts Export above still works normally.
       </div>
 
       <div id="syncBody" style="display:none;">
@@ -420,10 +420,10 @@
         </div>
 
         <button id="syncPrimaryBtn" onclick="openSyncPreview()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:13px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;margin-bottom:8px;">
-          📲 Sync Pending Contacts
+          <i class="fa-solid fa-share-from-square" aria-hidden="true"></i> Sync Pending Contacts
         </button>
         <button id="syncPreviewBtn" onclick="openSyncPreview()" style="width:100%;background:var(--s2);color:var(--tx);border:1px solid var(--b);border-radius:10px;padding:11px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:8px;">
-          👁 Preview Pending Contacts
+          <i class="fa-solid fa-eye" aria-hidden="true"></i> Preview Pending Contacts
         </button>
 
         <div style="margin-top:10px;">
@@ -468,10 +468,10 @@
     <div class="fr full" style="margin-bottom:4px">
       <div class="fg">
         <div class="lbs">
-          <div class="ob on" id="modeValet" onclick="selMode(this,'VALET')">&#128663; Passenger</div>
-          <div class="ob" id="modeRental" onclick="selMode(this,'RENTAL')">&#128273; Rental</div>
+          <div class="ob on" id="modeValet" onclick="selMode(this,'VALET')"><i class="fa-solid fa-car-side" aria-hidden="true"></i> Passenger</div>
+          <div class="ob" id="modeRental" onclick="selMode(this,'RENTAL')"><i class="fa-solid fa-key" aria-hidden="true"></i> Rental</div>
           <div class="ob" id="modeAttendance" onclick="selMode(this,'ATTENDANCE')"><i class="fa-solid fa-user-clock"></i> Valet</div>
-          <div class="ob" id="modeRide" onclick="openRide()">&#9749; Jet Runway</div>
+          <div class="ob" id="modeRide" onclick="openRide()"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i> Jet Runway</div>
         </div>
       </div>
     </div>
@@ -483,7 +483,7 @@
         <label>Flying with</label>
         <div class="lbs">
           <div class="ob on" onclick="selOp(this,'MAKERS')">Makers Air</div>
-          <div class="ob ob-ascend" onclick="selOp(this,'ASCEND')">✈ Ascend</div>
+          <div class="ob ob-ascend" onclick="selOp(this,'ASCEND')"><i class="fa-solid fa-plane" aria-hidden="true"></i> Ascend</div>
         </div>
         <input type="hidden" id="fOperation" value="MAKERS">
       </div>
@@ -505,13 +505,13 @@
       <div class="fg"><label for="fName">Full Name <span style="color:var(--red)">*</span></label><div class="ac-wrap"><input type="text" id="fName" oninput="this.value=this.value.toUpperCase();chkFreq();acSearch(this.value)" autocomplete="off" placeholder="" style="text-transform:uppercase;width:100%"><div class="ac-drop" id="acDrop"></div></div></div>
       <div class="fg"><label for="fPhone">Phone <span style="color:var(--red)">*</span></label><input type="tel" inputmode="tel" id="fPhone" oninput="fmtGuestPhoneInput(this);chkFreq()" placeholder="" maxlength="18"></div>
     </div>
-    <div id="erWarn" class="er-warn" style="display:none;">⚠️ HEADS UP: This passenger had an Early Return before. Confirm the return date carefully.</div>
+    <div id="erWarn" class="er-warn" style="display:none;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> HEADS UP: This passenger had an Early Return before. Confirm the return date carefully.</div>
     <div class="fr two">
       <div class="fg"><label for="fTicket">Ticket # <span style="color:var(--red)">*</span></label><input type="text" id="fTicket" placeholder="" autocomplete="off" style="font-family:'JetBrains Mono',monospace"></div>
       <div class="fg"><label>Return Date <span style="color:var(--red)" id="retRequired">*</span></label>
         <input type="date" id="fReturn" style="width:100%;background:var(--s2);border:1px solid var(--b);border-radius:10px;padding:11px 14px;font-size:16px;color:var(--tx);outline:none;font-family:'Sora',sans-serif;box-sizing:border-box;">
-        <button type="button" onclick="var d=new Date(),e=document.getElementById('fReturn');e.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');e.dispatchEvent(new Event('change',{bubbles:true}));" style="margin-top:6px;width:100%;background:var(--s2);border:1px solid var(--b);border-radius:10px;padding:9px 12px;font-size:14px;font-weight:600;color:var(--tx);font-family:'Sora',sans-serif;cursor:pointer;">✈︎ Day trip (back today)</button>
-        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:var(--tx);cursor:pointer;"><input type="checkbox" id="fKeyGuest" style="width:20px;height:20px;"> 🔑 Day trip: passenger takes the key now</label>
+        <button type="button" onclick="var d=new Date(),e=document.getElementById('fReturn');e.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');e.dispatchEvent(new Event('change',{bubbles:true}));" style="margin-top:6px;width:100%;background:var(--s2);border:1px solid var(--b);border-radius:10px;padding:9px 12px;font-size:14px;font-weight:600;color:var(--tx);font-family:'Sora',sans-serif;cursor:pointer;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Day trip (back today)</button>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:var(--tx);cursor:pointer;"><input type="checkbox" id="fKeyGuest" style="width:20px;height:20px;"> <i class="fa-solid fa-key" aria-hidden="true"></i> Day trip: passenger takes the key now</label>
       </div>
     </div>
     <div class="fr two">
@@ -566,7 +566,7 @@
     </div>
     <div class="fr full" id="approxRow" style="display:none">
       <div class="fg">
-        <label style="color:var(--tx-gold)">📅 Estimated Return Date <span style="color:var(--mu);font-weight:400">(optional)</span></label>
+        <label style="color:var(--tx-gold)"><i class="fa-solid fa-calendar" aria-hidden="true"></i> Estimated Return Date <span style="color:var(--mu);font-weight:400">(optional)</span></label>
         <input type="date" id="fEstDate" style="background:var(--s);border:1px solid var(--b);border-radius:8px;padding:10px 12px;color:var(--tx);font-size:16px;outline:none;width:100%;">
       </div>
     </div>
@@ -577,8 +577,8 @@
       <div class="fg">
         <label>Car wash <span style="color:var(--mu);font-weight:400">(optional)</span></label>
         <div class="lbs">
-          <div class="carwash-btn" onclick="selCarwash(this,'CARWASH')">&#128704; Car wash</div>
-          <div class="carwash-btn" onclick="selCarwash(this,'SEND_PRICE')">&#128172; Send Price</div>
+          <div class="carwash-btn" onclick="selCarwash(this,'CARWASH')"><i class="fa-solid fa-soap" aria-hidden="true"></i> Car wash</div>
+          <div class="carwash-btn" onclick="selCarwash(this,'SEND_PRICE')"><i class="fa-solid fa-comment" aria-hidden="true"></i> Send Price</div>
         </div>
         <input type="hidden" id="fCarwash">
       </div>
@@ -591,21 +591,21 @@
           <span class="sms-consent-script">Read to the passenger: &ldquo;Can we text you about your vehicle at this number? AirValet by Farber Parking, the car valet company (not the airline), will send check-in, return-date, pickup and delivery updates, and reply when you text us. Message frequency varies. Msg &amp; data rates may apply. Reply HELP for help or STOP to opt out. Consent is not a condition of service. Terms and Privacy: airvalet.farberos.com/terms.html.&rdquo; Check only if they say yes.</span></span>
         </label>
         <div class="sms-by">
-          <span class="sms-by-dev">&#9989; AirValet texting on this device</span>
+          <span class="sms-by-dev"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> AirValet texting on this device</span>
         </div>
       </div>
     </div>
     <div class="mact">
       <button class="btnc" onclick="tryCloseAdd()">Cancel</button>
-      <button class="btnp" id="saveBtnSms" onclick="saveEntry(true)" style="background:linear-gradient(135deg,var(--tx-ok),var(--ok));border-color:var(--ok);">&#128172; Save + Review SMS</button>
+      <button class="btnp" id="saveBtnSms" onclick="saveEntry(true)" style="background:linear-gradient(135deg,var(--tx-ok),var(--ok));border-color:var(--ok);"><i class="fa-solid fa-comment" aria-hidden="true"></i> Save + Review SMS</button>
       <button class="btnp" id="saveBtn" onclick="saveEntry(false)">Save Only</button>
-      <button class="btnp" id="saveBtnPrint" onclick="saveEntry(true,'both')" style="background:var(--navy);border-color:var(--gold);">🖨 Save + Print + Review SMS</button>
+      <button class="btnp" id="saveBtnPrint" onclick="saveEntry(true,'both')" style="background:var(--navy);border-color:var(--gold);"><i class="fa-solid fa-print" aria-hidden="true"></i> Save + Print + Review SMS</button>
     </div>
     </div><!-- end #ciLegacy -->
     </div><!-- end #passengerFields -->
     <div id="rentalFields" style="display:none">
       <div style="background:var(--gold-bg);border:1px solid rgba(138,113,56,0.3);border-radius:10px;padding:9px 13px;margin-bottom:10px;font-size:11px;color:var(--tx-gold);display:flex;align-items:center;gap:7px;">
-        &#128273; Internal record only — no valet delivery created
+        <i class="fa-solid fa-key" aria-hidden="true"></i> Internal record only — no valet delivery created
       </div>
       <div class="fr full">
         <div class="fg"><label>Passenger Name <span style="color:var(--red)">*</span></label>
@@ -651,7 +651,7 @@
       </div>
       <div class="mact">
         <button class="btnc" onclick="tryCloseAdd()">Cancel</button>
-        <button class="btnp" onclick="saveRentalLog(true)" style="background:var(--tx-gold);border-color:var(--tx-gold);">&#128273; Save + Print</button>
+        <button class="btnp" onclick="saveRentalLog(true)" style="background:var(--tx-gold);border-color:var(--tx-gold);"><i class="fa-solid fa-key" aria-hidden="true"></i> Save + Print</button>
         <button class="btnp" onclick="saveRentalLog(false)">Save Only</button>
       </div>
     </div><!-- end #rentalFields -->
@@ -696,7 +696,7 @@
 </div>
 <div class="ov" id="discardOv">
   <div class="modal" style="max-width:340px;text-align:center;border-top-color:var(--red);">
-    <div style="font-size:28px;margin-bottom:10px;">⚠️</div>
+    <div style="font-size:28px;margin-bottom:10px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
     <h2 style="font-size:16px;margin-bottom:8px;">Unsaved passenger data detected.</h2>
     <p class="msub" style="margin-bottom:24px;">If you leave now, all entered data will be lost.</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
@@ -745,7 +745,7 @@
       </div>
     </div>
     <div style="display:flex;flex-direction:column;gap:10px;margin:18px 0 20px">
-      <button class="tip-opt tip-yes" id="tipYesBtn" onclick="selectTip(null)">✅ Deliver</button>
+      <button class="tip-opt tip-yes" id="tipYesBtn" onclick="selectTip(null)"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Deliver</button>
     </div>
     <button class="btnc" id="tipCancelBtn" onclick="closeTipModal()">Cancel</button>
   </div>
@@ -775,7 +775,7 @@
 <!-- CUSTOMS GRATUITY REMINDER — SUMMARY (max one at a time) -->
 <div class="ov" id="customsReminderSummaryOv">
   <div class="modal" style="max-width:380px">
-    <h2>⏰ Gratuity Reminder</h2>
+    <h2><i class="fa-solid fa-clock" aria-hidden="true"></i> Gratuity Reminder</h2>
     <div id="customsReminderSummaryBody"></div>
   </div>
 </div>
@@ -791,7 +791,7 @@
      network. See docs/TWILIO_MIGRATION_AUDIT.md. -->
 <div class="ov" id="mockSmsOv" onclick="if(event.target===this)closeMockSmsModal()">
   <div class="modal" style="max-width:440px">
-    <h2>🧪 Simulate Twilio Send</h2>
+    <h2><i class="fa-solid fa-flask" aria-hidden="true"></i> Simulate Twilio Send</h2>
     <div id="mockSmsBody"></div>
     <div class="mact">
       <button class="btnc" id="mockSmsCancelBtn" onclick="closeMockSmsModal()">Cancel</button>
@@ -827,16 +827,16 @@
   <div class="modal smsm">
     <h2>Send from iPhone Messages</h2>
     <div id="smsFallbackMsg" class="smsm-msg"></div>
-    <div class="mact"><button class="btnc" onclick="closeSmsFallback()">Cancel</button><button class="btnp" id="smsFallbackBtn" onclick="openSmsFallbackInMessages()">&#128241; Open in Messages</button></div>
+    <div class="mact"><button class="btnc" onclick="closeSmsFallback()">Cancel</button><button class="btnp" id="smsFallbackBtn" onclick="openSmsFallbackInMessages()"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Open in Messages</button></div>
   </div>
 </div>
 <div class="ov" id="reviewSmsOv" onclick="if(event.target===this)closeReviewSms()">
   <div class="modal" style="max-width:440px">
-    <h2>📋 Review SMS (Not Sent)</h2>
+    <h2><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Review SMS (Not Sent)</h2>
     <div id="reviewSmsBody"></div>
     <div class="mact">
       <button class="btnc" id="reviewSmsCancelBtn" onclick="closeReviewSms()">Cancel</button>
-      <button class="btnp" id="reviewSmsOpenBtn" onclick="openReviewSmsInMessages()">📱 Open in Messages</button>
+      <button class="btnp" id="reviewSmsOpenBtn" onclick="openReviewSmsInMessages()"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Open in Messages</button>
     </div>
   </div>
 </div>
@@ -846,7 +846,7 @@
      there is nothing left to trigger. -->
 <div class="ov" id="msgDetailOv" onclick="if(event.target===this)closeMsgDetail()">
   <div class="modal" style="max-width:440px">
-    <h2>💬 Message Detail</h2>
+    <h2><i class="fa-solid fa-comment" aria-hidden="true"></i> Message Detail</h2>
     <div id="msgDetailBody"></div>
     <div class="mact">
       <button class="btnc" onclick="closeMsgDetail()">Close</button>
@@ -858,7 +858,7 @@
      handing off to the simulation modal above. Never auto-generates text. -->
 <div class="ov" id="freeformComposeOv" onclick="if(event.target===this)closeFreeformCompose()">
   <div class="modal" style="max-width:400px">
-    <h2>💬 Free-form Message</h2>
+    <h2><i class="fa-solid fa-comment" aria-hidden="true"></i> Free-form Message</h2>
     <div id="freeformComposeMeta"></div>
     <textarea id="freeformComposeText" rows="5" placeholder="Type the message to simulate sending..." style="width:100%;background:var(--s2);border:1.5px solid var(--b);border-radius:10px;padding:10px 12px;color:var(--tx);font-size:13px;font-family:'Inter',sans-serif;margin-top:10px;resize:vertical;"></textarea>
     <div class="mact">
@@ -870,7 +870,7 @@
 <!-- LEAVING TOMORROW SHARE-IMAGE FALLBACK -->
 <div class="ov" id="ltShareFallbackOv" onclick="if(event.target===this)closeLeavingTomorrowShareFallback()">
   <div class="modal" style="max-width:340px;text-align:center">
-    <div style="font-size:28px;margin-bottom:10px;">📲</div>
+    <div style="font-size:28px;margin-bottom:10px;"><i class="fa-solid fa-share-from-square" aria-hidden="true"></i></div>
     <h2 style="font-size:16px;margin-bottom:8px;">Couldn't Send Directly</h2>
     <p class="msub" style="margin-bottom:24px;">The image was generated successfully, but iPhone could not send it directly to WhatsApp.<br><br>You can save the full-quality image and send it manually.</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
@@ -886,7 +886,7 @@
   <div id="actSection">
     <div onclick="toggleLogsSection('act')" style="display:flex;align-items:center;justify-content:space-between;padding:13px 20px;border-bottom:1px solid var(--b);cursor:pointer;user-select:none;">
       <div style="display:flex;align-items:center;gap:8px;">
-        <span style="font-size:16px;">&#128203;</span>
+        <span style="font-size:16px;"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></span>
         <div>
           <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--blue-tx);">Activity Logs</div>
           <div style="font-size:10px;color:var(--mu)">Check-ins, deliveries and edits</div>
@@ -920,7 +920,7 @@
           </div>
           <div class="fg"><label style="font-size:10px;">User (email)</label><input type="text" id="alfUser" placeholder="email..." style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
         </div>
-        <button onclick="searchActivityLogs()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:10px;font-family:'Sora',sans-serif;font-weight:800;font-size:13px;cursor:pointer;">&#128269; Search Activity Logs</button>
+        <button onclick="searchActivityLogs()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:10px;font-family:'Sora',sans-serif;font-weight:800;font-size:13px;cursor:pointer;"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search Activity Logs</button>
       </div>
       <!-- Results -->
       <div id="actLogsContainer" style="padding:0 20px 12px;">
@@ -939,7 +939,7 @@
   <div id="rlSection">
     <div onclick="toggleLogsSection('rl')" style="display:flex;align-items:center;justify-content:space-between;padding:13px 20px;border-top:1px solid var(--b);cursor:pointer;user-select:none;">
       <div style="display:flex;align-items:center;gap:8px;">
-        <span style="font-size:16px;">&#128273;</span>
+        <span style="font-size:16px;"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
         <div>
           <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--tx-gold);">Rental Logs</div>
           <div style="font-size:10px;color:var(--mu)">Internal rental car records — search to load</div>
@@ -972,7 +972,7 @@
             </select>
           </div>
         </div>
-        <button onclick="searchRentalLogs()" style="width:100%;background:var(--tx-gold);color:#fff;border:1px solid var(--tx-gold);border-radius:10px;padding:10px;font-family:'Sora',sans-serif;font-weight:800;font-size:13px;cursor:pointer;">&#128273; Search Rental Logs</button>
+        <button onclick="searchRentalLogs()" style="width:100%;background:var(--tx-gold);color:#fff;border:1px solid var(--tx-gold);border-radius:10px;padding:10px;font-family:'Sora',sans-serif;font-weight:800;font-size:13px;cursor:pointer;"><i class="fa-solid fa-key" aria-hidden="true"></i> Search Rental Logs</button>
       </div>
       <!-- Results -->
       <div id="rentalLogsContainer" style="padding:0 20px 12px;">
@@ -989,14 +989,14 @@
   <!-- Check-in v2 switch for THIS device only (same as opening ?checkin=v2;
        the home-screen app cannot open that link). Other devices unchanged. -->
   <div class="epson-card" style="margin-bottom:16px;">
-    <div class="epson-card-title">📝 New Check-in (v2) on this device</div>
+    <div class="epson-card-title"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> New Check-in (v2) on this device</div>
     <div style="font-size:13px;margin:6px 0 12px;">Status: <b id="ci2DebugState">—</b>.</div>
     <button type="button" class="epson-btn epson-btn-navy" id="ci2DebugBtn" onclick="ci2DebugToggle()">Turn on</button>
   </div>
 
   <!-- EPSON DIAGNOSTICS START -->
   <div id="epsonDiagCard" class="epson-card">
-    <div class="epson-card-title">🖨 Epson Printer Diagnostics</div>
+    <div class="epson-card-title"><i class="fa-solid fa-print" aria-hidden="true"></i> Epson Printer Diagnostics</div>
     <div class="epson-card-sub">Test the Epson TM-m30II connection over HTTPS ePOS-Print.</div>
 
     <div class="epson-stat-grid">
@@ -1009,9 +1009,9 @@
     </div>
 
     <div class="epson-btn-row">
-      <button onclick="epsonTestConnection()" class="epson-btn epson-btn-navy">🔌 Test Connection</button>
-      <button onclick="epsonTestPrint()" class="epson-btn epson-btn-gold">🧾 Test Print</button>
-      <button onclick="epsonReconnectPrinter()" class="epson-btn epson-btn-outline">🔁 Reconnect Printer</button>
+      <button onclick="epsonTestConnection()" class="epson-btn epson-btn-navy"><i class="fa-solid fa-plug" aria-hidden="true"></i> Test Connection</button>
+      <button onclick="epsonTestPrint()" class="epson-btn epson-btn-gold"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Test Print</button>
+      <button onclick="epsonReconnectPrinter()" class="epson-btn epson-btn-outline"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Reconnect Printer</button>
     </div>
     <div class="epson-card-sub" style="margin:-8px 0 14px;">If the printer shows Offline, tap Reconnect Printer, accept/trust the certificate (Show Details → Visit This Website), then return here and test again.</div>
 
@@ -1025,14 +1025,14 @@
   </div>
   <!-- EPSON DIAGNOSTICS END -->
 
-  <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:var(--tx-sun);margin-bottom:4px">&#128295; Connection Diagnostics</div>
+  <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:var(--tx-sun);margin-bottom:4px"><i class="fa-solid fa-wrench" aria-hidden="true"></i> Connection Diagnostics</div>
   <div style="font-size:11px;color:var(--mu);margin-bottom:16px">Use this tab to test if the Google Apps Script is responding correctly.</div>
-  <button onclick="runDiagnostic()" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:12px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:12px;">&#9654; Run Connection Test</button>
-  <button onclick="runTestAppend()" style="background:linear-gradient(135deg,var(--tx-ok),var(--ok));color:#fff;border:none;border-radius:10px;padding:12px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:12px;margin-left:8px;">&#128196; Test Append (writes TEST row)</button>
+  <button onclick="runDiagnostic()" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:12px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:12px;"><i class="fa-solid fa-play" aria-hidden="true"></i> Run Connection Test</button>
+  <button onclick="runTestAppend()" style="background:linear-gradient(135deg,var(--tx-ok),var(--ok));color:#fff;border:none;border-radius:10px;padding:12px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:12px;margin-left:8px;"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> Test Append (writes TEST row)</button>
   <div id="diagLog" style="background:var(--navy);border:1px solid var(--b);border-radius:10px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#6fc898;min-height:120px;white-space:pre-wrap;word-break:break-all;"></div>
   <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--b);">
-    <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--mu);margin-bottom:8px;">🗄 Data Management</div>
-    <button onclick="openArchiveModal('2025')" style="background:var(--s2);border:1px solid var(--b);color:var(--mu);border-radius:8px;padding:10px 16px;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;cursor:pointer;">📦 Archive All Pending Records From 2025</button>
+    <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--mu);margin-bottom:8px;"><i class="fa-solid fa-database" aria-hidden="true"></i> Data Management</div>
+    <button onclick="openArchiveModal('2025')" style="background:var(--s2);border:1px solid var(--b);color:var(--mu);border-radius:8px;padding:10px 16px;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;cursor:pointer;"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive All Pending Records From 2025</button>
   </div>
 
   <!-- SMS PROVIDER — DEVELOPMENT / TESTING ONLY (Fase 1+2). Default is
@@ -1040,7 +1040,7 @@
        current browser tab/session and resets on reload. See
        docs/TWILIO_MIGRATION_AUDIT.md. -->
   <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--b);">
-    <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--mu);margin-bottom:8px;">🧪 SMS Provider (Development / Testing)</div>
+    <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--mu);margin-bottom:8px;"><i class="fa-solid fa-flask" aria-hidden="true"></i> SMS Provider (Development / Testing)</div>
     <div style="font-size:11px;color:var(--mu);margin-bottom:10px;">Default is always <code>native</code> on page load. This selector only changes the setting for this browser tab, for testing — it is not persisted and resets on reload.</div>
     <select id="smsProviderSelect" onchange="setSmsProviderFromDebug(this.value)" style="background:var(--s2);border:1.5px solid var(--b);border-radius:8px;padding:8px 10px;color:var(--tx);font-size:13px;font-family:'JetBrains Mono',monospace;margin-bottom:14px;">
       <option value="native" selected>native (current sms: behavior)</option>
@@ -1049,7 +1049,7 @@
     </select>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
       <div style="font-family:'Sora',sans-serif;font-size:12px;font-weight:800;color:var(--mu);">Mock SMS History (this browser only)</div>
-      <button onclick="clearMockSmsHistory()" style="background:rgba(204,51,51,0.08);border:1px solid rgba(204,51,51,0.3);color:var(--red);border-radius:8px;padding:6px 12px;font-family:'Sora',sans-serif;font-weight:700;font-size:11px;cursor:pointer;">🗑 Clear Mock Data</button>
+      <button onclick="clearMockSmsHistory()" style="background:rgba(204,51,51,0.08);border:1px solid rgba(204,51,51,0.3);color:var(--red);border-radius:8px;padding:6px 12px;font-family:'Sora',sans-serif;font-weight:700;font-size:11px;cursor:pointer;"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Clear Mock Data</button>
     </div>
     <div class="epson-history-wrap">
       <table class="epson-history-table">
@@ -1065,12 +1065,12 @@
        look like (Fase 6/7, not approved) — it is not wired to anything. -->
   <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--b);">
     <details>
-      <summary style="cursor:pointer;font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--mu);">🖼 SMS Demo Gallery (static examples — not connected to any data)</summary>
+      <summary style="cursor:pointer;font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--mu);"><i class="fa-solid fa-image" aria-hidden="true"></i> SMS Demo Gallery (static examples — not connected to any data)</summary>
       <div style="margin-top:12px;">
 
         <div class="sms-demo-card">
           <div class="sms-demo-card-title">Send modal (draft state preview)</div>
-          <div class="mock-sms-badge">🧪 SIMULATION — no real message is sent, no Twilio account is used</div>
+          <div class="mock-sms-badge"><i class="fa-solid fa-flask" aria-hidden="true"></i> SIMULATION — no real message is sent, no Twilio account is used</div>
           <div class="cst-meta">JOHN SMITH <span style="color:var(--mu);font-weight:400">(passenger #123)</span></div>
           <div class="cst-eta">Ticket: 0804-1 · TESLA MODEL 3 · Makers Air</div>
           <div class="mock-sms-row"><span class="mock-sms-lbl">Template</span><span class="mock-sms-val">CUSTOMS_GRATUITY</span></div>
@@ -1123,7 +1123,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
        an attempt). A record disappears from here only after the server
        confirmed its passenger row. Nothing can be deleted from here. -->
   <div id="offlinePendingCard" class="epson-card" style="margin-top:16px;">
-    <div class="epson-card-title">🟠 Pending Sync (<span id="offlinePendingPanelCount">0</span>)</div>
+    <div class="epson-card-title"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> Pending Sync (<span id="offlinePendingPanelCount">0</span>)</div>
     <div class="epson-card-sub">Check-ins saved on this device while offline. They upload by themselves when the connection is back; a row leaves this list only after the server confirms it.</div>
     <button type="button" class="epson-btn epson-btn-gold" id="offlineSyncNowBtn" onclick="offlineSyncNow()" style="margin:8px 0;">Sync now</button>
     <div class="epson-history-wrap">
@@ -1140,7 +1140,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
        IndexedDB Records" table below is a separate synthetic sandbox
        and never contains real passengers. -->
   <div id="offlineDiagCard" class="epson-card" style="margin-top:16px;">
-    <div class="epson-card-title">📡 Offline Mode Diagnostics</div>
+    <div class="epson-card-title"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Offline Mode Diagnostics</div>
     <div class="epson-card-sub">Emergency Offline Check-In is available when this device is authorized and a device code is set (below). This panel verifies the underlying infrastructure.</div>
 
     <div class="epson-stat-grid">
@@ -1158,9 +1158,9 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
     </div>
 
     <div class="epson-btn-row" style="margin-top:12px;">
-      <button onclick="offlineDiagRefresh()" class="epson-btn epson-btn-navy">🔄 Refresh Diagnostics</button>
-      <button onclick="offlineDiagWriteTestRecord()" class="epson-btn epson-btn-gold">🧪 Write Test IndexedDB Record</button>
-      <button onclick="offlineDiagClearTestRecords()" class="epson-btn epson-btn-outline">🗑 Clear Test Records</button>
+      <button onclick="offlineDiagRefresh()" class="epson-btn epson-btn-navy"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh Diagnostics</button>
+      <button onclick="offlineDiagWriteTestRecord()" class="epson-btn epson-btn-gold"><i class="fa-solid fa-flask" aria-hidden="true"></i> Write Test IndexedDB Record</button>
+      <button onclick="offlineDiagClearTestRecords()" class="epson-btn epson-btn-outline"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Clear Test Records</button>
     </div>
 
     <div style="margin-top:14px;">
@@ -1190,7 +1190,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
        the only place it lives, per explicit instruction not to clutter
        the passive TV screen with diagnostics text. -->
   <div id="tvDiagCard" class="epson-card" style="margin-top:16px;">
-    <div class="epson-card-title">📺 TV Mode Diagnostics</div>
+    <div class="epson-card-title"><i class="fa-solid fa-tv" aria-hidden="true"></i> TV Mode Diagnostics</div>
     <div class="epson-card-sub">Real measured values from the most recent TV Mode render in this browser tab — open <a href="?mode=tv" target="_blank" rel="noopener">TV Mode</a>, let it render, then come back here and refresh.</div>
 
     <div class="epson-stat-grid">
@@ -1210,12 +1210,12 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
     </div>
 
     <div class="epson-btn-row" style="margin-top:12px;">
-      <button onclick="tvDiagRefresh()" class="epson-btn epson-btn-navy">🔄 Refresh Diagnostics</button>
+      <button onclick="tvDiagRefresh()" class="epson-btn epson-btn-navy"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh Diagnostics</button>
     </div>
   </div>
 
   <div id="deviceDiagCard" class="epson-card" style="margin-top:16px;">
-    <div class="epson-card-title">📱 Device / Environment</div>
+    <div class="epson-card-title"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Device / Environment</div>
     <div class="epson-card-sub">Real-time device classification. Role determines permissions; device determines layout. Updates on resize/rotate.</div>
     <div class="epson-stat-grid">
       <div class="epson-stat"><div class="epson-stat-label">Role</div><div class="epson-stat-value" id="devDiagRole">—</div></div>
@@ -1228,7 +1228,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
       <div class="epson-stat"><div class="epson-stat-label">Touch Points</div><div class="epson-stat-value" id="devDiagTP">—</div></div>
     </div>
     <div class="epson-btn-row" style="margin-top:12px;">
-      <button onclick="devDiagRefresh()" class="epson-btn epson-btn-navy">🔄 Refresh</button>
+      <button onclick="devDiagRefresh()" class="epson-btn epson-btn-navy"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh</button>
     </div>
   </div>
 </div>
@@ -1240,7 +1240,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
      themselves, same as every other guarded RPC in this project). -->
 <div class="pane" id="pane-useraccess" style="padding:16px 20px 100px">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:4px">
-    <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:var(--tx-sun);">👤 User Access</div>
+    <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:var(--tx-sun);"><i class="fa-solid fa-user" aria-hidden="true"></i> User Access</div>
     <button onclick="openCreateUserModal()" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:8px;padding:8px 16px;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;cursor:pointer;">＋ Create User</button>
   </div>
   <div style="font-size:11px;color:var(--mu);margin-bottom:16px">AirValet accounts and their fixed roles. Internal login identities (usernames only) — no email is shown here.</div>
@@ -1264,7 +1264,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
   <!-- AIRVALET TEXTING — ADMIN ONLY (this tab is ADMIN-only; every action is
        re-checked by the server: device_decide / set_cutover / set_settings). -->
   <div class="smsadm" id="smsAdminSec">
-    <div class="smsadm-t">&#128172; AirValet Texting</div>
+    <div class="smsadm-t"><i class="fa-solid fa-comment" aria-hidden="true"></i> AirValet Texting</div>
     <div class="smsadm-sub">Which devices may send AirValet texts, and whether NEW check-ins use them. Cars already checked in always stay on iPhone texting.</div>
     <div id="smsAdmErr" class="smsm-err" style="display:none"></div>
     <div id="smsAdmProgram"></div>
@@ -1274,7 +1274,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
        Every value is re-checked by the server (airvalet_portal_settings_set /
        airvalet_admin_alerts_set). See vpAdminLoad(). -->
   <div class="smsadm" id="vpAdminSec" style="display:none">
-    <div class="smsadm-t">&#127915; Valet Pass (passenger page)</div>
+    <div class="smsadm-t"><i class="fa-solid fa-ticket" aria-hidden="true"></i> Valet Pass (passenger page)</div>
     <div class="smsadm-sub">The page passengers open from their check-in text. Starts off; turning it off makes every link show "not active".</div>
     <div id="vpAdmPortal"></div>
     <div id="vpAdmAlerts"></div>
@@ -1320,14 +1320,14 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
 <div class="pane" id="pane-closing" style="padding:16px 14px 120px">
 <div class="dc-wrap">
 
-  <div style="font-family:'Sora',sans-serif;font-size:18px;font-weight:800;color:var(--navy);margin-bottom:2px">📋 Daily Closing</div>
+  <div style="font-family:'Sora',sans-serif;font-size:18px;font-weight:800;color:var(--navy);margin-bottom:2px"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Daily Closing</div>
   <div style="font-size:11px;color:var(--mu);margin-bottom:16px">Internal end-of-day control · no customer data</div>
 
   <div id="dcStatusBanner" class="dc-status-banner draft" style="display:none"></div>
 
   <!-- Date & Tickets -->
   <div class="dc-card" id="dcFormCard">
-    <div class="dc-sec-title">📅 Date &amp; Tickets <span class="dc-recalc" onclick="dcRecalculate()">↻ Recalculate</span></div>
+    <div class="dc-sec-title"><i class="fa-solid fa-calendar" aria-hidden="true"></i> Date &amp; Tickets <span class="dc-recalc" onclick="dcRecalculate()">↻ Recalculate</span></div>
     <div class="fg" style="margin-bottom:12px">
       <label>Closing Date</label>
       <input type="date" id="dcDate" onchange="dcOnDateChange()">
@@ -1350,7 +1350,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
 
   <!-- Today's Activity -->
   <div class="dc-card dc-lockable">
-    <div class="dc-sec-title">🚗 Today's Activity</div>
+    <div class="dc-sec-title"><i class="fa-solid fa-car-side" aria-hidden="true"></i> Today's Activity</div>
     <div class="dc-grid2">
       <div class="fg">
         <label>Checked In Today</label>
@@ -1365,7 +1365,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
 
   <!-- Payment Totals -->
   <div class="dc-card dc-lockable">
-    <div class="dc-sec-title">💵 Payment Totals</div>
+    <div class="dc-sec-title"><i class="fa-solid fa-money-bill" aria-hidden="true"></i> Payment Totals</div>
     <div class="dc-grid2" id="dcPaymentGrid">
       <div class="fg">
         <label>Cash</label>
@@ -1402,21 +1402,21 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
 
   <!-- Valet Attendants -->
   <div class="dc-card dc-lockable">
-    <div class="dc-sec-title">🧑‍✈️ Valet Attendants</div>
+    <div class="dc-sec-title"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> Valet Attendants</div>
     <div id="dcAttendantsList"></div>
     <div class="dc-add-btn" onclick="dcAddAttendant()">+ Add Attendant</div>
   </div>
 
   <!-- Money Pick-Up -->
   <div class="dc-card dc-lockable">
-    <div class="dc-sec-title">💰 Money Pick-Up</div>
+    <div class="dc-sec-title"><i class="fa-solid fa-sack-dollar" aria-hidden="true"></i> Money Pick-Up</div>
     <div id="dcPickupsList"></div>
     <div class="dc-add-btn" onclick="dcAddPickup()">+ Add Pick-Up</div>
   </div>
 
   <!-- Money Left -->
   <div class="dc-card dc-lockable">
-    <div class="dc-sec-title">🏦 Money Left</div>
+    <div class="dc-sec-title"><i class="fa-solid fa-building-columns" aria-hidden="true"></i> Money Left</div>
     <div class="fg">
       <label>Money Left</label>
       <div class="dc-money-wrap"><span class="dc-money-sign">$</span>
@@ -1427,7 +1427,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
 
   <!-- Closing Verification -->
   <div class="dc-card dc-lockable">
-    <div class="dc-sec-title">✅ Closing Verification</div>
+    <div class="dc-sec-title"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Closing Verification</div>
     <label class="dc-checklist-item" id="dcCheckDeliveredWrap">
       <input type="checkbox" id="dcCheckDelivered" onchange="dcToggleChecklist(this,'dcCheckDeliveredWrap');dcMarkDirty()">
       <span>All delivered vehicles have been marked as delivered.</span>
@@ -1441,31 +1441,31 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
 
   <!-- Notes -->
   <div class="dc-card dc-lockable">
-    <div class="dc-sec-title">📝 Closing Notes <span style="font-weight:400;text-transform:none;font-family:'Inter',sans-serif;font-size:10.5px;color:var(--mu)">(optional)</span></div>
+    <div class="dc-sec-title"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Closing Notes <span style="font-weight:400;text-transform:none;font-family:'Inter',sans-serif;font-size:10.5px;color:var(--mu)">(optional)</span></div>
     <textarea class="dc-textarea" id="dcNotes" placeholder="Optional notes for this closing…" oninput="dcMarkDirty()"></textarea>
   </div>
 
   <!-- Save Controls -->
   <div class="dc-card" id="dcSaveCard">
     <div class="dc-save-row">
-      <button class="btnc" onclick="dcSaveDraft()" id="dcSaveDraftBtn">💾 Save Draft</button>
-      <button class="btnp" onclick="dcFinalizeClosing()" id="dcFinalizeBtn">🔒 Finalize Closing</button>
+      <button class="btnc" onclick="dcSaveDraft()" id="dcSaveDraftBtn"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save Draft</button>
+      <button class="btnp" onclick="dcFinalizeClosing()" id="dcFinalizeBtn"><i class="fa-solid fa-lock" aria-hidden="true"></i> Finalize Closing</button>
     </div>
   </div>
 
   <!-- Preview / Export -->
   <div class="dc-card">
-    <div class="dc-sec-title">📤 Preview &amp; Export</div>
+    <div class="dc-sec-title"><i class="fa-solid fa-file-export" aria-hidden="true"></i> Preview &amp; Export</div>
     <div class="dc-export-row">
-      <button class="btnc" onclick="dcPreview()">👁 Preview</button>
-      <button class="btnp" onclick="dcSharePng()" id="dcShareBtn">📲 Share PNG</button>
-      <button class="btnc" onclick="dcSavePdf()" id="dcPdfBtn">📄 Save PDF</button>
+      <button class="btnc" onclick="dcPreview()"><i class="fa-solid fa-eye" aria-hidden="true"></i> Preview</button>
+      <button class="btnp" onclick="dcSharePng()" id="dcShareBtn"><i class="fa-solid fa-share-from-square" aria-hidden="true"></i> Share PNG</button>
+      <button class="btnc" onclick="dcSavePdf()" id="dcPdfBtn"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Save PDF</button>
     </div>
   </div>
 
   <!-- Previous Closing Reports -->
   <div class="dc-card">
-    <div class="dc-sec-title">🗂 Previous Closing Reports</div>
+    <div class="dc-sec-title"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Previous Closing Reports</div>
     <div id="dcHistoryList"><div class="dc-empty">Loading…</div></div>
   </div>
 
@@ -1480,7 +1480,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
     <div id="dcPreviewHost" style="border:1px solid var(--b);border-radius:10px;overflow:hidden;margin-bottom:14px"></div>
     <div class="mact">
       <button class="btnc" onclick="dcClosePreview()">Close</button>
-      <button class="btnp" onclick="dcSharePng()">📲 Share PNG</button>
+      <button class="btnp" onclick="dcSharePng()"><i class="fa-solid fa-share-from-square" aria-hidden="true"></i> Share PNG</button>
     </div>
   </div>
 </div>
@@ -1743,7 +1743,6 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
     <div class="tv-brand">
       <div class="tv-brand-top">
         <img class="tv5-lockup" src="assets/airvalet-lockup-white.png" alt="AirValet by Farber Parking">
-        <div class="tv-live-pill"><i></i>LIVE</div>
       </div>
       <div class="tv-brand-sub">AIRVALET BY FARBER PARKING &middot; VALET BOARD &middot; FXE</div>
     </div>
@@ -1772,7 +1771,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
     <linearGradient id="tv4Wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9D2DF"/></linearGradient>
     <clipPath id="tv4Fus"><path d="M38 80 C60 74 100 64 150 54 L300 52 C312 52 322 56 330 61 L346 66 C360 69 370 73 374 78 C370 83 360 87 346 90 L322 96 L150 98 C110 97 70 90 38 84 Z"/></clipPath>
   </defs></svg>
-  <div class="tv-stale-banner" id="tvStaleBanner">&#9888; STALE DATA — last update <span id="tvStaleElapsed">&mdash;</span> ago</div>
+  <div class="tv-stale-banner" id="tvStaleBanner"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> STALE DATA — last update <span id="tvStaleElapsed">&mdash;</span> ago</div>
 
 
   <!-- Page count is dynamic (1..N per Today/Tomorrow/Operations group,
@@ -1796,7 +1795,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
        PROJECT.md, TV Mode — Operations Layout (2026-08-25). -->
   <div id="tvMeasureProbe" style="position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;" aria-hidden="true"></div>
 
-  <button class="tv-fs-btn" id="tvFsBtn" onclick="tvEnterFullscreen()">&#9974; Enter Full Screen</button>
+  <button class="tv-fs-btn" id="tvFsBtn" onclick="tvEnterFullscreen()"><i class="fa-solid fa-expand" aria-hidden="true"></i> Enter Full Screen</button>
 
   <div class="tv-controls" id="tvControls">
     <button onclick="tvEnterFullscreen()">Full Screen</button>
@@ -1808,7 +1807,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
   </div>
 
   <div class="tv-session-expired" id="tvSessionExpired">
-    <h2>&#128274; Session Expired</h2>
+    <h2><i class="fa-solid fa-lock" aria-hidden="true"></i> Session Expired</h2>
     <p>Reconnecting automatically, or sign in again on this MacBook to resume TV Mode.</p>
   </div>
 </div>
@@ -2334,7 +2333,7 @@ function ftaRender(){
       + '<span class="fta-who">' + who + '</span>'
       + '<span class="fta-chg">' + (a.was ? '<s>' + escapeHTML(a.was) + '</s><i aria-hidden="true">→</i>' : '') + '<em>' + escapeHTML(a.now || '') + '</em></span>'
       + (note ? '<span class="fta-note">' + escapeHTML(note) + '</span>' : '') + '</div>'
-      + '<button type="button" class="fta-btn" onclick="ftaPrint(' + pid + ')"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Printing…' : '🖨 Print new tag') + '</button>'
+      + '<button type="button" class="fta-btn" onclick="ftaPrint(' + pid + ')"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Printing…' : '<i class="fa-solid fa-print" aria-hidden="true"></i> Print new tag') + '</button>'
       + '</div>';
   }).join('');
 }
@@ -3023,6 +3022,22 @@ var dateFilterValue = ''; // independent refinement, ANDed onto curFilter — se
 // ── LOAD DATA ──────────────────────────────────────────────────
 function loading(on) { document.getElementById('bar').style.display=on?'block':'none'; }
 var _msgTimer = null;
+// Round 2 (owner 12/08): no colour emoji in the interface. A text that starts with an emoji gets the
+// matching Font Awesome icon instead (same colour as the text). Text stays text (textContent): safe for any value.
+var AV_EMOJI_ICON = {'✅':'fa-circle-check','❌':'fa-circle-xmark','⚠':'fa-triangle-exclamation','🖨':'fa-print','🔒':'fa-lock',
+  '🔌':'fa-plug','🔁':'fa-rotate','🔄':'fa-rotate','⚡':'fa-bolt','📶':'fa-wifi','🧾':'fa-receipt','📅':'fa-calendar','📱':'fa-mobile-screen',
+  '💬':'fa-comment','⏰':'fa-clock','⏳':'fa-hourglass-half','🟢':'fa-circle av-dot','🟠':'fa-circle av-dot','🔴':'fa-circle av-dot',
+  '🟡':'fa-circle av-dot','📷':'fa-camera','📦':'fa-box-archive','🔑':'fa-key','✈':'fa-plane','📲':'fa-share-from-square','🗑':'fa-trash-can'};
+var AV_EMOJI_RE = /^((?:[☀-➿⏩-⏺]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF])️?)\s*/;
+function avIcText(el, txt){
+  if(!el) return;
+  txt = String(txt == null ? '' : txt);
+  var m = txt.match(AV_EMOJI_RE), ic = m && AV_EMOJI_ICON[m[1].replace('️','')];
+  el.textContent = m ? txt.slice(m[0].length) : txt;
+  if(ic){ var i = document.createElement('i'); i.className = 'fa-solid ' + ic; i.setAttribute('aria-hidden','true');
+    el.insertBefore(document.createTextNode(' '), el.firstChild); el.insertBefore(i, el.firstChild); }
+}
+
 function showMsg(txt,err) {
   var el=document.getElementById('msg');
   // A raw "JWT expired" answer means the session timed out (iPad asleep):
@@ -3031,7 +3046,7 @@ function showMsg(txt,err) {
     txt='Your session timed out. Reconnecting — try again in a moment.';
     if(typeof authEnsureFresh==='function') authEnsureFresh(true);
   }
-  el.textContent=txt;
+  avIcText(el, txt);
   el.style.background=err?'#5a1a1a':'#1a3a2a';
   el.style.color=err?'#ff9999':'#6fc898';
   el.style.display='block';
@@ -3333,11 +3348,11 @@ function updateDateFilterLabel(){
   if(!lbl||!clearBtn||!fbDate) return;
   if(dateFilterValue){
     var d=pd(dateFilterValue);
-    lbl.textContent = d ? ('📅 '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})) : '📅 Date';
+    avIcText(lbl, d ? ('📅 '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})) : '📅 Date');
     clearBtn.style.display='inline';
     fbDate.classList.add('on');
   } else {
-    lbl.textContent='📅 Date';
+    avIcText(lbl,'📅 Date');
     clearBtn.style.display='none';
     fbDate.classList.remove('on');
   }
@@ -3411,10 +3426,10 @@ function renderTable() {
         (rm?'<span class="tag t-tmrw">TMR</span>':'')+
         (ro&&r.status!=='DELIVERED'?'<span class="tag t-late">LATE</span>':'')+
         (isApproxRecord(r)?'<span class="tag" style="background:var(--warn-bg);color:var(--warn-tx)">~APPROX</span>':'')+
-        (isAscend(r)?'<span class="tag" style="background:var(--blue-bg);color:var(--blue-tx)">✈ ASCEND</span>':'')+
-        (r.key_with_guest&&r.status!=='DELIVERED'&&isDayTripRow(r)?'<span class="tag" style="background:var(--gold-bg);color:var(--tx-gold)" title="Day trip: the passenger already has the key">🔑 KEY WITH PASSENGER</span>':'')+
+        (isAscend(r)?'<span class="tag" style="background:var(--blue-bg);color:var(--blue-tx)"><i class="fa-solid fa-plane" aria-hidden="true"></i> ASCEND</span>':'')+
+        (r.key_with_guest&&r.status!=='DELIVERED'&&isDayTripRow(r)?'<span class="tag" style="background:var(--gold-bg);color:var(--tx-gold)" title="Day trip: the passenger already has the key"><i class="fa-solid fa-key" aria-hidden="true"></i> KEY WITH PASSENGER</span>':'')+
         (notReturning?OTHER_BOAT_DASH_ICON_HTML:'')+
-        (r.isOfflinePending?'<span class="tag" style="background:var(--warn-bg);color:var(--warn-tx);font-weight:800" title="Saved locally, not yet on the server">🟠 PENDING SYNC</span>':'');
+        (r.isOfflinePending?'<span class="tag" style="background:var(--warn-bg);color:var(--warn-tx);font-weight:800" title="Saved locally, not yet on the server"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> PENDING SYNC</span>':'');
     // Authorized pickup: a tag in the table row, its own line on the phone card.
     var authOn=hasPickupAuth(r)&&r.status!=='DELIVERED';
     var authTag=authOn?'<span class="tag t-authpk" title="Authorized pickup: '+escapeHTML(r.pickup_auth_name)+'">AUTHORIZED PICKUP</span>':'';
@@ -3544,7 +3559,7 @@ function finRender(arrived){
   if (!miss.length) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
   box.innerHTML = miss.slice(0, 3).map(function(r){
-    return '<div class="fin"><div class="fin-ic" aria-hidden="true">&#128247;</div><div class="fin-t"><b>' + escapeHTML((r.ticket || '') + ' · ' + (r.name || '')) + '</b><span>Finish check-in: rear photo missing</span></div>'
+    return '<div class="fin"><div class="fin-ic" aria-hidden="true"><i class="fa-solid fa-camera" aria-hidden="true"></i></div><div class="fin-t"><b>' + escapeHTML((r.ticket || '') + ' · ' + (r.name || '')) + '</b><span>Finish check-in: rear photo missing</span></div>'
       + '<button type="button" class="fin-go" onclick="finTake(' + r.id + ')">Take photo</button></div>';
   }).join('') + (miss.length > 3 ? '<p class="fin-more">+' + (miss.length - 3) + ' more without a rear photo</p>' : '')
     + '<input type="file" id="finIn" accept="image/*" capture="environment" hidden>';
@@ -3614,7 +3629,7 @@ function renderDay() {
       } else if(showDeliver&&r.status==='DELIVERED'){
         actionHtml=
           '<div class="dc-qd" onclick="event.stopPropagation()">'+
-            (isCustomsDelivered(r)?customsCardBadgeHtml(r):'<div class="checkin-badge" style="background:rgba(26,158,106,.15);color:var(--ok);border-color:rgba(26,158,106,.35)">✓ DELIVERED</div>')+
+            (isCustomsDelivered(r)?customsCardBadgeHtml(r):'<div class="checkin-badge" style="background:rgba(26,158,106,.15);color:var(--tx-ok);border-color:rgba(26,158,106,.35)">✓ DELIVERED</div>')+
             '<button class="qd-btn dc-undo-deliver-btn" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:var(--mu);font-size:11px" onclick="undoDeliverToday('+r.id+')">↩ Undo</button>'+
           '</div>';
       } else if(showDeliver){
@@ -3622,9 +3637,9 @@ function renderDay() {
           '<div class="dc-qd" onclick="event.stopPropagation()">'+
             '<button class="qd-btn '+(btnCls||'')+'" onclick="quickDeliver('+r.id+',\'NORMAL\')">✓ Deliver</button>'+
             (showCustoms?'<button class="qd-btn customs" onclick="quickDeliver('+r.id+',\'CUSTOMS\')">Customs</button>':'')+
-            '<button class="qd-btn lockbox" onclick="quickDeliver('+r.id+',\'LOCKBOX\')">🔒 Lockbox</button>'+
+            '<button class="qd-btn lockbox" onclick="quickDeliver('+r.id+',\'LOCKBOX\')"><i class="fa-solid fa-lock" aria-hidden="true"></i> Lockbox</button>'+
             h19Btn+
-            (showFlightPrint?'<button class="qd-btn fbprint" title="Print flight tag" onclick="printFlightBagOne('+r.id+')">🖨</button>':'')+
+            (showFlightPrint?'<button class="qd-btn fbprint" title="Print flight tag" onclick="printFlightBagOne('+r.id+')"><i class="fa-solid fa-print" aria-hidden="true"></i></button>':'')+
             (showWelcomeBack?welcomeBackButtonHtml(r):'')+
           '</div>';
       }
@@ -3633,7 +3648,7 @@ function renderDay() {
         flightHtml=
           '<div class="return-flight-wrap" onclick="event.stopPropagation()" ontouchstart="event.stopPropagation()">'+
             '<input class="return-flight-input" value="'+escapeHTML(r.return_flight||'')+'"'+
-            ' placeholder="✈ Flight" maxlength="20"'+
+            ' placeholder="Flight" maxlength="20"'+
             ' oninput="this.value=this.value.toUpperCase()"'+
             ' onkeydown="if(event.key===\'Enter\'){this.blur()}"'+
             ' onblur="saveReturnFlight('+r.id+',this.value)"'+
@@ -3651,16 +3666,16 @@ function renderDay() {
       return '<div class="dcard '+cls+(isApprox?' approx-card':'')+(r.status==='DELIVERED'&&showDeliver?' delivered-today-card':'')+(ftaOn?' fta-card':'')+'" onclick="showDet('+r.id+')">'+
         '<div class="dc-top">'+thumbHtml(r)+
           '<div class="dc-body">'+
-            '<div class="dc-n">'+(r.status==='DELIVERED'&&showDeliver?'<span style="text-decoration:line-through;opacity:0.6">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+'</span>':(isAscend(r)?'[A] ':'')+escapeHTML(r.name))+(isApprox?' <span style="font-size:9px;background:var(--warn-bg);color:var(--warn-tx);border-radius:4px;padding:2px 5px;margin-left:4px">~APPROX</span>':'')+(isAscend(r)?'<span style="font-size:9px;background:rgba(99,179,237,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-family:\'JetBrains Mono\',monospace">✈ ASCEND</span>':'')+(r.not_returning_with_makers_air?' '+OTHER_BOAT_DASH_ICON_HTML:'')+(r.isOfflinePending?'<span style="font-size:11px;background:var(--warn-bg);color:var(--warn-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace" title="Saved locally, not yet on the server">🟠 PENDING SYNC</span>':'')+(showCarwashBadge?carwashBadgeHtml(r):'')+(ftaOn?'<span class="fta-chip">NEW TAG</span>':'')+'</div>'+
+            '<div class="dc-n">'+(r.status==='DELIVERED'&&showDeliver?'<span style="text-decoration:line-through;opacity:0.6">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+'</span>':(isAscend(r)?'[A] ':'')+escapeHTML(r.name))+(isApprox?' <span style="font-size:9px;background:var(--warn-bg);color:var(--warn-tx);border-radius:4px;padding:2px 5px;margin-left:4px">~APPROX</span>':'')+(isAscend(r)?'<span style="font-size:9px;background:rgba(99,179,237,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-family:\'JetBrains Mono\',monospace"><i class="fa-solid fa-plane" aria-hidden="true"></i> ASCEND</span>':'')+(r.not_returning_with_makers_air?' '+OTHER_BOAT_DASH_ICON_HTML:'')+(r.isOfflinePending?'<span style="font-size:11px;background:var(--warn-bg);color:var(--warn-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace" title="Saved locally, not yet on the server"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> PENDING SYNC</span>':'')+(showCarwashBadge?carwashBadgeHtml(r):'')+(ftaOn?'<span class="fta-chip">NEW TAG</span>':'')+'</div>'+
             '<div class="dc-c">'+escapeHTML(r.car)+' · '+escapeHTML(fmtP(r.phone))+'</div>'+
             // Day trip (owner 2026-11-06): say it on the card, and whether the guest already has the key.
-            (isDayTripRow(r)&&r.status!=='DELIVERED'&&r.status!=='ARCHIVED'?'<div class="dc-dt"><span class="dc-dt-chip">✈ DAY TRIP</span>'+(r.key_with_guest?'<span class="dc-dt-chip key">🔑 KEY WITH PASSENGER</span>':'')+'</div>':'')+
+            (isDayTripRow(r)&&r.status!=='DELIVERED'&&r.status!=='ARCHIVED'?'<div class="dc-dt"><span class="dc-dt-chip"><i class="fa-solid fa-plane" aria-hidden="true"></i> DAY TRIP</span>'+(r.key_with_guest?'<span class="dc-dt-chip key"><i class="fa-solid fa-key" aria-hidden="true"></i> KEY WITH PASSENGER</span>':'')+'</div>':'')+
             // Owner 2026-11-06: the guest's plane on the iPhone/iPad too (LIVE · ETA, ON THE WAY, AT CUSTOMS…), blinking like the TV.
             (cls==='ct'&&r.status!=='DELIVERED'&&r.status!=='ARCHIVED'?'<div class="dc-plane" data-pid="'+r.id+'">'+appPlanePill(r)+'</div>':'')+
             flightHtml+
           '</div>'+
           '<div class="dc-meta"><div class="dc-tk">'+escapeHTML(r.ticket)+'</div>'+
-            '<div class="dc-l">'+(isArrivedSection&&(!r.loc||!String(r.loc).trim())?'<span class="dc-l-no-hangar">🔴 NO HANGAR</span>':escapeHTML(r.loc||''))+'</div></div>'+
+            '<div class="dc-l">'+(isArrivedSection&&(!r.loc||!String(r.loc).trim())?'<span class="dc-l-no-hangar"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> NO HANGAR</span>':escapeHTML(r.loc||''))+'</div></div>'+
         '</div>'+
         actionHtml+
       '</div>';
@@ -3694,7 +3709,7 @@ function renderDay() {
           var g=tailTimeCounts[key];
           var h=parseInt(time.split(':')[0],10),mn=time.split(':')[1]||'00';
           var tf=(h%12||12)+':'+mn+(h>=12?' PM':' AM');
-          banner='<div style="background:rgba(231,76,60,0.1);border-left:3px solid var(--red);padding:7px 12px;font-size:12px;font-weight:700;color:var(--red);margin:4px 0 2px;border-radius:0 6px 6px 0">⚠ '+escapeHTML(g.tail)+' GROUP: '+g.count+' passengers • '+escapeHTML(tf)+'</div>';
+          banner='<div style="background:rgba(231,76,60,0.1);border-left:3px solid var(--red);padding:7px 12px;font-size:12px;font-weight:700;color:var(--red);margin:4px 0 2px;border-radius:0 6px 6px 0"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> '+escapeHTML(g.tail)+' GROUP: '+g.count+' passengers • '+escapeHTML(tf)+'</div>';
         }
       }
       return banner+mkCards([r],'cm','',false,true,false,true,false,true,false,true);
@@ -3702,9 +3717,9 @@ function renderDay() {
   })();
   document.getElementById('dSunday').innerHTML=mkCards(ls,'cm','',false,true,false,true,false,false,false);
   var _mhc=arrived.filter(function(r){return !r.loc||!String(r.loc).trim();}).length;
-  var _mhAlert=_mhc>0?'<span class="hangar-missing-alert">🔴 '+_mhc+' MISSING HANGAR'+(_mhc===1?'':'S')+'</span>':'';
+  var _mhAlert=_mhc>0?'<span class="hangar-missing-alert"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> '+_mhc+' MISSING HANGAR'+(_mhc===1?'':'S')+'</span>':'';
   try { finRender(arrived); } catch(e) { console.warn('finRender', e); }
-  document.getElementById('titleArrived').innerHTML='🚗 Arrived Today <span class="tbadge" style="background:var(--ok);color:#000">'+arrived.length+'</span>'+_mhAlert;
+  document.getElementById('titleArrived').innerHTML='<i class="fa-solid fa-car-side" aria-hidden="true"></i> Arrived Today <span class="tbadge" style="background:var(--ok);color:#000">'+arrived.length+'</span>'+_mhAlert;
   var titleTodayEl=document.getElementById('titleToday');
   titleTodayEl.style.display='flex';titleTodayEl.style.alignItems='center';titleTodayEl.style.justifyContent='space-between';titleTodayEl.style.flexWrap='wrap';titleTodayEl.style.rowGap='6px';
   var ltPending=lt.filter(function(r){return r.status!=='DELIVERED';}).length;
@@ -3712,8 +3727,8 @@ function renderDay() {
   var custBadgeAttrs=custReminderDue
     ? ' onclick="event.stopPropagation();openCustomsReminderSummary()" style="cursor:pointer;background:var(--red);color:#fff;margin-left:4px" title="Open gratuity reminders" aria-label="Open gratuity reminders"'
     : ' style="background:var(--red);color:#fff;display:none;margin-left:4px" title="Open gratuity reminders" aria-label="Open gratuity reminders"';
-  titleTodayEl.innerHTML='<span>🔔 Coming back today <span class="tbadge" style="background:var(--acc);color:#000">'+ltPending+'</span>'+
-    '<span class="tbadge" id="custReminderBadge"'+custBadgeAttrs+'>⏰ '+custReminderDue+'</span></span>'+
+  titleTodayEl.innerHTML='<span><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Coming back today <span class="tbadge" style="background:var(--acc);color:#000">'+ltPending+'</span>'+
+    '<span class="tbadge" id="custReminderBadge"'+custBadgeAttrs+'><i class="fa-solid fa-clock" aria-hidden="true"></i> '+custReminderDue+'</span></span>'+
     // Both header actions live in ONE flex group (mirrors Leaving
     // Tomorrow's header below) so they stay adjacent — titleTodayEl has
     // exactly 2 direct children (title span, action group), and
@@ -3721,20 +3736,20 @@ function renderDay() {
     // instead of spreading 3 separate children across the row (which
     // was stranding "Print All" in the middle before this fix).
     (lt.length?'<span class="dt-action-group">'+
-      '<button class="fb-print-all-btn" onclick="event.stopPropagation();printFlightBagAll(\'today\')">🖨 Print All</button>'+
+      '<button class="fb-print-all-btn" onclick="event.stopPropagation();printFlightBagAll(\'today\')"><i class="fa-solid fa-print" aria-hidden="true"></i> Print All</button>'+
       '<button class="fb-print-all-btn dc-bulk-h19-btn" onclick="event.stopPropagation();bulkMoveLeavingTodayToH19()">&#8594; All H19</button>'+
     '</span>':'');
   var titleTomorrowEl=document.getElementById('titleTomorrow');
   titleTomorrowEl.style.display='flex';titleTomorrowEl.style.alignItems='center';titleTomorrowEl.style.justifyContent='space-between';
-  titleTomorrowEl.innerHTML='<span>📆 Coming back tomorrow <span class="tbadge" style="background:var(--pur);color:#fff">'+lm.length+'</span></span>'+
+  titleTomorrowEl.innerHTML='<span><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Coming back tomorrow <span class="tbadge" style="background:var(--pur);color:#fff">'+lm.length+'</span></span>'+
     (lm.length?'<span style="display:flex;gap:4px;align-items:center;flex-wrap:nowrap">'+
-      '<button class="fb-print-all-btn lt-toolbar-btn" onclick="event.stopPropagation();printFlightBagAll(\'tomorrow\')">🖨 All</button>'+
-      '<button id="ltShareImageBtn" class="fb-print-all-btn lt-toolbar-btn-icon" title="Share Image" aria-label="Share Image" style="background:rgba(37,211,102,0.12);border-color:rgba(37,211,102,0.45);color:#25d366" onclick="event.stopPropagation();shareLeavingTomorrowImage()">📲</button>'+
-      '<button id="ltSavePdfBtn" class="fb-print-all-btn lt-toolbar-btn-icon" title="Save PDF" aria-label="Save PDF" style="background:rgba(220,120,40,0.12);border-color:rgba(220,120,40,0.45);color:#d4780a" onclick="event.stopPropagation();saveLeavingTomorrowPdf()">📄</button>'+
+      '<button class="fb-print-all-btn lt-toolbar-btn" onclick="event.stopPropagation();printFlightBagAll(\'tomorrow\')"><i class="fa-solid fa-print" aria-hidden="true"></i> All</button>'+
+      '<button id="ltShareImageBtn" class="fb-print-all-btn lt-toolbar-btn-icon" title="Share Image" aria-label="Share Image" style="background:rgba(37,211,102,0.12);border-color:rgba(37,211,102,0.45);color:#25d366" onclick="event.stopPropagation();shareLeavingTomorrowImage()"><i class="fa-solid fa-share-from-square" aria-hidden="true"></i></button>'+
+      '<button id="ltSavePdfBtn" class="fb-print-all-btn lt-toolbar-btn-icon" title="Save PDF" aria-label="Save PDF" style="background:rgba(220,120,40,0.12);border-color:rgba(220,120,40,0.45);color:#d4780a" onclick="event.stopPropagation();saveLeavingTomorrowPdf()"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></button>'+
     '</span>':'');
   var sunLabel=sun.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
   var sunCount=ls.length;
-  document.getElementById('titleSunday').innerHTML='📅 Returning Sunday — '+sunLabel+' <span class="tbadge" style="background:#e86030;color:#fff">'+sunCount+'</span>';
+  document.getElementById('titleSunday').innerHTML='<i class="fa-solid fa-calendar" aria-hidden="true"></i> Returning Sunday — '+sunLabel+' <span class="tbadge" style="background:#e86030;color:#fff">'+sunCount+'</span>';
   // Show/hide sunday section based on count
   var sunSection=document.getElementById('dSunday');
   if(sunSection) sunSection.parentElement.style.opacity=sunCount>0?'1':'0.5';
@@ -3752,7 +3767,7 @@ function renderDay() {
   if(forgot.length){
     document.getElementById('forgotSection').style.display='block';
     document.getElementById('dForgot').innerHTML=mkCards(forgot,'cr','late',false,true,false,true,false,false,false);
-    document.getElementById('titleForgot').innerHTML='⚠️ Return passed — not delivered <span class="tbadge" style="background:var(--red);color:#fff">'+forgot.length+'</span>';
+    document.getElementById('titleForgot').innerHTML='<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Return passed — not delivered <span class="tbadge" style="background:var(--red);color:#fff">'+forgot.length+'</span>';
   } else {
     document.getElementById('forgotSection').style.display='none';
   }
@@ -4009,7 +4024,7 @@ function openArchiveModal(mode){
 function showArchiveStep1_2025(){
   var c=_archive2025Recs.length;
   document.getElementById('archiveModalContent').innerHTML=
-    '<h2>&#128230; Archive 2025 Records</h2>'+
+    '<h2><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive 2025 Records</h2>'+
     '<p class="msub">Step 1 of 3</p>'+
     (c>0?
       '<div style="background:var(--warn-bg);border:1px solid rgba(184,121,10,0.35);border-radius:10px;padding:16px;margin-bottom:20px;text-align:center;">'+
@@ -4028,7 +4043,7 @@ function showArchiveStep1_2025(){
 function showArchiveNameStep(subtitle){
   var savedName=localStorage.getItem('lastArchiveName')||'';
   document.getElementById('archiveModalContent').innerHTML=
-    '<h2>&#128230; Archive Records</h2>'+
+    '<h2><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive Records</h2>'+
     '<p class="msub" style="margin-bottom:14px">'+escapeHTML(subtitle)+'</p>'+
     '<div class="fg" style="margin-bottom:16px">'+
       '<label>Archived By <span style="color:var(--red)">*</span></label>'+
@@ -4048,14 +4063,14 @@ function showArchiveConfirm(){
   _pendingArchivedBy=inp.value.trim();
   var c=_archiveMode==='selected'?Object.keys(selected).length:_archive2025Recs.length;
   document.getElementById('archiveModalContent').innerHTML=
-    '<h2>&#128230; Archive Records</h2>'+
+    '<h2><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive Records</h2>'+
     '<p class="msub" style="margin-bottom:16px">Archive '+c+' record'+(c===1?'':'s')+'?</p>'+
     '<div style="background:rgba(111,106,96,0.08);border:1px solid rgba(111,106,96,0.2);border-radius:10px;padding:14px;margin-bottom:20px;">'+
       '<div style="font-size:10px;color:var(--mu);margin-bottom:4px;font-family:\'JetBrains Mono\',monospace;text-transform:uppercase;letter-spacing:.5px">Archived By</div>'+
       '<div style="font-size:16px;font-weight:800;color:var(--tx);font-family:\'Sora\',sans-serif;">'+escapeHTML(_pendingArchivedBy)+'</div>'+
     '</div>'+
     '<div class="mact">'+
-      '<button class="btnp" onclick="doArchive()">&#128230; ARCHIVE</button>'+
+      '<button class="btnp" onclick="doArchive()"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> ARCHIVE</button>'+
       '<button class="btnc" onclick="closeArchiveModal()">Cancel</button>'+
     '</div>';
 }
@@ -4305,8 +4320,8 @@ function isAscend(r){return !!(r&&String(r.ticket||'').match(/^A-/));}
 // name-badge slot/style as the existing ~APPROX/ASCEND/PENDING SYNC
 // tags, just a new value, never gated by or gating those.
 function carwashBadgeHtml(r){
-  if(r.carwash_status==='CARWASH') return '<span style="font-size:9px;background:rgba(52,152,219,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace">&#128704; CAR WASH</span>';
-  if(r.carwash_status==='SEND_PRICE') return '<span style="font-size:9px;background:rgba(140,82,255,0.18);color:#7C4DFF;border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace">&#128172; SEND PRICE</span>';
+  if(r.carwash_status==='CARWASH') return '<span style="font-size:9px;background:rgba(52,152,219,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace"><i class="fa-solid fa-soap" aria-hidden="true"></i> CAR WASH</span>';
+  if(r.carwash_status==='SEND_PRICE') return '<span style="font-size:9px;background:rgba(140,82,255,0.18);color:#7C4DFF;border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace"><i class="fa-solid fa-comment" aria-hidden="true"></i> SEND PRICE</span>';
   if(r.carwash_status==='WASHED') return '<span style="font-size:9px;background:rgba(111,106,96,0.15);color:var(--mu);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:600;font-family:\'JetBrains Mono\',monospace">&#10003; WASHED</span>';
   return '';
 }
@@ -5402,16 +5417,16 @@ function renderSmsDeviceCard(){
     el.style.display = '';
     return;
   } else if (d.status === 'approved') {
-    cls = 'wait'; ic = '&#9208;'; t = 'Authorized — AirValet texting is paused';
+    cls = 'wait'; ic = '<i class="fa-solid fa-pause" aria-hidden="true"></i>'; t = 'Authorized — AirValet texting is paused';
     sub = 'Texts open in iPhone Messages as usual.';
   } else if (d.status === 'pending') {
-    cls = 'wait'; ic = '&#9203;'; t = 'Waiting for admin approval';
+    cls = 'wait'; ic = '<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>'; t = 'Waiting for admin approval';
     sub = 'Requested as &ldquo;' + escapeHTML(d.label || '') + '&rdquo;. Texts open in iPhone Messages until it is approved.';
   } else if (d.status === 'revoked') {
-    cls = 'off'; ic = '&#9940;'; t = 'AirValet texting removed for this device';
+    cls = 'off'; ic = '<i class="fa-solid fa-ban" aria-hidden="true"></i>'; t = 'AirValet texting removed for this device';
     sub = 'Texts open in iPhone Messages. Ask an admin if this is a mistake.';
   } else {
-    ic = '&#128241;'; t = 'Texts open in iPhone Messages';
+    ic = '<i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>'; t = 'Texts open in iPhone Messages';
     sub = 'This device is not set up for AirValet texts.';
     acts = '<button class="smsbtn pri" onclick="openSmsDevModal()">Request AirValet texting</button>';
   }
@@ -5533,8 +5548,8 @@ function smsStatusHtml(m){
   var st = m.status;
   if (st === 'delivered') return '<span class="ibx-st ok">&#10003;&#10003; Delivered</span>';
   if (st === 'sent') return '<span class="ibx-st">&#10003; Sent</span>';
-  if (st === 'failed' || st === 'undelivered') return '<span class="ibx-st bad">&#9888; Not delivered' + (m.error_code ? ' (' + escapeHTML(m.error_code) + ')' : '') + '</span>';
-  if (st === 'blocked') return '<span class="ibx-st bad">&#9940; Not sent — ' + escapeHTML(smsBlockText(m.error_code)) + '</span>';
+  if (st === 'failed' || st === 'undelivered') return '<span class="ibx-st bad"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Not delivered' + (m.error_code ? ' (' + escapeHTML(m.error_code) + ')' : '') + '</span>';
+  if (st === 'blocked') return '<span class="ibx-st bad"><i class="fa-solid fa-ban" aria-hidden="true"></i> Not sent — ' + escapeHTML(smsBlockText(m.error_code)) + '</span>';
   if (st === 'send_unknown') return '<span class="ibx-st warn">? Unconfirmed — check before resending</span>';
   return '<span class="ibx-st">Sending…</span>';
 }
@@ -5597,7 +5612,7 @@ function renderInboxList(){
   });
   box.innerHTML = rows.length ? rows.map(function(c){
     var tags = (c.opted_out ? '<span class="ibx-tag bad">Opted out</span>' : '') +
-      (_returnReviews.some(function(v){ return v.passenger_id === c.passenger_id; }) ? '<span class="ibx-tag warn">&#9888; Return changed</span>' : '');
+      (_returnReviews.some(function(v){ return v.passenger_id === c.passenger_id; }) ? '<span class="ibx-tag warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Return changed</span>' : '');
     var initials = String(c.passenger_name || '?').split(/\s+/).map(function(w){ return w.charAt(0); }).join('').slice(0, 2);
     return '<div class="ibx-row' + (c.unread_count > 0 ? ' unread' : '') + (_ibx.open === c.passenger_id ? ' on' : '') + '" onclick="openInboxThread(' + c.passenger_id + ')">' +
       '<div class="ibx-av">' + escapeHTML(initials) + '</div>' +
@@ -5747,18 +5762,18 @@ function renderThread(passengerId, keepComposer){
       var sys = (kw === 'STOP' || kw === 'START' || kw === 'HELP')
         ? '<div class="ibx-sys">' + (kw === 'STOP' ? 'Passenger replied STOP — opted out. Texts are blocked.' : kw === 'START' ? 'Passenger replied START — texts allowed again.' : 'Passenger asked for HELP — automatic help reply sent by the carrier service.') + '</div>' : '';
       return '<div class="ibx-msg in"><div class="ibx-bub">' + escapeHTML(m.body || '') + '</div>' +
-        '<div class="ibx-meta">' + (m.provider === 'portal' ? '&#128172; ' : '') + (m.message_type === 'INBOUND_RIDE' ? '&#9749; Jet Runway · ' : '') + escapeHTML(ibxTime(m.received_at || m.created_at)) + '</div></div>' + sys;
+        '<div class="ibx-meta">' + (m.provider === 'portal' ? '<i class="fa-solid fa-comment" aria-hidden="true"></i> ' : '') + (m.message_type === 'INBOUND_RIDE' ? '<i class="fa-solid fa-mug-hot" aria-hidden="true"></i> Jet Runway · ' : '') + escapeHTML(ibxTime(m.received_at || m.created_at)) + '</div></div>' + sys;
     }
     // Welcome text: did the passenger tap the link? Chat replies: did they open
     // the valet pass after the reply (SMS itself has no read receipts).
     var openInfo = '';
     if (m.id === lastCheckin) openInfo = (opened && opened.first_opened_at)
-      ? ' · <span class="ibx-st ok">&#128279; Link opened ' + escapeHTML(ibxTime(opened.first_opened_at)) + (opened.last_opened_at && ibxTime(opened.last_opened_at) !== ibxTime(opened.first_opened_at) ? ' · last seen ' + escapeHTML(ibxTime(opened.last_opened_at)) : '') + '</span>'
-      : ' · <span class="ibx-st">&#128279; Link not opened yet</span>';
+      ? ' · <span class="ibx-st ok"><i class="fa-solid fa-link" aria-hidden="true"></i> Link opened ' + escapeHTML(ibxTime(opened.first_opened_at)) + (opened.last_opened_at && ibxTime(opened.last_opened_at) !== ibxTime(opened.first_opened_at) ? ' · last seen ' + escapeHTML(ibxTime(opened.last_opened_at)) : '') + '</span>'
+      : ' · <span class="ibx-st"><i class="fa-solid fa-link" aria-hidden="true"></i> Link not opened yet</span>';
     else if (m.provider === 'portal') openInfo = (opened && opened.last_opened_at && new Date(opened.last_opened_at) > new Date(m.created_at))
       ? ' · <span class="ibx-st ok">Seen</span>' : ' · <span class="ibx-st">Not seen yet</span>';
     return '<div class="ibx-msg out' + (m.status === 'blocked' ? ' blocked' : '') + '"><div class="ibx-bub">' + escapeHTML(m.body || '') + '</div>' +
-      '<div class="ibx-meta">' + (m.message_type === 'JET_RUNWAY' ? '&#9749; Jet Runway · ' : '') + escapeHTML(m.sent_by_name || 'AirValet') + ' · ' + escapeHTML(ibxTime(m.created_at)) + ' · ' + (m.provider === 'portal' ? '&#128172; chat' : smsStatusHtml(m)) + openInfo + '</div></div>';
+      '<div class="ibx-meta">' + (m.message_type === 'JET_RUNWAY' ? '<i class="fa-solid fa-mug-hot" aria-hidden="true"></i> Jet Runway · ' : '') + escapeHTML(m.sent_by_name || 'AirValet') + ' · ' + escapeHTML(ibxTime(m.created_at)) + ' · ' + (m.provider === 'portal' ? '<i class="fa-solid fa-comment" aria-hidden="true"></i> chat' : smsStatusHtml(m)) + openInfo + '</div></div>';
   }).join('');
   var optedOut = !!conv.opted_out;
   var header = '<div class="ibx-th-h"><button class="ibx-back" onclick="closeInboxThread()" aria-label="Back">&#8249;</button>' +
@@ -5775,9 +5790,9 @@ function renderThread(passengerId, keepComposer){
       '<span class="ibx-quick" onclick="useQuickReply(' + passengerId + ',\'No problem, see you then!\')">See you then!</span><span class="ibx-quick" onclick="useQuickReply(' + passengerId + ',\'Noted, thank you!\')">Noted, thanks!</span>' +
       // Staff-chosen reply only (owner 2026-10-25): automatic texts never say where a key is.
       // Not for Ascend returns: an Ascend team member hands over the key.
-      (returnOperator(p) === 'ASCEND' ? '' : '<span class="ibx-quick" onclick="useQuickReply(' + passengerId + ',\'Welcome back! Your key is on the driver\\x27s side tire. Have a safe drive!\')">&#128273; Key on tire</span>') +
+      (returnOperator(p) === 'ASCEND' ? '' : '<span class="ibx-quick" onclick="useQuickReply(' + passengerId + ',\'Welcome back! Your key is on the driver\\x27s side tire. Have a safe drive!\')"><i class="fa-solid fa-key" aria-hidden="true"></i> Key on tire</span>') +
       // Owner 2026-11-06: the passenger already has the key and the car waits at Customs (e.g. a day trip with Ascend).
-      (p.key_with_guest ? '<span class="ibx-quick" onclick="useQuickReply(' + passengerId + ',\'Welcome back! Your car is waiting for you at U.S. Customs. You already have your key. Safe travels!\')">&#128706; At Customs, key with you</span>' : '') +
+      (p.key_with_guest ? '<span class="ibx-quick" onclick="useQuickReply(' + passengerId + ',\'Welcome back! Your car is waiting for you at U.S. Customs. You already have your key. Safe travels!\')"><i class="fa-solid fa-passport" aria-hidden="true"></i> At Customs, key with you</span>' : '') +
       '<span class="ibx-count" id="ibxCount"></span></div></div>';
   if (keepComposer && document.getElementById('ibxText') && !optedOut){
     var list = box.querySelector('.ibx-msgs'); if (list){ list.innerHTML = msgs || '<div class="ibx-empty">No texts yet.</div>'; }
@@ -5934,14 +5949,14 @@ function renderPassRequests(){
         (q.reason === 'OTHER_CARRIER' || q.reason === 'AFTER_HOURS' ? '<div class="vpq-n">Approving changes only the date/time. Returning with, Customs and lockbox stay as they are — change them yourself if needed.</div>' : '');
     return '<div class="vpq">' +
       '<div class="vpq-h"><span class="vpq-name">' + escapeHTML(q.passenger_name || '—') + '</span><span class="vpq-tk">' + escapeHTML(q.ticket || '') + '</span></div>' +
-      '<div class="vpq-k">' + (isWash ? '&#129533; ' : '&#128197; ') + title + '</div>' +
+      '<div class="vpq-k">' + (isWash ? '<i class="fa-solid fa-soap" aria-hidden="true"></i> ' : '<i class="fa-solid fa-calendar" aria-hidden="true"></i> ') + title + '</div>' +
       (q.note ? '<div class="vpq-note">' + escapeHTML(q.note) + '</div>' : '') +
       '<details class="vpq-more"><summary>Details</summary>' +
         '<div class="vpq-l">' + escapeHTML(q.vehicle || '') + ' · requested ' + escapeHTML(new Date(q.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</div>' + details +
       '</details>' +
       '<div class="vpq-a"><button type="button" class="vpq-ok" onclick="vpDecide(\'' + q.id + '\',\'APPROVE\')">Approve</button>' +
       '<button type="button" onclick="vpDecide(\'' + q.id + '\',\'DECLINE\')">Decline</button>' +
-      '<button type="button" class="vpq-ic" aria-label="Text passenger" title="Text passenger" onclick="openInboxThread(' + Number(q.passenger_id) + ')">&#128172;</button></div></div>';
+      '<button type="button" class="vpq-ic" aria-label="Text passenger" title="Text passenger" onclick="openInboxThread(' + Number(q.passenger_id) + ')"><i class="fa-solid fa-comment" aria-hidden="true"></i></button></div></div>';
   };
   el.innerHTML = '<div class="ibx-sec-t">Passenger requests' + (pend.length ? ' <span class="vpq-badge">' + pend.length + '</span>' : '') + '</div>' +
     pend.map(card).join('');
@@ -6077,7 +6092,7 @@ async function renderVpAlertsCard(){
     : 'Get an alert for new passenger messages and requests, even when AirValet is closed.';
   var short = !s.push_enabled ? 'off' : sup !== 'OK' ? 'not available' : state === 'denied' ? 'blocked' : state === 'on' ? 'on' : 'off';
   el.className = 'smsdev-fold';
-  el.innerHTML = '<details' + (el.querySelector && el.querySelector('details[open]') ? ' open' : '') + '><summary>&#128276; Alerts: ' + short + '</summary><div class="smsdev-fold-in"><div class="smsdev-s">' + escapeHTML(line) + '</div>' +
+  el.innerHTML = '<details' + (el.querySelector && el.querySelector('details[open]') ? ' open' : '') + '><summary><i class="fa-solid fa-bell" aria-hidden="true"></i> Alerts: ' + short + '</summary><div class="smsdev-fold-in"><div class="smsdev-s">' + escapeHTML(line) + '</div>' +
     (s.push_enabled && sup === 'OK' && state !== 'denied'
       ? '<div class="vpa-row">' + (state === 'on'
           ? '<button type="button" class="smsbtn" onclick="vpPushOff()">Turn alerts off</button>'
@@ -6213,12 +6228,12 @@ async function vpLoadStaff(r){
     return '<button type="button" class="vps-tg' + (on ? ' on' : '') + '" onclick="vpSetState(' + r.id + ',\'' + field + '\',' + (on ? 'false' : 'true') + ')">' + (on ? '✓ ' : '') + label + '</button>';
   };
   el.innerHTML = '<div class="htitle" style="margin-top:4px">Valet Pass (passenger page)</div><div class="vps">' +
-    (guestPhoneIntl(r.phone) ? '<div class="vps-r"><span>🌍 International number — send the pass by WhatsApp / iMessage</span><button type="button" class="vps-tg" onclick="vpShareLink(' + r.id + ')">Send pass link</button></div><div id="vpShare" data-pid="' + r.id + '"></div>' : '') +
-    (isDayTripRow(r) ? '<div class="vps-r"><span>🔑 Day trip key</span><span style="display:flex;gap:6px">' +
+    (guestPhoneIntl(r.phone) ? '<div class="vps-r"><span><i class="fa-solid fa-globe" aria-hidden="true"></i> International number — send the pass by WhatsApp / iMessage</span><button type="button" class="vps-tg" onclick="vpShareLink(' + r.id + ')">Send pass link</button></div><div id="vpShare" data-pid="' + r.id + '"></div>' : '') +
+    (isDayTripRow(r) ? '<div class="vps-r"><span><i class="fa-solid fa-key" aria-hidden="true"></i> Day trip key</span><span style="display:flex;gap:6px">' +
       '<button type="button" class="vps-tg' + (r.key_with_guest ? '' : ' on') + '" onclick="vpKeyGuest(' + r.id + ',false)">' + (r.key_with_guest ? '' : '✓ ') + 'Team has key</button>' +
       '<button type="button" class="vps-tg' + (r.key_with_guest ? ' on' : '') + '" onclick="vpKeyGuest(' + r.id + ',true)">' + (r.key_with_guest ? '✓ ' : '') + 'Passenger has key</button></span></div>' : '') +
     // Car photo on the passenger's valet pass (owner 2026-11-06). Private: only the pass link shows it.
-    '<div class="vps-r"><span>📷 Car photo on the pass' + (hasPhoto ? ' · added' : '') + '</span><span style="display:flex;gap:6px">' +
+    '<div class="vps-r"><span><i class="fa-solid fa-camera" aria-hidden="true"></i> Car photo on the pass' + (hasPhoto ? ' · added' : '') + '</span><span style="display:flex;gap:6px">' +
       '<label class="vps-tg" style="display:inline-flex;align-items:center;cursor:pointer">' + (hasPhoto ? 'Replace' : 'Add photo') +
       '<input type="file" accept="image/*" style="display:none" onchange="vpPhotoPick(' + r.id + ',this)"></label>' +
       (hasPhoto ? '<button type="button" class="vps-tg" onclick="vpPhotoClear(' + r.id + ')">Remove</button>' : '') + '</span></div>' +
@@ -6404,7 +6419,7 @@ async function vpAdminLoad(){
   var a;
   try { a = await vpRpc('airvalet_admin_alerts_get'); } catch(e) { box.innerHTML = ''; return; }
   var c = function(k, label){ return '<label class="vpa-chk"><input type="checkbox" id="vpA_' + k + '" ' + (a[k] ? 'checked' : '') + '> ' + label + '</label>'; };
-  box.innerHTML = '<div class="smsadm-t" style="margin-top:14px">&#128241; Admin SMS alerts <span class="vpa-n">(Super Admin only)</span></div>' +
+  box.innerHTML = '<div class="smsadm-t" style="margin-top:14px"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Admin SMS alerts <span class="vpa-n">(Super Admin only)</span></div>' +
     '<div class="vpa-grid"><label>Phone number<input id="vpA_phone" value="' + escapeHTML(a.phone_e164 || '') + '" placeholder="+1…"></label>' +
     '<label>' + (a.phone_verified ? '✓ Verified' : 'Not verified') + '<span class="vpa-hrs"><button type="button" class="smsbtn" onclick="vpAlertsSendCode()">Send code</button><input id="vpA_code" inputmode="numeric" maxlength="6" placeholder="6-digit code"><button type="button" class="smsbtn" onclick="vpAlertsConfirm()">Confirm</button></span></label></div>' +
     c('enabled', 'Enabled') + c('notify_guest_messages', 'New passenger messages') + c('notify_pass_requests', 'Passenger requests') + c('notify_sms_failures', 'SMS delivery failures') +
@@ -6492,14 +6507,14 @@ function openNewEntrySmsPreview(options) {
   _reviewSmsPending = options;
   logMessageEvent(options, 'Ready to Open');
   document.getElementById('reviewSmsBody').innerHTML =
-    '<div class="mock-sms-badge">📋 PREVIEW — nothing sent until you choose Open in Messages</div>' +
+    '<div class="mock-sms-badge"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> PREVIEW — nothing sent until you choose Open in Messages</div>' +
     '<div class="mock-sms-row"><span class="mock-sms-lbl">Passenger</span><span class="mock-sms-val">' + escapeHTML(options.passengerName || '—') + '</span></div>' +
     '<div class="mock-sms-row"><span class="mock-sms-lbl">Phone</span><span class="mock-sms-val">' + escapeHTML(options.phone || '—') + '</span></div>' +
     '<div class="mock-sms-row"><span class="mock-sms-lbl">Template</span><span class="mock-sms-val">' + escapeHTML(options.messageType || '—') + '</span></div>' +
     '<div class="mock-sms-msgbox">' + escapeHTML(options.body || '') + '</div>';
   var openBtn = document.getElementById('reviewSmsOpenBtn');
   openBtn.disabled = false;
-  openBtn.textContent = '📱 Open in Messages';
+  avIcText(openBtn, '📱 Open in Messages');
   document.getElementById('reviewSmsOv').classList.add('on');
 }
 // Confirm step for an AirValet text that a workflow (not a Send button)
@@ -6600,7 +6615,7 @@ function openMsgDetail(idx) {
     '<div class="mock-sms-row"><span class="mock-sms-lbl">Template</span><span class="mock-sms-val">' + escapeHTML(r.templateKey || '—') + '</span></div>' +
     bodyHtml +
     '<div class="mock-sms-row"><span class="mock-sms-lbl">State</span><span class="mock-sms-status mock-sms-status-' + (_msgStateClass[r.state] || 'pending') + '">' + escapeHTML(r.state) + '</span></div>' +
-    (r.errorReason ? '<div class="mock-sms-error">⚠ ' + escapeHTML(r.errorReason) + '</div>' : '') +
+    (r.errorReason ? '<div class="mock-sms-error"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ' + escapeHTML(r.errorReason) + '</div>' : '') +
     '<div class="mock-sms-row"><span class="mock-sms-lbl">Time</span><span class="mock-sms-val">' + escapeHTML(r.ts.toLocaleString('en-US')) + '</span></div>';
   document.getElementById('msgDetailOv').classList.add('on');
 }
@@ -6669,7 +6684,7 @@ function renderMockSmsModal(status, sid, error) {
   var pi = _mockSmsPending.phoneInfo;
   var interactive = status === 'draft';
   var statusCls = status === 'delivered' ? 'ok' : (status === 'failed' || status === 'undelivered') ? 'bad' : 'pending';
-  var errHtml = error ? '<div class="mock-sms-error">⚠ ' + escapeHTML(error.code) + ' — ' + escapeHTML(error.message) + '</div>' : '';
+  var errHtml = error ? '<div class="mock-sms-error"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ' + escapeHTML(error.code) + ' — ' + escapeHTML(error.message) + '</div>' : '';
   var outcomeHtml = interactive
     ? '<div class="mock-sms-outcome-wrap"><label class="mock-sms-lbl" for="mockSmsOutcome">Simulate outcome</label>' +
       '<select id="mockSmsOutcome" class="mock-sms-select">' +
@@ -6682,7 +6697,7 @@ function renderMockSmsModal(status, sid, error) {
     : '<div class="mock-sms-row"><span class="mock-sms-lbl">Simulated outcome</span><span class="mock-sms-val">' + escapeHTML(_mockSmsPending.chosenOutcomeLabel || '—') + '</span></div>';
 
   document.getElementById('mockSmsBody').innerHTML =
-    '<div class="mock-sms-badge">🧪 SIMULATION — no real message is sent, no Twilio account is used</div>' +
+    '<div class="mock-sms-badge"><i class="fa-solid fa-flask" aria-hidden="true"></i> SIMULATION — no real message is sent, no Twilio account is used</div>' +
     '<div class="cst-meta">' + escapeHTML(o.passengerName || '—') + ' <span style="color:var(--mu);font-weight:400">(passenger #' + escapeHTML(o.passengerId != null ? String(o.passengerId) : '—') + ')</span></div>' +
     '<div class="cst-eta">Ticket: ' + escapeHTML(o.ticket || '—') + (o.vehicle ? ' · ' + escapeHTML(o.vehicle) : '') + ' · ' + escapeHTML(o.brand || '—') + '</div>' +
     '<div class="mock-sms-row"><span class="mock-sms-lbl">Template</span><span class="mock-sms-val">' + escapeHTML(o.templateKey || '—') + '</span></div>' +
@@ -7174,7 +7189,7 @@ function updateCustomsReminderBadgeCount(){
   var due=getCustomsDueRecords();
   var badge=document.getElementById('custReminderBadge');
   if(badge){
-    badge.textContent='⏰ '+due.length;
+    avIcText(badge, '⏰ '+due.length);
     badge.style.display=due.length?'inline-flex':'none';
     badge.style.cursor=due.length?'pointer':'';
     badge.onclick=due.length?function(e){e.stopPropagation();openCustomsReminderSummary();}:null;
@@ -7191,11 +7206,11 @@ function updateCustomsReminderBadgeCount(){
 function customsCardBadgeHtml(r){
   var etaDate=getCustomsEtaDate(r);
   var etaStr=etaDate?fmtTime12FromDate(etaDate):'No ETA';
-  var wbBadge=r.customs_welcome_sent?'📩 WB ✓':'📩 WB Pending';
+  var wbBadge=r.customs_welcome_sent?'<i class="fa-solid fa-envelope" aria-hidden="true"></i> WB ✓':'<i class="fa-solid fa-envelope" aria-hidden="true"></i> WB Pending';
   var tipBadge;
-  if(r.customs_gratuity_sent) tipBadge='💳 Tip ✓';
-  else if(etaDate && r.customs_welcome_sent && isCustomsCommEligible(r) && !r.customs_gratuity_dismissed) tipBadge='💳 Tip ⏰';
-  else tipBadge='💳 Tip Pending';
+  if(r.customs_gratuity_sent) tipBadge='<i class="fa-solid fa-credit-card" aria-hidden="true"></i> Tip ✓';
+  else if(etaDate && r.customs_welcome_sent && isCustomsCommEligible(r) && !r.customs_gratuity_dismissed) tipBadge='<i class="fa-solid fa-credit-card" aria-hidden="true"></i> Tip <i class="fa-solid fa-clock" aria-hidden="true"></i>';
+  else tipBadge='<i class="fa-solid fa-credit-card" aria-hidden="true"></i> Tip Pending';
   return '<div class="cst-card-badge" onclick="event.stopPropagation();openCustomsCommModal('+r.id+',\'reopen\')">'+
     '<span class="cst-cb-tag">CUSTOMS</span><span class="cst-cb-sep">·</span>'+
     '<span class="cst-cb-eta">'+escapeHTML(etaStr)+'</span><span class="cst-cb-sep">·</span>'+
@@ -7225,8 +7240,8 @@ function renderCustomsCommModal(r){
   var etaStr=etaDate?fmtTime12FromDate(etaDate):'No ETA';
 
   var wbHtml=r.customs_welcome_sent
-    ? '<div class="cst-section done"><div class="cst-sec-top"><span class="cst-sec-lbl">📩 Welcome Back</span><span class="cst-sec-status ok">✓ Sent '+escapeHTML(fmtSentTimestamp(r.customs_welcome_sent_at))+'</span></div><button class="cst-undo-btn" onclick="undoCustomsWelcomeSms('+r.id+')">Undo Welcome Back</button></div>'
-    : '<div class="cst-section"><div class="cst-sec-top"><span class="cst-sec-lbl">📩 Welcome Back</span></div><button class="cst-send-btn" onclick="sendCustomsWelcomeSms('+r.id+')">Send Welcome Back</button></div>';
+    ? '<div class="cst-section done"><div class="cst-sec-top"><span class="cst-sec-lbl"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Welcome Back</span><span class="cst-sec-status ok">✓ Sent '+escapeHTML(fmtSentTimestamp(r.customs_welcome_sent_at))+'</span></div><button class="cst-undo-btn" onclick="undoCustomsWelcomeSms('+r.id+')">Undo Welcome Back</button></div>'
+    : '<div class="cst-section"><div class="cst-sec-top"><span class="cst-sec-lbl"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Welcome Back</span></div><button class="cst-send-btn" onclick="sendCustomsWelcomeSms('+r.id+')">Send Welcome Back</button></div>';
 
   // Hardening pass (see docs/TWILIO_MIGRATION_AUDIT.md risk R1): the WB gate
   // is now the FIRST thing checked, both here (disables/relabels the button)
@@ -7235,7 +7250,7 @@ function renderCustomsCommModal(r){
   var wbNotSentYet = r.customs_welcome_sent!==true;
   var gratSub;
   if(r.customs_gratuity_sent){ gratSub=''; }
-  else if(wbNotSentYet){ gratSub='<div class="cst-sec-sub" style="color:var(--red)">⚠ Send the Customs Welcome Back message first.</div>'; }
+  else if(wbNotSentYet){ gratSub='<div class="cst-sec-sub" style="color:var(--red)"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Send the Customs Welcome Back message first.</div>'; }
   else if(!etaDate){ gratSub='<div class="cst-sec-sub">No ETA on file — send manually when ready</div>'; }
   else {
     var reminderDt=getCustomsGratuityReminderTime(r);
@@ -7243,8 +7258,8 @@ function renderCustomsCommModal(r){
   }
   var gratBtnAttrs=(!r.customs_gratuity_sent && wbNotSentYet) ? ' disabled title="Send the Customs Welcome Back message first."' : '';
   var gratHtml=r.customs_gratuity_sent
-    ? '<div class="cst-section done"><div class="cst-sec-top"><span class="cst-sec-lbl">💳 Gratuity</span><span class="cst-sec-status ok">✓ Sent '+escapeHTML(fmtSentTimestamp(r.customs_gratuity_sent_at))+'</span></div><button class="cst-undo-btn" onclick="undoCustomsGratuitySms('+r.id+')">Undo Gratuity</button></div>'
-    : '<div class="cst-section"><div class="cst-sec-top"><span class="cst-sec-lbl">💳 Gratuity</span></div><button class="cst-send-btn"'+gratBtnAttrs+' onclick="sendCustomsGratuitySms('+r.id+')">Send Gratuity</button>'+gratSub+'</div>';
+    ? '<div class="cst-section done"><div class="cst-sec-top"><span class="cst-sec-lbl"><i class="fa-solid fa-credit-card" aria-hidden="true"></i> Gratuity</span><span class="cst-sec-status ok">✓ Sent '+escapeHTML(fmtSentTimestamp(r.customs_gratuity_sent_at))+'</span></div><button class="cst-undo-btn" onclick="undoCustomsGratuitySms('+r.id+')">Undo Gratuity</button></div>'
+    : '<div class="cst-section"><div class="cst-sec-top"><span class="cst-sec-lbl"><i class="fa-solid fa-credit-card" aria-hidden="true"></i> Gratuity</span></div><button class="cst-send-btn"'+gratBtnAttrs+' onclick="sendCustomsGratuitySms('+r.id+')">Send Gratuity</button>'+gratSub+'</div>';
 
   document.getElementById('customsCommBody').innerHTML=
     '<div class="cst-meta">'+escapeHTML(r.name)+' · '+escapeHTML(r.ticket)+'</div>'+
@@ -7533,8 +7548,8 @@ async function saveEntry(sendSms, printMode, opts){
 
   function resetSaveButtons(){
     btn.textContent='Save Only';btn.disabled=false;
-    btnSms.textContent='💬 Save + Review SMS';btnSms.disabled=false;
-    if(btnPrint){btnPrint.textContent='🖨 Save + Print + Review SMS';btnPrint.disabled=false;}
+    avIcText(btnSms,'💬 Save + Review SMS');btnSms.disabled=false;
+    if(btnPrint){avIcText(btnPrint,'🖨 Save + Print + Review SMS');btnPrint.disabled=false;}
   }
   function resetFormFields(){
     closeAll();
@@ -7971,11 +7986,11 @@ function ci2Html(){
   return ''
   + '<div class="ci2">'
   + '<div class="ci2-card" id="ci2Step">'
-  +   '<div class="ci2-fly" role="group" aria-label="Flying with"><button type="button" data-op="MAKERS" aria-pressed="true">Makers Air</button><button type="button" data-op="ASCEND" aria-pressed="false"><span aria-hidden="true">✈ </span>Ascend</button></div>'
+  +   '<div class="ci2-fly" role="group" aria-label="Flying with"><button type="button" data-op="MAKERS" aria-pressed="true">Makers Air</button><button type="button" data-op="ASCEND" aria-pressed="false"><span aria-hidden="true"><i class="fa-solid fa-plane" aria-hidden="true"></i> </span>Ascend</button></div>'
   +   '<div class="ci2-np"><div class="ci2-f"><label for="ci2Name">Name</label><div class="ci2-acw"><input id="ci2Name" class="ci2-inp" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="First and last name"><div class="ci2-ac" id="ci2Ac" hidden></div></div><div class="ci2-hint" id="ci2Freq" hidden></div></div>'
   +   '<div class="ci2-f"><label for="ci2Phone">Phone</label><div class="ci2-pw"><input id="ci2Phone" class="ci2-inp" type="tel" inputmode="tel" autocomplete="off" enterkeyhint="next" maxlength="18" placeholder="(305) 555-0142 or +49 …" aria-describedby="ci2PhoneHint"><span class="ci2-ok" id="ci2PhoneOk">Valid</span></div><div class="ci2-hint" id="ci2PhoneHint">US number, or + country code. It can be a companion’s phone.</div></div></div>'
   +   '<div class="gx-ci" id="gxCi2" hidden></div><div class="gx-ci" id="gxCi2N" hidden></div>'
-  +   '<div class="ci2-er" id="ci2Er" hidden>⚠️ This passenger had an Early Return before. Confirm the return date carefully.</div>'
+  +   '<div class="ci2-er" id="ci2Er" hidden><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> This passenger had an Early Return before. Confirm the return date carefully.</div>'
   +   '<div class="ci2-f"><div class="ci2-lr"><span class="ci2-lab" id="ci2RetLbl">Return date</span><span class="ci2-opt">Optional</span></div><div class="ci2-retpick" data-n="1"></div><div class="ci2-mkret" id="ci2MkRet" role="status" hidden></div>'
   +     '<label class="ci2-check"><input type="checkbox" class="ci2-other"><span>Returning with another airline<small>No automatic pickup instructions; staff set the pickup place</small></span></label></div>'
   +   '<div class="ci2-consent"><p class="ci2-q">Guest agrees to texts about this car?</p>'
@@ -8136,7 +8151,7 @@ function ci2Suggest(q){
   if (!matches.length && !mk.length) { drop.hidden = true; return; }
   drop.innerHTML = mk.map(function(n, i){
     var dest = (typeof MF_AIRPORTS !== 'undefined' && MF_AIRPORTS[n.dest]) || n.dest || '';
-    return '<button type="button" class="ci2-ac-i ci2-ac-mk" data-m="' + i + '"><b>' + escapeHTML(n.name) + '</b><span>✈ Makers ' + (n.d ? 'tomorrow' : 'today') + ' · ' + escapeHTML(tv412 ? tv412(n.time) : n.time) + (dest ? ' → ' + escapeHTML(dest) : '') + '</span></button>';
+    return '<button type="button" class="ci2-ac-i ci2-ac-mk" data-m="' + i + '"><b>' + escapeHTML(n.name) + '</b><span><i class="fa-solid fa-plane" aria-hidden="true"></i> Makers ' + (n.d ? 'tomorrow' : 'today') + ' · ' + escapeHTML(tv412 ? tv412(n.time) : n.time) + (dest ? ' → ' + escapeHTML(dest) : '') + '</span></button>';
   }).join('') + matches.slice(0, mk.length ? 3 : 5).map(function(r, i){
     var last4 = ci2Digits(r.phone).slice(-4);
     return '<button type="button" class="ci2-ac-i" data-i="' + i + '"><b>' + escapeHTML(r.name) + '</b><span>' + (last4 ? '•••-' + escapeHTML(last4) : 'No phone') + (r.car ? ' · ' + escapeHTML(formatVehicleLine(r)) : '') + '</span></button>';
@@ -8960,7 +8975,7 @@ function ci2ShotsInit(){
 // ticket, replaced on retake, hidden after delivery). No photo taken = the pass shows no photo at all. Front stays on this device (plate / car AI).
 async function ci2PassPhoto(blob, angle){
   var what = angle === 'front' ? 'Front' : 'Rear';
-  var pid = _ci.id, st = function(t){ var e = ci2El('ci2PassSt'); if (e) e.textContent = t; };
+  var pid = _ci.id, st = function(t){ var e = ci2El('ci2PassSt'); if (e) avIcText(e, t); };
   // The new ticket is not in `data` yet right after check-in (it arrives with the next list refresh):
   // decide with ci2LocalOnly() (offline / no server id), not with the list (owner 11/19, DIEGO FRANZ 1119-7).
   var rec = data.find(function(x){ return x.id === pid; }) || { name: (ci2El('ci2Who').textContent || '').split(' · ')[0], ticket: _ci.ticket, loc: _ci.hangar || '' };
@@ -9393,7 +9408,7 @@ async function loadReturnReviews(){
 function returnReviewCardHtml(v, withOpen){
   var when=v.instructions_at?new Date(v.instructions_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   return '<div class="rr-card">'+
-    '<div class="rr-title">⚠ Return changed — passenger may have old pickup instructions</div>'+
+    '<div class="rr-title"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Return changed — passenger may have old pickup instructions</div>'+
     '<div class="rr-body">'+(withOpen?'<b>'+escapeHTML(v.name||'')+'</b> · '+escapeHTML(v.ticket||'')+'<br>':'')+
       'Told: <b>'+pickupPlaceLabel(v.instructions_place)+'</b> ('+escapeHTML(when)+'). Now: <b>'+pickupPlaceLabel(v.current_place)+'</b>'+
       ' · Returning with '+escapeHTML(RETURN_OPERATOR_LABELS[v.return_operator]||'—')+'. Nothing was sent automatically.</div>'+
@@ -9551,7 +9566,7 @@ async function pqBadge(){
   if (!n) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'pqBadge'; el.className = 'pq-badge'; el.setAttribute('role', 'status'); el.onclick = function(){ pqRun(); }; document.body.appendChild(el); }
   var txt = '📶 ' + n + ' photo' + (n === 1 ? '' : 's') + ' waiting for internet — saves by itself';
-  if (el.textContent !== txt) el.textContent = txt;
+  if (el.dataset.t !== txt) { el.dataset.t = txt; avIcText(el, txt); }
 }
 if (typeof window !== 'undefined' && !window.__pqOn) {
   window.__pqOn = true;
@@ -9662,7 +9677,7 @@ function carPhotoFull(url){
   document.body.appendChild(ov);
 }
 async function carPhotoTake(r, file){
-  var st = function(t){ var e = document.getElementById('cpSt'); if (e) e.textContent = t; var e2 = document.getElementById('dxFqShotSt'); if (e2) e2.textContent = t; };
+  var st = function(t){ var e = document.getElementById('cpSt'); if (e) avIcText(e, t); var e2 = document.getElementById('dxFqShotSt'); if (e2) avIcText(e2, t); };
   st('Reading the photo…');
   try {
     var p = await avShotPrep(file), ai = null;
@@ -9865,8 +9880,8 @@ function showDet(id){
       '<div class="di editable" style="grid-column:1/-1" data-field="obs"><div class="di-l">Notes ✎</div><div class="di-v" style="font-size:12px">'+escapeHTML(r.obs||'—')+'</div></div>'+
       '<div class="di" style="grid-column:1/-1"><div class="di-l">Car wash</div>'+
         '<div class="di-v"><div class="lbs" id="editCarwashGroup" data-current="'+(r.carwash_status||'')+'">'+
-          '<div class="carwash-btn'+(r.carwash_status==='CARWASH'?' on':'')+'" onclick="editSelCarwash(this,\'CARWASH\')">&#128704; Car wash</div>'+
-          '<div class="carwash-btn'+(r.carwash_status==='SEND_PRICE'?' on':'')+'" onclick="editSelCarwash(this,\'SEND_PRICE\')">&#128172; Send Price</div>'+
+          '<div class="carwash-btn'+(r.carwash_status==='CARWASH'?' on':'')+'" onclick="editSelCarwash(this,\'CARWASH\')"><i class="fa-solid fa-soap" aria-hidden="true"></i> Car wash</div>'+
+          '<div class="carwash-btn'+(r.carwash_status==='SEND_PRICE'?' on':'')+'" onclick="editSelCarwash(this,\'SEND_PRICE\')"><i class="fa-solid fa-comment" aria-hidden="true"></i> Send Price</div>'+
           '<div class="carwash-btn'+(r.carwash_status==='WASHED'?' on':'')+'" onclick="editSelCarwash(this,\'WASHED\')">&#10003; Washed</div>'+
         '</div></div></div>'+
       '</div>')+
@@ -11279,7 +11294,7 @@ function customsPhotoPrompt(r){
   var el = document.createElement('div'); el.id = 'cpPrompt';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Photo for the valet pass');
   el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9000;background:#fff;border:1px solid #D6D0C3;border-radius:14px;box-shadow:0 12px 30px -12px rgba(14,14,13,.45);padding:14px 16px;max-width:520px;margin:0 auto;font-family:Inter,sans-serif';
-  el.innerHTML = '<div style="font-weight:800;color:var(--navy);font-size:15px">📷 Photo of the car at Customs?</div>' +
+  el.innerHTML = '<div style="font-weight:800;color:var(--navy);font-size:15px"><i class="fa-solid fa-camera" aria-hidden="true"></i> Photo of the car at Customs?</div>' +
     '<div style="color:var(--mu);font-size:13px;margin:4px 0 10px">' + escapeHTML(r.name || '') + ' sees it on the valet pass. Take a photo or pick one from the library.</div>' +
     '<div style="display:flex;gap:8px"><label style="flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:var(--navy);color:#fff;font-weight:800;cursor:pointer">Add photo' +
     '<input type="file" accept="image/*" style="display:none"></label>' +
@@ -11321,14 +11336,14 @@ function openTipSms(id, tipReceived){
 
 function deliveryMethodHtml(type){
   var t=String(type||'NORMAL').toUpperCase();
-  if(t==='LOCKBOX') return '<span class="cr-badge" style="background:var(--gold-bg);color:var(--tx-gold);border:1px solid rgba(138,113,56,0.4);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">🔐 LOCKBOX</span>';
-  if(t==='CUSTOMS') return '<span class="cr-badge" style="background:var(--blue-bg);color:var(--blue-tx);border:1px solid rgba(27,102,253,0.35);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">📦 CUSTOMS</span>';
-  return '<span class="cr-badge cr-normal" style="border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">📋 NORMAL</span>';
+  if(t==='LOCKBOX') return '<span class="cr-badge" style="background:var(--gold-bg);color:var(--tx-gold);border:1px solid rgba(138,113,56,0.4);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700"><i class="fa-solid fa-lock" aria-hidden="true"></i> LOCKBOX</span>';
+  if(t==='CUSTOMS') return '<span class="cr-badge" style="background:var(--blue-bg);color:var(--blue-tx);border:1px solid rgba(27,102,253,0.35);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> CUSTOMS</span>';
+  return '<span class="cr-badge cr-normal" style="border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> NORMAL</span>';
 }
 // Tip status display — uses strict true/false/else checks throughout so a
 // recorded "No" (false) can never be confused with "Not recorded" (null).
 function tipStatusLabel(tipReceived){
-  if(tipReceived===true) return '💵 Tip: Yes';
+  if(tipReceived===true) return 'Tip: Yes';
   if(tipReceived===false) return 'Tip: No';
   return 'Tip: Not recorded';
 }
@@ -11337,9 +11352,9 @@ function tipStatusHtml(r){
   return '<span class="'+cls+'">'+tipStatusLabel(r.tip_received)+(r.tip_received===true&&r.tip_in_person_cents?' · $'+(r.tip_in_person_cents/100).toFixed(2)+' in person':'')+'</span>';
 }
 function tipStatusCompact(r){
-  if(r.tip_received===true) return '<span class="tip-chip tip-chip-yes" title="Tip: Yes">💵✓</span>';
-  if(r.tip_received===false) return '<span class="tip-chip tip-chip-no" title="Tip: No">💵✕</span>';
-  return '<span class="tip-chip tip-chip-none" title="Tip: Not recorded">💵?</span>';
+  if(r.tip_received===true) return '<span class="tip-chip tip-chip-yes" title="Tip: Yes"><i class="fa-solid fa-money-bill" aria-hidden="true"></i>✓</span>';
+  if(r.tip_received===false) return '<span class="tip-chip tip-chip-no" title="Tip: No"><i class="fa-solid fa-money-bill" aria-hidden="true"></i>✕</span>';
+  return '<span class="tip-chip tip-chip-none" title="Tip: Not recorded"><i class="fa-solid fa-money-bill" aria-hidden="true"></i>?</span>';
 }
 
 // ── QUICK DELIVER ──────────────────────────────────────────────
@@ -12805,7 +12820,7 @@ function renderUserAccessTable(rows){
       ? '<span style="font-family:\'JetBrains Mono\',monospace;font-size:12px;">'+escapeHTML(u.role)+'</span>'
       : '<select onchange="onUserAccessRoleChange(this,\''+u.id+'\')" style="background:var(--s);border:1px solid var(--b);border-radius:8px;padding:7px 9px;color:var(--tx);font-size:13px;font-family:\'Sora\',sans-serif;outline:none;">'+roleOptions+'</select>';
     var statusCell = u.is_protected
-      ? '<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#e86030;">🔒 Protected</span>'
+      ? '<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#e86030;"><i class="fa-solid fa-lock" aria-hidden="true"></i> Protected</span>'
       : (u.is_active
           ? '<span style="font-size:11px;color:var(--mu);">Active</span>'
           : '<span style="font-size:11px;font-weight:700;color:var(--red);">Disabled</span>');
@@ -13358,7 +13373,7 @@ async function shareLeavingTomorrowImage(){
 async function saveLeavingTomorrowPdf(){
   var btn=document.getElementById('ltSavePdfBtn');
   var restore=btn?btn.textContent:null;
-  if(btn){btn.disabled=true;btn.textContent='⏳ Generating…';}
+  if(btn){btn.disabled=true;avIcText(btn,'⏳ Generating…');}
   try{
     if(typeof jspdf==='undefined'||!jspdf.jsPDF){
       showMsg('PDF library failed to load — check your connection and reload.',true);
@@ -14054,7 +14069,7 @@ function _renderActivityLogs(logs, container, label) {
     'EARLY RETURN':'var(--pur)','EDITED':'var(--warn)','DELETED':'var(--red)','ARCHIVED':'#6F6A60'
   };
   var warn = overLimit
-    ? '<div style="padding:8px 0 4px;font-size:12px;color:var(--warn-tx);">&#9888; More than 500 results found. Narrow your search.</div>'
+    ? '<div style="padding:8px 0 4px;font-size:12px;color:var(--warn-tx);"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> More than 500 results found. Narrow your search.</div>'
     : '';
   var html = logs.map(function(log) {
     var color = actionColors[log.action] || 'var(--mu)';
@@ -14076,7 +14091,7 @@ function _renderRentalLogs(rows, container) {
   var overLimit = rows.length > LIMIT;
   if (overLimit) rows = rows.slice(0, LIMIT);
   var warn = overLimit
-    ? '<div style="padding:8px 0 4px;font-size:12px;color:var(--warn-tx);">&#9888; More than 500 results found. Narrow your search.</div>'
+    ? '<div style="padding:8px 0 4px;font-size:12px;color:var(--warn-tx);"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> More than 500 results found. Narrow your search.</div>'
     : '';
   var cards = rows.map(function(r) {
     var dt = r.logged_at ? new Date(r.logged_at) : null;
@@ -14384,7 +14399,7 @@ function suggestFlightTag(r){
   }
   el.setAttribute('data-id', String(Number(r.id)));
   el.innerHTML = '<span>Print flight tag for <b>' + escapeHTML(getShortPassengerName(r.name)) + '</b> · ' + escapeHTML(tail) + ' ' + escapeHTML(time) + '?</span>' +
-    '<button type="button" onclick="flightTagOfferPrint(' + Number(r.id) + ')" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:8px;padding:8px 14px;font-weight:700;font-family:Sora,sans-serif;font-size:13px;cursor:pointer;">🖨 Print</button>' +
+    '<button type="button" onclick="flightTagOfferPrint(' + Number(r.id) + ')" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:8px;padding:8px 14px;font-weight:700;font-family:Sora,sans-serif;font-size:13px;cursor:pointer;"><i class="fa-solid fa-print" aria-hidden="true"></i> Print</button>' +
     '<button type="button" onclick="flightTagOfferClose()" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:8px 12px;font-family:Sora,sans-serif;font-size:13px;cursor:pointer;">Not now</button>';
   el.hidden = false;
   el.style.display = 'flex';
@@ -15939,8 +15954,8 @@ function dcRenderHistory(rows){
         (finTime?'<span>Finalized: '+escapeHTML(finTime)+'</span>':'')+
       '</div>'+
       '<div class="dc-history-actions">'+
-        '<button onclick="dcHistoryOpen(\''+r.report_date+'\')">👁 '+(r.status==='FINALIZED'?'View':'Edit Draft')+'</button>'+
-        '<button onclick="dcHistoryExport(\''+r.report_date+'\')">📤 Export</button>'+
+        '<button onclick="dcHistoryOpen(\''+r.report_date+'\')"><i class="fa-solid fa-eye" aria-hidden="true"></i> '+(r.status==='FINALIZED'?'View':'Edit Draft')+'</button>'+
+        '<button onclick="dcHistoryExport(\''+r.report_date+'\')"><i class="fa-solid fa-file-export" aria-hidden="true"></i> Export</button>'+
       '</div>'+
     '</div>';
   }).join('');
@@ -16158,7 +16173,7 @@ function dcSharePng(){ return dcSharePngImpl(dcCurrentFormAsReport()); }
 async function dcSavePdf(){
   var btn=document.getElementById('dcPdfBtn');
   var restore=btn?btn.textContent:null;
-  if(btn){btn.disabled=true;btn.textContent='⏳ Generating…';}
+  if(btn){btn.disabled=true;avIcText(btn,'⏳ Generating…');}
   try{
     if(typeof jspdf==='undefined'||!jspdf.jsPDF){
       showMsg('PDF library failed to load — check your connection and reload.',true);
@@ -17622,13 +17637,13 @@ function tvAircraftTrackingBadge(r){
   }
   var etaText = (t.minutes!=null) ? (' &middot; ETA '+t.minutes+' MIN') : '';
   if(t.status === 'RETURNING'){
-    return '<span class="tv-badge tv-badge-daytag">&#9992; RETURNING'+etaText+'</span>';
+    return '<span class="tv-badge tv-badge-daytag"><i class="fa-solid fa-plane" aria-hidden="true"></i> RETURNING'+etaText+'</span>';
   }
   if(t.status === 'APPROACHING'){
-    return '<span class="tv-badge tv-badge-customs">&#9992; APPROACHING'+etaText+'</span>';
+    return '<span class="tv-badge tv-badge-customs"><i class="fa-solid fa-plane" aria-hidden="true"></i> APPROACHING'+etaText+'</span>';
   }
   if(t.status === 'ARRIVING_SOON'){
-    return '<span class="tv-badge tv-badge-warning tv-badge-arriving-pulse">&#9992; ARRIVING SOON'+etaText+'</span>';
+    return '<span class="tv-badge tv-badge-warning tv-badge-arriving-pulse"><i class="fa-solid fa-plane" aria-hidden="true"></i> ARRIVING SOON'+etaText+'</span>';
   }
   return '';
 }
@@ -17681,7 +17696,7 @@ function tvDelayedBadge(r){
   var t = tvAircraftTrackingStatus(r);
   var clearsDelay = !!(t && (t.status === 'LANDED' || (t.status === 'ARRIVING_SOON' && t.onGround === true)));
   if(clearsDelay) return '';
-  return '<span class="tv-badge tv-badge-critical">&#9888; DELAYED</span>';
+  return '<span class="tv-badge tv-badge-critical"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> DELAYED</span>';
 }
 
 // ── REALTIME ──────────────────────────────────────────────────────────
@@ -18021,7 +18036,7 @@ function tvFlightLine(r){
   var flight=(r.return_flight||'').trim();
   var time=getDepartureTime(r);
   if(!flight && !time) return '';
-  return '<div class="tv-card-meta">&#9992; '+escapeHTML([flight,time].filter(Boolean).join(' · '))+'</div>';
+  return '<div class="tv-card-meta"><i class="fa-solid fa-plane" aria-hidden="true"></i> '+escapeHTML([flight,time].filter(Boolean).join(' · '))+'</div>';
 }
 // {text, level} → a <span class="tv-badge tv-badge-<level>">. Shared by
 // the Return Date and Follow-Up chips so their color semantics stay
@@ -18066,7 +18081,7 @@ function tvMoveH19Badge(day, r){
   // Label only — the pickup place (central pickupLocation()) never touches
   // r.loc: Customs for an Ascend return or an approved Makers exception.
   var label = requiredMoveLabel(requiredMove(r));
-  return '<span class="tv-badge '+cls+'">&#9888; '+label+'</span>';
+  return '<span class="tv-badge '+cls+'"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> '+label+'</span>';
 }
 function tvCard(r){
   var time=getDepartureTime(r);
@@ -18110,7 +18125,7 @@ function tvRow(r, opts){
   if (combine) {
     var timeLabel = opts.time!=null ? opts.time : '';
     var combinedText = timeLabel ? (flight+' '+timeLabel) : flight;
-    timeHtml = '<div class="tv-row-time tv-row-time-flight'+(opts.timeUnset?' tv-time-unset':'')+(opts.dayTrip?' tv-time-daytrip':'')+'">&#9992; '+escapeHTML(combinedText)+'</div>';
+    timeHtml = '<div class="tv-row-time tv-row-time-flight'+(opts.timeUnset?' tv-time-unset':'')+(opts.dayTrip?' tv-time-daytrip':'')+'"><i class="fa-solid fa-plane" aria-hidden="true"></i> '+escapeHTML(combinedText)+'</div>';
   } else {
     timeHtml = opts.time!=null
       ? '<div class="tv-row-time'+(opts.timeUnset?' tv-time-unset':'')+(opts.dayTrip?' tv-time-daytrip':'')+'">'+escapeHTML(opts.time)+'</div>'
@@ -18127,7 +18142,7 @@ function tvRow(r, opts){
   var critical = !!opts.critical || (showLocAlert && noLoc);
   // Flight is a real value only — never invented when return_flight is empty.
   // Separate line only when NOT combined into the time column above.
-  var flightHtml = (flight && !combine) ? '<div class="tv-row-flight">&#9992; '+escapeHTML(flight)+'</div>' : '';
+  var flightHtml = (flight && !combine) ? '<div class="tv-row-flight"><i class="fa-solid fa-plane" aria-hidden="true"></i> '+escapeHTML(flight)+'</div>' : '';
   // Dedicated row for operational status badges (H19 move reminder,
   // Welcome Back) — deliberately NOT inline with the name (opts.nameBadges
   // above): two badges firing at once must never eat into the name's
@@ -18166,7 +18181,7 @@ function tvWelcomeBackState(r){
 function tvWelcomeBackBadge(r){
   var state = tvWelcomeBackState(r);
   if(state==='sent') return '<span class="tv-badge tv-badge-delivered">&#10003; WELCOME BACK SENT</span>';
-  if(state==='overdue') return '<span class="tv-badge tv-badge-critical">&#9888; WELCOME BACK OVERDUE</span>';
+  if(state==='overdue') return '<span class="tv-badge tv-badge-critical"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> WELCOME BACK OVERDUE</span>';
   if(state==='due') return '<span class="tv-badge tv-badge-warning">SEND WELCOME BACK</span>';
   return '';
 }
@@ -18264,7 +18279,7 @@ function renderRides(){
     if (r.status === 'ONWAY') return '<article class="jr-card jr-way"><div class="jr-h">JET RUNWAY · ON THE WAY</div><div class="jr-n">' + n + '</div>' +
       '<div class="jr-t">Since ' + rideTime(r.onway_at) + (r.onway_by ? ' · ' + escapeHTML(r.onway_by) : '') + '</div>' +
       '<div class="jr-bt"><button type="button" class="jr-b jr-ok" onclick="rideAct(\'' + id + '\',\'done\')">Done</button>' + tel(r) + '</div></article>';
-    return '<div class="jr-row"><span class="jr-ic">&#9749;</span><span class="jr-rn">' + n + '</span><span class="jr-rt">at Jet Runway · dropped ' + rideTime(r.created_at) + '</span>' +
+    return '<div class="jr-row"><span class="jr-ic"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i></span><span class="jr-rn">' + n + '</span><span class="jr-rt">at Jet Runway · dropped ' + rideTime(r.created_at) + '</span>' +
       '<button type="button" class="jr-sm" onclick="rideAct(\'' + id + '\',\'onway\')">On my way</button>' +
       '<button type="button" class="jr-x" aria-label="Remove ride" onclick="rideAct(\'' + id + '\',\'cancel\')">&times;</button></div>';
   }).join('');
@@ -18923,7 +18938,7 @@ function opCheckOf(r, o){
 function opChipHtml(r, o){
   var c = opCheckOf(r, o === undefined ? opOriginFor(r) : o); if(!c) return '';
   var L = RETURN_OPERATOR_LABELS;
-  if(c.bad) return '<span class="tv-badge op-chip op-bad">&#9888; BACK ON '+escapeHTML(L[c.back].toUpperCase())+' &middot; CAR SAYS '+escapeHTML(L[c.rec].toUpperCase())+'</span>';
+  if(c.bad) return '<span class="tv-badge op-chip op-bad"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> BACK ON '+escapeHTML(L[c.back].toUpperCase())+' &middot; CAR SAYS '+escapeHTML(L[c.rec].toUpperCase())+'</span>';
   return '<span class="tv-badge op-chip">WENT '+escapeHTML(L[c.went].toUpperCase())+' &middot; BACK '+escapeHTML(L[c.back].toUpperCase())+'</span>';
 }
 function tvFromLineHtml(o){
@@ -19189,7 +19204,7 @@ function tv4AirHtml(){
     html += '<div class="tv4-fc'+(st.k === 'live' || st.k === 'way' ? ' tv4-moving' : '')+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
       '<div class="tv4-fc-top">'+tv4Chip(L.code, L.tail)+tv4BagTag(L.code)+(L.ascend ? '<img src="assets/ascend-logo.png" alt="Ascend">' : '')+f.s+'</div>'+
       '<div class="tv4-route"><span class="tv4-track"><span class="tv4-done"></span><span class="tv4-pl">&#9992;</span></span><span class="tv4-dst"><img src="assets/makers-air-logo-white.png" alt="Makers Air (FXE)"></span></div>'+
-      '<div class="tv4-fc-meta">'+f.meta.map(function(m){ return '<span>'+m+'</span>'; }).join('')+(who ? '<span class="tv4-who">&#128663; '+who+'</span>' : '')+'</div></div>';
+      '<div class="tv4-fc-meta">'+f.meta.map(function(m){ return '<span>'+m+'</span>'; }).join('')+(who ? '<span class="tv4-who"><i class="fa-solid fa-car-side" aria-hidden="true"></i> '+who+'</span>' : '')+'</div></div>';
   });
   if(others.length) html += '<div class="tv4-oth-h">Other arrivals &middot; no cars of ours</div>' + others.map(tv4OtherRow).join('');
   return html + '</div>';
@@ -19250,7 +19265,7 @@ function tv4LeavingCard(r){
   var wcb = tvWelcomeBackBadge(r); if(wcb) chips.push(wcb);
   var del = tvDelayedBadge(r); if(del) chips.push(del);
   if(dayTrip) chips.push('<span class="tv-badge tv-badge-daytrip">DAY TRIP</span>');
-  if(dayTrip && r.key_with_guest) chips.push('<span class="tv-badge tv-badge-key">&#128273; KEY WITH PASSENGER</span>');
+  if(dayTrip && r.key_with_guest) chips.push('<span class="tv-badge tv-badge-key"><i class="fa-solid fa-key" aria-hidden="true"></i> KEY WITH PASSENGER</span>');
   var pill = tv4LegPill(r);
   var late = isLate(r.ret) || tvWelcomeBackState(r) === 'overdue' || !!del;
   var tail = String((r.return_flight || '').trim().split(/\s+/)[0] || '').toUpperCase();
@@ -19379,7 +19394,7 @@ function tv4AirFit(root){
 }
 function tvBuildCheckinPages(vm){
   var box = tvRealPageBodyBox();
-  var title = '<div class="tv-page-title tv4-title">&#128663; Checked In Today <span class="tv-count-pill">'+vm.checkedInToday.length+'</span></div>';
+  var title = '<div class="tv-page-title tv4-title"><i class="fa-solid fa-car-side" aria-hidden="true"></i> Checked In Today <span class="tv-count-pill">'+vm.checkedInToday.length+'</span></div>';
   var html = vm.checkedInToday.map(tv4CheckedCard).join('');
   // Wide page: at least 2 columns once there are a few check-ins (one long thin column wastes the screen).
   var fit = html ? tv4Fit(html, box.width, box.height - tvMeasureElementOuterHeight(title) - 4, .6, .9, vm.checkedInToday.length > 3 ? 2 : 1) : {cols:1, s:1};
@@ -19393,7 +19408,7 @@ function tvBuildCheckinPages(vm){
 }
 function tvBuildTomorrowPages(vm){
   var box = tvRealPageBodyBox();
-  var title = '<div class="tv-page-title tv4-title"><span>&#128198; Leaving Tomorrow</span><span class="tv-count-pill">'+vm.leavingTomorrow.length+'</span>'+
+  var title = '<div class="tv-page-title tv4-title"><span><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Leaving Tomorrow</span><span class="tv-count-pill">'+vm.leavingTomorrow.length+'</span>'+
     '<span class="tv-prep-badge"><span class="tv-dot"></span>PREP FOR TOMORROW</span></div>';
   var html = vm.leavingTomorrow.map(tv4TomorrowCard).join('');
   var fit = html ? tv4Fit(html, box.width, box.height - tvMeasureElementOuterHeight(title) - 4, .75) : {cols:1, s:1};
@@ -19409,13 +19424,13 @@ function tvBuildTomorrowPages(vm){
 // ── Alerts over any page (messages, requests, landings). One at a time, 20 s each, queued. ──
 var _tv4Al = { q:[], on:false, landSeen:null };
 var TV4_AL = {
-  msg:{cls:'tv4-al-msg', ic:'&#128172;', k:'NEW MESSAGE', s:'Answer on the iPad or a staff phone'},
-  req:{cls:'tv4-al-req', ic:'&#128197;', k:'NEW REQUEST', s:'Approve or decline on the iPad'},
-  land:{cls:'tv4-al-land', ic:'&#128748;', k:'LANDED AT FXE', s:'Their cars go to Hangar 19'},
-  chg:{cls:'tv4-al-chg', ic:'&#9888;&#65039;', k:'FLIGHT CHANGE', s:'Resend the updated departures picture'},
-  h19:{cls:'tv4-al-land', ic:'&#9992;&#65039;', k:'LEFT CUSTOMS \u2192 HANGAR 19', s:'Have their cars ready at Hangar 19'},
-  pick:{cls:'tv4-al-chg', ic:'&#128663;', k:'PICK UP CAR AT CUSTOMS', s:'Bring it to Hangar 19, then set the location on the iPad'},
-  order:{cls:'tv4-al-land', ic:'&#128747;', k:'WHO LANDS FIRST', s:'Bring the cars out in this order'}};
+  msg:{cls:'tv4-al-msg', ic:'<i class="fa-solid fa-comment" aria-hidden="true"></i>', k:'NEW MESSAGE', s:'Answer on the iPad or a staff phone'},
+  req:{cls:'tv4-al-req', ic:'<i class="fa-solid fa-calendar" aria-hidden="true"></i>', k:'NEW REQUEST', s:'Approve or decline on the iPad'},
+  land:{cls:'tv4-al-land', ic:'<i class="fa-solid fa-plane-arrival" aria-hidden="true"></i>', k:'LANDED AT FXE', s:'Their cars go to Hangar 19'},
+  chg:{cls:'tv4-al-chg', ic:'<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>', k:'FLIGHT CHANGE', s:'Resend the updated departures picture'},
+  h19:{cls:'tv4-al-land', ic:'<i class="fa-solid fa-plane" aria-hidden="true"></i>', k:'LEFT CUSTOMS \u2192 HANGAR 19', s:'Have their cars ready at Hangar 19'},
+  pick:{cls:'tv4-al-chg', ic:'<i class="fa-solid fa-car-side" aria-hidden="true"></i>', k:'PICK UP CAR AT CUSTOMS', s:'Bring it to Hangar 19, then set the location on the iPad'},
+  order:{cls:'tv4-al-land', ic:'<i class="fa-solid fa-plane-departure" aria-hidden="true"></i>', k:'WHO LANDS FIRST', s:'Bring the cars out in this order'}};
 // Owner 2026-11-19 ("só hoje"): around 11 AM many flights land at once — which lands FIRST, by the live
 // satellite ETA (scheduled time when there is no fix), with its cars. Every 5 min, and at once when the order
 // changes, while 2+ flights with our cars are still to land and the first one is within 90 min. Days listed only.
@@ -19803,7 +19818,7 @@ function tvTodayRowHtml(r, kind){
     // Day trip (owner 2026-11-06): no "TIME NOT SET" — it comes back today; key with the guest shown too.
     var dayTrip = isDayTripRow(r);
     if(dayTrip && t) badgeParts.push('<span class="tv-badge tv-badge-daytrip">DAY TRIP</span>');
-    if(dayTrip && r.key_with_guest) badgeParts.push('<span class="tv-badge tv-badge-key">&#128273; KEY WITH PASSENGER</span>');
+    if(dayTrip && r.key_with_guest) badgeParts.push('<span class="tv-badge tv-badge-key"><i class="fa-solid fa-key" aria-hidden="true"></i> KEY WITH PASSENGER</span>');
     return tvRow(r,{
       time: t?t:(dayTrip?'DAY TRIP':'TIME NOT SET'), timeUnset:!t && !dayTrip, dayTrip: !t && dayTrip,
       critical: isLate(r.ret) || wcbState==='overdue',
@@ -19837,8 +19852,8 @@ function tvBuildTodayPagesV3(vm){
   var pageBodyBox = tvRealPageBodyBox();
   var colWidth = (pageBodyBox.width - 22) / 2; // 22px gap between the two .tv-today-col
 
-  var leavingTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#128276; Leaving Today <span class="tv-count-pill">'+vm.leavingTodayRemaining.length+'</span></div>';
-  var checkedTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#128663; Checked In Today <span class="tv-count-pill">'+vm.checkedInToday.length+'</span></div>';
+  var leavingTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Leaving Today <span class="tv-count-pill">'+vm.leavingTodayRemaining.length+'</span></div>';
+  var checkedTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-car-side" aria-hidden="true"></i> Checked In Today <span class="tv-count-pill">'+vm.checkedInToday.length+'</span></div>';
   var deliveredSummaryHtml = vm.leavingTodayDelivered.length ? '<div class="tv-delivered-summary">&#10003; '+vm.leavingTodayDelivered.length+' delivered today</div>' : '';
   var deliveredSummaryHeight = deliveredSummaryHtml ? tvMeasureElementOuterHeight(deliveredSummaryHtml) : 0;
 
@@ -19877,7 +19892,7 @@ function tvBuildTodayPagesV3(vm){
         bodyEl.style.flexDirection='row'; bodyEl.style.gap='22px';
         var contHtml = pageCount>1 ? ' <span class="tv-page-continuation">PAGE '+(p+1)+'/'+pageCount+'</span>' : '';
         tvBodyHtml(bodyEl, '<div class="tv-today-col">'+
-            '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#128276; Leaving Today <span class="tv-count-pill">'+vm.leavingTodayRemaining.length+'</span>'+contHtml+'</div>'+
+            '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Leaving Today <span class="tv-count-pill">'+vm.leavingTodayRemaining.length+'</span>'+contHtml+'</div>'+
             '<div class="tv-list tv-density-'+leavingFit.tier+'">'+
               (leavingSlice.length
                 ? leavingSlice.map(function(r){ return tvTodayRowHtml(r,'leaving'); }).join('')
@@ -19886,7 +19901,7 @@ function tvBuildTodayPagesV3(vm){
             (p===pageCount-1 ? deliveredSummaryHtml : '')+
           '</div>'+
           '<div class="tv-today-col">'+
-            '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#128663; Checked In Today <span class="tv-count-pill">'+vm.checkedInToday.length+'</span>'+contHtml+'</div>'+
+            '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-car-side" aria-hidden="true"></i> Checked In Today <span class="tv-count-pill">'+vm.checkedInToday.length+'</span>'+contHtml+'</div>'+
             '<div class="tv-list tv-density-'+checkedFit.tier+'">'+
               (checkedSlice.length
                 ? checkedSlice.map(function(r){ return tvTodayRowHtml(r,'checked'); }).join('')
@@ -20098,9 +20113,9 @@ function tvDayTripWbAlerts(){
   });
   return out;
 }
-var TV4_WO = { wb:['&#9992;','wo-wb'], notime:['&#9200;','wo-crit'], overdue:['&#9888;','wo-crit'], noloc:['&#128205;','wo-warn'], wash:['&#128703;','wo-wash'], price:['&#128172;','wo-price'] };
+var TV4_WO = { wb:['<i class="fa-solid fa-plane" aria-hidden="true"></i>','wo-wb'], notime:['<i class="fa-solid fa-clock" aria-hidden="true"></i>','wo-crit'], overdue:['<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>','wo-crit'], noloc:['<i class="fa-solid fa-location-dot" aria-hidden="true"></i>','wo-warn'], wash:['<i class="fa-solid fa-shower" aria-hidden="true"></i>','wo-wash'], price:['<i class="fa-solid fa-comment" aria-hidden="true"></i>','wo-price'] };
 function tv4WorkOrderHtml(a){
-  var k = TV4_WO[a.kind] || ['&#9888;','wo-warn'], r = a.r || {};
+  var k = TV4_WO[a.kind] || ['<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>','wo-warn'], r = a.r || {};
   var car = [r.car, r.color, r.loc, r.ticket ? '#'+r.ticket : ''].filter(Boolean).map(function(x){ return escapeHTML(String(x)); }).join(' &middot; ');
   return '<div class="tv-list-row tv4-wo '+k[1]+(a.lvl==='critical'?' tv-overdue':'')+'">'+
     '<div class="tv4-wo-ic">'+k[0]+'</div>'+
@@ -20241,8 +20256,8 @@ function tvBuildOpsPages(vm){
   }
   var colW = colWidthsForGroupA(groupALayout, pageBodyBox.width);
 
-  var alertsTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9888; Special Handling &amp; Alerts</div>';
-  var acTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9992; Customs / '+TV_ASC_LOGO+'</div>';
+  var alertsTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Special Handling &amp; Alerts</div>';
+  var acTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Customs / '+TV_ASC_LOGO+'</div>';
   var alertsAvailHeight = pageBodyBox.height - tvMeasureElementOuterHeight(alertsTitleHtml);
   var acAvailHeight = pageBodyBox.height - tvMeasureElementOuterHeight(acTitleHtml);
 
@@ -20258,15 +20273,15 @@ function tvBuildOpsPages(vm){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
       tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-alerts">'+
-          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9888; Special Handling &amp; Alerts <span class="tv-count-pill">'+alerts.length+'</span>'+contHtml+'</div>'+
+          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Special Handling &amp; Alerts <span class="tv-count-pill">'+alerts.length+'</span>'+contHtml+'</div>'+
           '<div class="tv-list tv-density-'+alertsTier+'">'+alertsColHtml(alertsSlice)+'</div>'+
         '</div>'+
         '<div class="tv-ops-col tv-ops-col-customs">'+
-          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9992; Customs / '+TV_ASC_LOGO+' <span class="tv-count-pill">'+ascendCustomsCombined.length+'</span></div>'+
+          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Customs / '+TV_ASC_LOGO+' <span class="tv-count-pill">'+ascendCustomsCombined.length+'</span></div>'+
           '<div class="tv-list tv-density-'+acTier+'">'+ascendCustomsColHtml(acSlice)+'</div>'+
         '</div>'+
         (showHangar ? '<div class="tv-ops-col tv-ops-col-hangars">'+
-          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#127968; Active Vehicles by Location</div>'+
+          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> Active Vehicles by Location</div>'+
           '<div class="tv-hangar-grid">'+hangarGridHtml()+'</div>'+
         '</div>' : ''));
     }});
@@ -20275,7 +20290,7 @@ function tvBuildOpsPages(vm){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
       tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-hangars" style="flex:1;">'+
-          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#127968; Active Vehicles by Location'+contHtml+'</div>'+
+          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> Active Vehicles by Location'+contHtml+'</div>'+
           '<div class="tv-hangar-grid">'+hangarGridHtml()+'</div>'+
         '</div>');
     }});
@@ -20284,7 +20299,7 @@ function tvBuildOpsPages(vm){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
       tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-alerts" style="flex:1;">'+
-          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9888; Special Handling &amp; Alerts <span class="tv-count-pill">'+alerts.length+'</span>'+contHtml+'</div>'+
+          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Special Handling &amp; Alerts <span class="tv-count-pill">'+alerts.length+'</span>'+contHtml+'</div>'+
           '<div class="tv-list tv-density-'+alertsTier+'">'+alertsColHtml(slice)+'</div>'+
         '</div>');
     }});
@@ -20293,7 +20308,7 @@ function tvBuildOpsPages(vm){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
       tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-customs" style="flex:1;">'+
-          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9992; Customs / '+TV_ASC_LOGO+' <span class="tv-count-pill">'+ascendCustomsCombined.length+'</span>'+contHtml+'</div>'+
+          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Customs / '+TV_ASC_LOGO+' <span class="tv-count-pill">'+ascendCustomsCombined.length+'</span>'+contHtml+'</div>'+
           '<div class="tv-list tv-density-'+acTier+'">'+ascendCustomsColHtml(slice)+'</div>'+
         '</div>');
     }});
@@ -20322,7 +20337,7 @@ function tvBuildOpsPages(vm){
   // longer shares the page with 3 other columns) real column width. ──
   var groupB = [];
   if(vm.followUp.length){
-    var fuTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9888; Return Date Follow-Up <span class="tv-count-pill">'+vm.followUp.length+'</span></div>';
+    var fuTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Return Date Follow-Up <span class="tv-count-pill">'+vm.followUp.length+'</span></div>';
     var fuTitleHeight = tvMeasureElementOuterHeight(fuTitleHtml);
     var fuNoted = vm.followUp.filter(tvFuNoteFor).slice(0, 3), fuStrip = tvFuStripHtml(fuNoted);
     var fuRest = vm.followUp.filter(function(r){ return fuNoted.indexOf(r) < 0; });
@@ -20347,7 +20362,7 @@ function tvBuildOpsPages(vm){
         } else {
           colsHtml = '<div class="tv-list tv-density-'+fuTier+'" style="flex:1;">'+slice.map(followUpRowHtml).join('')+'</div>';
         }
-        tvBodyHtml(bodyEl, '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9888; Return Date Follow-Up <span class="tv-count-pill">'+vm.followUp.length+'</span>'+contHtml+'</div>'+fuStrip+colsHtml);
+        tvBodyHtml(bodyEl, '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Return Date Follow-Up <span class="tv-count-pill">'+vm.followUp.length+'</span>'+contHtml+'</div>'+fuStrip+colsHtml);
       }});
     });
   }
@@ -20660,7 +20675,7 @@ async function mfHome(){
   try { latest = await vpRpc('airvalet_manifest_latest', {}); } catch(e) { latest = null; }
   if (latest && latest.ok && latest.result) { _mf.res = mfRobotRes(latest.result, latest.created_at); mfRenderResult(); return; }
   b.innerHTML = (latest && latest.ok === false ? '<p class="mf-err" role="alert">The last Makers reading failed. Tap Update to try again.</p>' : '<p class="mf-p">No Makers list yet for tomorrow.</p>') +
-    (mfRobotOwner() ? '<button type="button" class="mf-btn mf-go" onclick="mfUpdate()">🔄 Update from Makers</button>' : '') +
+    (mfRobotOwner() ? '<button type="button" class="mf-btn mf-go" onclick="mfUpdate()"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Update from Makers</button>' : '') +
     '<button type="button" class="mf-link" onclick="mfRenderPick()">No Makers access? Check with photos of the printed pages</button>';
 }
 // Owner 2026-11-06: flights with 0 passengers (freight, pilot training) never count — not in the lists,
@@ -20820,15 +20835,15 @@ async function mfDateReprint(i, btn){
   if (btn) { btn.disabled = true; btn.textContent = 'Printing…'; }
   var ok = false;
   try { ok = await printKeyTicket(r); } catch(e) { ok = false; }
-  if (btn) { btn.disabled = false; btn.textContent = ok === 'queued' ? '⏳ Waiting for the printer' : ok ? '✓ Key tag printed' : '🖨 Reprint key tag'; }
+  if (btn) { btn.disabled = false; avIcText(btn, ok === 'queued' ? '⏳ Waiting for the printer' : ok ? '✓ Key tag printed' : '🖨 Reprint key tag'); }
   if (!ok) showMsg('Key tag did not print. Check the printer and try again.', true);
 }
 function mfRenderPick(){
   var b = document.getElementById('mfBody'); if (!b) return;
   b.innerHTML = '<p class="mf-p">Take one photo of <b>each page</b> of the printed manifests (one page = one flight). Flat, in good light, the whole page in the photo.</p>' +
     '<div class="mf-pick">' +
-      '<label class="mf-btn mf-pri">📷 Take photo<input type="file" accept="image/*" capture="environment" hidden onchange="mfAdd(this)"></label>' +
-      '<label class="mf-btn">🖼 Choose from Photos<input type="file" accept="image/*" multiple hidden onchange="mfAdd(this)"></label>' +
+      '<label class="mf-btn mf-pri"><i class="fa-solid fa-camera" aria-hidden="true"></i> Take photo<input type="file" accept="image/*" capture="environment" hidden onchange="mfAdd(this)"></label>' +
+      '<label class="mf-btn"><i class="fa-solid fa-image" aria-hidden="true"></i> Choose from Photos<input type="file" accept="image/*" multiple hidden onchange="mfAdd(this)"></label>' +
     '</div>' +
     '<div class="mf-thumbs">' + _mf.photos.map(function(p, i){
       return '<figure class="mf-th"><img src="data:image/jpeg;base64,' + p + '" alt="Page ' + (i + 1) + '"><figcaption>' + (i + 1) + '</figcaption>' +
@@ -20946,7 +20961,7 @@ function mfRenderResult(){
       '<div class="mf-line mf-warn">Our return: <b>' + escapeHTML(mfRetTxt(d.ours)) + '</b> · Makers: <b>' + escapeHTML(mfDay(d.makers)) + '</b></div>' +
       (mfDateApplied(d)
         ? '<div class="mf-done">✓ Return date changed' + (mfDateNoted(paxById(d.passenger_id), d) ? ' · note added' : '') + '</div>' +
-          '<div class="mf-acts"><button type="button" class="mf-btn mf-sm mf-pri" onclick="mfDateReprint(' + i + ', this)">🖨 Reprint key tag</button>' +
+          '<div class="mf-acts"><button type="button" class="mf-btn mf-sm mf-pri" onclick="mfDateReprint(' + i + ', this)"><i class="fa-solid fa-print" aria-hidden="true"></i> Reprint key tag</button>' +
           (mfDateNoted(paxById(d.passenger_id), d) ? '' : '<button type="button" class="mf-btn mf-sm" onclick="mfDateNote(' + i + ')">Add note</button>') + '</div>'
         : '<div class="mf-acts"><button type="button" class="mf-btn mf-sm mf-pri" onclick="mfDateDiff(' + i + ')">Change return to ' + escapeHTML(fmtD(mfIsoToMdy(d.makers))) + '</button></div>') + '</article>';
   }).join('');
@@ -20955,37 +20970,37 @@ function mfRenderResult(){
       (mfDayTrips(f) ? '<span class="mf-chip mf-dt">' + mfDayTrips(f) + ' day trip</span>' : '') + '</li>'; }).join(''); };
   b.innerHTML =
     (r.robot
-      ? '<p class="mf-sum"><b>' + escapeHTML(mfDay(r.manifest_date)) + '</b>' + (when ? ' · updated ' + escapeHTML(when) : '') + '<br>🛬 In: ' + (r.inbound || []).length + ' flights (' + pax(r.inbound) + ' pax) · 🛫 Out: ' + (r.outbound || []).length + ' flights (' + pax(r.outbound) + ' pax) · <b>' + (sur.length + ok.length + del.length) + ' of ours</b></p>'
+      ? '<p class="mf-sum"><b>' + escapeHTML(mfDay(r.manifest_date)) + '</b>' + (when ? ' · updated ' + escapeHTML(when) : '') + '<br><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> In: ' + (r.inbound || []).length + ' flights (' + pax(r.inbound) + ' pax) · <i class="fa-solid fa-plane-departure" aria-hidden="true"></i> Out: ' + (r.outbound || []).length + ' flights (' + pax(r.outbound) + ' pax) · <b>' + (sur.length + ok.length + del.length) + ' of ours</b></p>'
       : '<p class="mf-sum">Manifest for <b>' + escapeHTML(mfDay(r.manifest_date)) + '</b> · ' + r.pages.length + ' flight' + (r.pages.length === 1 ? '' : 's') + ' · ' + r.manifest_rows + ' passengers · <b>' + (sur.length + ok.length + del.length) + ' of ours</b></p>') +
     (warn ? '<ul class="mf-warns" role="alert">' + warn + '</ul>' : '') +
-    sec('⚡ Coming back on a different day', 'mf-s-sur', sur, 'On the Makers flight, but our return date is different. Check and change the date.') +
-    (diffs ? '<section class="mf-sec mf-s-sur"><h3>📅 Return date changed in Makers <span>' + (r.date_diffs || []).length + '</span></h3><p class="mf-note">Makers has another return day booked. Tail and arrival time are filled the day before.</p>' + diffs + '</section>' : '') +
-    (miss.length ? '<section class="mf-sec mf-s-miss"><h3>❓ Expected, not on any flight <span>' + miss.length + '</span></h3><p class="mf-note">Our return date is this day, but the name is on no Makers flight.</p>' +
+    sec('<i class="fa-solid fa-bolt" aria-hidden="true"></i> Coming back on a different day', 'mf-s-sur', sur, 'On the Makers flight, but our return date is different. Check and change the date.') +
+    (diffs ? '<section class="mf-sec mf-s-sur"><h3><i class="fa-solid fa-calendar" aria-hidden="true"></i> Return date changed in Makers <span>' + (r.date_diffs || []).length + '</span></h3><p class="mf-note">Makers has another return day booked. Tail and arrival time are filled the day before.</p>' + diffs + '</section>' : '') +
+    (miss.length ? '<section class="mf-sec mf-s-miss"><h3><i class="fa-solid fa-circle-question" aria-hidden="true"></i> Expected, not on any flight <span>' + miss.length + '</span></h3><p class="mf-note">Our return date is this day, but the name is on no Makers flight.</p>' +
       miss.map(function(x){ return '<article class="mf-card"><div class="mf-name"><b>' + escapeHTML(x.system_name) + '</b><span>' + escapeHTML(x.ticket) + '</span></div>' +
         (x.operator === 'ASCEND' ? '<div class="mf-line">Ascend guest: not in the Makers list.</div>' : '') + '</article>'; }).join('') + '</section>' : '') +
-    sec('🔎 Check: same last name', 'mf-s-chk', chk, 'Could be the guest or a family member.') +
-    sec('✅ On the Makers flight', 'mf-s-ok', ok, '') +
+    sec('<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Check: same last name', 'mf-s-chk', chk, 'Could be the guest or a family member.') +
+    sec('<i class="fa-solid fa-circle-check" aria-hidden="true"></i> On the Makers flight', 'mf-s-ok', ok, '') +
     (fillable.length ? '<button type="button" class="mf-btn mf-go" onclick="mfFillAll()">Fill tail and time for ' + fillable.length + ' guest' + (fillable.length > 1 ? 's' : '') + '</button>' : '') +
     (noRet ? '<section class="mf-sec"><h3>No return booked in Makers <span>' + (r.no_return || []).length + '</span></h3>' + noRet + '</section>' : '') +
-    ((r.not_found || []).length ? '<section class="mf-sec"><h3>🔍 Not found in Makers <span>' + r.not_found.length + '</span></h3><p class="mf-note">The robot could not find these names in Makers. Look them up by hand.</p><ul class="mf-fl">' +
+    ((r.not_found || []).length ? '<section class="mf-sec"><h3><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Not found in Makers <span>' + r.not_found.length + '</span></h3><p class="mf-note">The robot could not find these names in Makers. Look them up by hand.</p><ul class="mf-fl">' +
       r.not_found.map(function(x){ return '<li><b>' + escapeHTML(x.system_name) + '</b> <span>' + escapeHTML(x.ticket) + ' · our return ' + escapeHTML(mfRetTxt(x.ours)) + '</span></li>'; }).join('') + '</ul></section>' : '') +
-    ((r.followup_seen || []).length ? '<section class="mf-sec mf-s-sur"><h3>🔎 Follow-up guests on a Makers flight <span>' + r.followup_seen.length + '</span></h3>' +
+    ((r.followup_seen || []).length ? '<section class="mf-sec mf-s-sur"><h3><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Follow-up guests on a Makers flight <span>' + r.followup_seen.length + '</span></h3>' +
       '<p class="mf-note">These guests have no return date with us (Return Date Follow-Up). Check and set the date.</p>' +
       r.followup_seen.map(function(f){ return '<article class="mf-card mf-early"><div class="mf-name"><b>' + escapeHTML(f.system_name) + '</b><span>' + escapeHTML(f.ticket) + '</span></div>' +
-        '<div class="mf-line mf-warn">' + (f.direction === 'out' ? '🛫 Flying out ' : '🛬 Coming back ') + escapeHTML(f.route) + ' · Flight ' + escapeHTML(String(f.flight)) + (f.time ? ' · ' + escapeHTML(vpTime(f.time)) : '') + '</div></article>'; }).join('') + '</section>' : '') +
+        '<div class="mf-line mf-warn">' + (f.direction === 'out' ? '<i class="fa-solid fa-plane-departure" aria-hidden="true"></i> Flying out ' : '<i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Coming back ') + escapeHTML(f.route) + ' · Flight ' + escapeHTML(String(f.flight)) + (f.time ? ' · ' + escapeHTML(vpTime(f.time)) : '') + '</div></article>'; }).join('') + '</section>' : '') +
     (function(){ var ch = mfDepChanges(r); if (!ch.items.length) return '';
-      return '<section class="mf-sec mf-s-sur mf-chg"><h3>🔁 Departures changed <span>' + ch.items.length + '</span></h3><p class="mf-note">' + escapeHTML(ch.since) + '. Resend the updated picture to the group.</p>' +
+      return '<section class="mf-sec mf-s-sur mf-chg"><h3><i class="fa-solid fa-rotate" aria-hidden="true"></i> Departures changed <span>' + ch.items.length + '</span></h3><p class="mf-note">' + escapeHTML(ch.since) + '. Resend the updated picture to the group.</p>' +
         ch.items.map(function(c){ return '<article class="mf-card mf-early"><div class="mf-name"><b>' + escapeHTML(mfChangeHead(c)) + '</b><span>Flight ' + escapeHTML(String(c.flight)) + '</span></div>' +
           '<div class="mf-line mf-warn">' + escapeHTML(mfChangeBits(c).join(' · ')) + '</div></article>'; }).join('') +
-        '<button type="button" class="mf-btn mf-go" onclick="mfShareDepartures(this)">📷 Share UPDATED picture</button></section>'; })() +
-    ((r.outbound || []).length ? '<section class="mf-sec"><h3>🛫 Departures from FXE <span>' + pax(r.outbound) + ' pax</span></h3><ul class="mf-fl">' + flights(r.outbound) + '</ul>' +
-      '<button type="button" class="mf-btn mf-go" onclick="mfShareDepartures(this)">📷 Share departures' + (r.manifest_date && mfBackRows(r.manifest_date).length ? ' + coming back (' + mfBackRows(r.manifest_date).length + ' cars)' : ' (picture)') + '</button>' +
+        '<button type="button" class="mf-btn mf-go" onclick="mfShareDepartures(this)"><i class="fa-solid fa-camera" aria-hidden="true"></i> Share UPDATED picture</button></section>'; })() +
+    ((r.outbound || []).length ? '<section class="mf-sec"><h3><i class="fa-solid fa-plane-departure" aria-hidden="true"></i> Departures from FXE <span>' + pax(r.outbound) + ' pax</span></h3><ul class="mf-fl">' + flights(r.outbound) + '</ul>' +
+      '<button type="button" class="mf-btn mf-go" onclick="mfShareDepartures(this)"><i class="fa-solid fa-camera" aria-hidden="true"></i> Share departures' + (r.manifest_date && mfBackRows(r.manifest_date).length ? ' + coming back (' + mfBackRows(r.manifest_date).length + ' cars)' : ' (picture)') + '</button>' +
       '<button type="button" class="mf-link" onclick="mfCopyDepartures(this)">Copy as text instead</button></section>' : '') +
-    ((r.inbound || []).length ? '<section class="mf-sec"><h3>🛬 Arrivals at FXE <span>' + pax(r.inbound) + ' pax</span></h3><ul class="mf-fl">' + flights(r.inbound) + '</ul></section>' : '') +
+    ((r.inbound || []).length ? '<section class="mf-sec"><h3><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Arrivals at FXE <span>' + pax(r.inbound) + ' pax</span></h3><ul class="mf-fl">' + flights(r.inbound) + '</ul></section>' : '') +
     sec('Already delivered', 'mf-s-del', del, '') +
     (r.robot ? '<button type="button" class="mf-btn slp-open" onclick="slpOpen()">🖨 Print pilot slips</button>' : '') +
     (r.robot
-      ? (mfRobotOwner() ? '<button type="button" class="mf-btn mf-go" onclick="mfUpdate()">🔄 Update from Makers</button>' : '') + '<button type="button" class="mf-link" onclick="mfRenderPick()">No Makers access? Check with photos</button>'
+      ? (mfRobotOwner() ? '<button type="button" class="mf-btn mf-go" onclick="mfUpdate()"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Update from Makers</button>' : '') + '<button type="button" class="mf-link" onclick="mfRenderPick()">No Makers access? Check with photos</button>'
       : '<button type="button" class="mf-btn" onclick="mfHome()">Back</button>');
 }
 // Owner 2026-11-12: Fill came back after closing and reopening — the screen shows the robot's last reading,
@@ -21459,13 +21474,13 @@ function offlineUpdateNetIndicator(){
   var el = document.getElementById('netStatusIndicator');
   if(!el) return;
   if(!_offlineNet.deviceOnline){
-    el.textContent = '🔴 OFFLINE';
+    avIcText(el, '🔴 OFFLINE');
     el.style.background = 'rgba(204,51,51,.16)'; el.style.color = '#ffb3b4';
   } else if(_offlineNet.supabaseReachable === false){
-    el.textContent = '🟡 NETWORK — NO SERVER';
+    avIcText(el, '🟡 NETWORK — NO SERVER');
     el.style.background = 'rgba(255,178,36,.16)'; el.style.color = '#FFB224';
   } else {
-    el.textContent = '🟢 ONLINE';
+    avIcText(el, '🟢 ONLINE');
     el.style.background = 'rgba(34,197,94,.14)'; el.style.color = '#8CF0B8';
   }
   updateOfflineModeBanner();
@@ -21493,12 +21508,12 @@ function updateOfflineModeBanner(){
     if(!authStatus.valid){
       el.style.display='flex';
       el.style.background='var(--red-tx)';
-      el.textContent='🔴 OFFLINE ACCESS NOT AVAILABLE — CONNECT TO INTERNET AND SIGN IN'+(pendingCount?(' · '+pendingCount+' check-in'+(pendingCount>1?'s':'')+' kept on this device'):'');
+      avIcText(el,'🔴 OFFLINE ACCESS NOT AVAILABLE — CONNECT TO INTERNET AND SIGN IN'+(pendingCount?(' · '+pendingCount+' check-in'+(pendingCount>1?'s':'')+' kept on this device'):''));
       return;
     }
     el.style.display='flex';
     el.style.background='var(--warn-tx)';
-    el.textContent='🟠 OFFLINE MODE — New check-ins are saved on this device and upload when the connection is back.'+(pendingCount?(' '+pendingCount+' waiting.'):'');
+    avIcText(el,'🟠 OFFLINE MODE — New check-ins are saved on this device and upload when the connection is back.'+(pendingCount?(' '+pendingCount+' waiting.'):''));
     return;
   }
   // A ticket number taken by another device was renumbered at sync: the
@@ -21507,7 +21522,7 @@ function updateOfflineModeBanner(){
     var r0 = renum[0];
     el.style.display='flex';
     el.style.background='#7a3a0a';
-    el.innerHTML='<span>⚠️ Ticket '+escapeHTML(r0.oldTicket)+' was already used on another device. '+escapeHTML(r0.name)+' is now <b>'+escapeHTML(r0.newTicket)+'</b>. Reprint the key and dashboard tags.'+(renum.length>1?(' ('+renum.length+' to reprint)'):'')+'</span>'+
+    el.innerHTML='<span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Ticket '+escapeHTML(r0.oldTicket)+' was already used on another device. '+escapeHTML(r0.name)+' is now <b>'+escapeHTML(r0.newTicket)+'</b>. Reprint the key and dashboard tags.'+(renum.length>1?(' ('+renum.length+' to reprint)'):'')+'</span>'+
       '<button type="button" class="off-sync-btn" onclick="offlineSyncReprint(\''+escapeHTML(r0.syncId)+'\')">Reprint tags</button>'+
       '<button type="button" class="off-sync-btn ghost" onclick="offlineSyncAckRenumber(\''+escapeHTML(r0.syncId)+'\')">Done</button>';
     return;
@@ -21517,18 +21532,18 @@ function updateOfflineModeBanner(){
     var st = (typeof _offlineSync!=='undefined') ? _offlineSync : {};
     if(st.authNeeded){
       el.style.background='var(--red-tx)';
-      el.textContent='🔴 Sign in to upload '+pendingCount+' offline check-in'+(pendingCount>1?'s':'')+'. They stay saved on this device.';
+      avIcText(el,'🔴 Sign in to upload '+pendingCount+' offline check-in'+(pendingCount>1?'s':'')+'. They stay saved on this device.');
     } else if(st.running){
       el.style.background='var(--navy2)';
-      el.textContent='🔄 Uploading '+pendingCount+' offline check-in'+(pendingCount>1?'s':'')+'…';
+      avIcText(el,'🔄 Uploading '+pendingCount+' offline check-in'+(pendingCount>1?'s':'')+'…');
     } else {
       var errs = offlinePendingRecordsInData().filter(function(r){ return r.offlineSyncState==='SYNC_ERROR'; }).length;
       el.style.background= errs ? 'var(--red-tx)' : 'var(--tx-ok)';
       var wait = st.nextAt && st.nextAt>Date.now() ? Math.ceil((st.nextAt-Date.now())/1000) : 0;
       var legacyN = offlinePendingRecordsInData().filter(function(r){ return r.offlineLegacy; }).length;
-      if(legacyN && legacyN===pendingCount){ el.style.background='var(--warn-tx)'; el.textContent='🟠 '+legacyN+' older offline check-in'+(legacyN>1?'s':'')+' on this device — review in Debug → Pending Sync, then tap Sync now.'; return; }
-      el.textContent= (errs ? ('🔴 '+errs+' offline check-in'+(errs>1?'s':'')+' could not be uploaded — open Debug → Pending Sync. ') : '🟠 ')+
-        pendingCount+' offline check-in'+(pendingCount>1?'s':'')+' waiting to upload'+(wait?(' · retry in '+wait+' s'):'')+'.';
+      if(legacyN && legacyN===pendingCount){ el.style.background='var(--warn-tx)'; avIcText(el,'🟠 '+legacyN+' older offline check-in'+(legacyN>1?'s':'')+' on this device — review in Debug → Pending Sync, then tap Sync now.'); return; }
+      avIcText(el, (errs ? ('🔴 '+errs+' offline check-in'+(errs>1?'s':'')+' could not be uploaded — open Debug → Pending Sync. ') : '🟠 ')+
+        pendingCount+' offline check-in'+(pendingCount>1?'s':'')+' waiting to upload'+(wait?(' · retry in '+wait+' s'):'')+'.');
     }
     return;
   }
