@@ -41,7 +41,7 @@ function assertSound(lay, label) {
 
 test('short name, full vehicle: every core field once', () => {
   const t = assertSound(key(rec()), 'short');
-  for (const s of ['MAKERS AIR VALET', 'ANA LIMA', 'HANGAR 7', '1028-2', 'RETURN', 'FRI OCT 30', 'TESLA MODEL Y · WHITE', '(954) 555-0142']) assert.ok(t.includes(s), s);
+  for (const s of ['AIRVALET · FARBER PARKING', 'ANA LIMA', 'HANGAR 7', '1028-2', 'RETURN', 'FRI OCT 30', 'TESLA MODEL Y · WHITE', '(954) 555-0142']) assert.ok(t.includes(s), s);
   assert.doesNotMatch(t, /OBS|CAR WASH|CUSTOMS|PRINTED/);
   const lay = key(rec());
   const seg = (x) => lay.rows.flatMap((l) => [...(l.L || []), ...(l.R || [])]).find((s) => s.t.includes(x));

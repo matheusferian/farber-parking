@@ -1,4 +1,4 @@
-// AirValet — Developed by Matt Solutions. Built exclusively for Makers Air. © 2026
+// AirValet by Farber Parking — Developed by Matt Solutions. © 2026
 
 // ── XSS HELPER ─────────────────────────────────────────────────
 function escapeHTML(s) {
@@ -261,7 +261,7 @@ function keyCopyRows(r, o, fit) {
   // fit.dense (last resort): single-height name, ticket and bars, tighter gaps.
   // The return-date bar stays big; nothing is dropped.
   var gap = function(n){ return { feed: fit.dense ? Math.round(n / 3) : n }; }, bigH = fit.dense ? 1 : 2;
-  out.push({ L: [B(o.ascend ? 'ASCEND · PRIVATE FLIGHT' : 'MAKERS AIR VALET', { em: 1 })] }, gap(8));
+  out.push({ L: [B(o.ascend ? 'ASCEND · PRIVATE FLIGHT' : 'AIRVALET · FARBER PARKING', { em: 1 })] }, gap(8));
   var n = ((o.ascend ? '[A] ' : '') + String(r.name || '')).trim().toUpperCase();
   if (n.length <= half) out.push({ L: [A(n, { w: 2, h: bigH, em: 1 })] }); else out = out.concat(lines(n, { h: bigH, em: 1 }));
   out.push(gap(8));
@@ -306,7 +306,7 @@ function flightTagRows(r, o, fit) {
   // fit.dense (last resort): single-height name, tighter gaps. The black bar
   // (tail + return time, owner 10/28) stays big; nothing is dropped.
   var gap = function(n){ return { feed: fit.dense ? Math.round(n / 3) : n }; };
-  out.push({ L: [B(o.ascend ? 'ASCEND · FLIGHT' : 'MAKERS AIR VALET · FLIGHT', { em: 1 })] }, gap(8), { L: [B('TAIL · RETURN TIME')] });
+  out.push({ L: [B(o.ascend ? 'ASCEND · FLIGHT' : 'AIRVALET · FLIGHT', { em: 1 })] }, gap(8), { L: [B('TAIL · RETURN TIME')] });
   var tail = String(r.return_flight || '').trim().toUpperCase(), tm = tagTime(r.departure_time), d = tagDate(r.ret);
   var bar = (tail || 'NO FLIGHT') + '  ' + (tm || 'TIME TBD');
   if (bar.length <= half) out.push({ L: [A(tagPadCenter(bar, half), { w: 2, h: fit.big, em: 1, rev: 1 })] });

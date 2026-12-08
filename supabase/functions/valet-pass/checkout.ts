@@ -22,10 +22,10 @@ export function sessionForm(c: Claim, returnUrl: string): URLSearchParams {
   f.set('line_items[0][quantity]', '1');
   f.set('line_items[0][price_data][currency]', 'usd');
   f.set('line_items[0][price_data][unit_amount]', String(c.amount_cents));
-  f.set('line_items[0][price_data][product_data][name]', 'Gratuity · Makers Air Valet');
+  f.set('line_items[0][price_data][product_data][name]', 'Gratuity · AirValet by Farber Parking');
   f.set('client_reference_id', 'pax-' + c.passenger_id);
   for (const [k, v] of Object.entries(md)) { f.set(`metadata[${k}]`, v); f.set(`payment_intent_data[metadata][${k}]`, v); }
-  f.set('payment_intent_data[description]', 'Makers Air Valet gratuity' + (c.ticket ? ' ' + c.ticket : ''));
+  f.set('payment_intent_data[description]', 'AirValet by Farber Parking gratuity' + (c.ticket ? ' ' + c.ticket : ''));
   f.set('success_url', returnUrl + '?gratuity=thanks');
   f.set('cancel_url', returnUrl + '?gratuity=cancel');
   // No expires_at (Stripe default, 24 h): a time-based field would make a retried

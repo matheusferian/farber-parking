@@ -39,10 +39,10 @@ export function rideSessionForm(rideId: string, cents: number, returnUrl: string
   f.set('line_items[0][quantity]', '1');
   f.set('line_items[0][price_data][currency]', 'usd');
   f.set('line_items[0][price_data][unit_amount]', String(cents));
-  f.set('line_items[0][price_data][product_data][name]', 'Driver tip · Makers Air Valet');
+  f.set('line_items[0][price_data][product_data][name]', 'Driver tip · AirValet by Farber Parking');
   f.set('client_reference_id', 'ride-' + rideId);
   for (const [k, v] of Object.entries(md)) { f.set(`metadata[${k}]`, v); f.set(`payment_intent_data[metadata][${k}]`, v); }
-  f.set('payment_intent_data[description]', 'Makers Air Valet driver tip · Jet Runway');
+  f.set('payment_intent_data[description]', 'AirValet by Farber Parking driver tip · Jet Runway');
   f.set('success_url', returnUrl + '?gratuity=thanks');
   f.set('cancel_url', returnUrl + '?gratuity=cancel');
   return f;
