@@ -150,7 +150,8 @@
 // v265: contrast — Print N slips button dark green, TV page 4 overdue icon pulses softly (owner 12/08).
 // v266: TV — plane bigger on the line, Departures twice per round, page time follows what is on screen, steady crisp ticker; iPhone solid status bar, header never overlaps (owner 12/08).
 // v267: Sign Out moved to the side menu; app reopens on the page you were on (12 h); login screen takes a new version by itself (owner 12/08).
-var CACHE_VERSION = 'v267';
+// v268: TV never shows an empty page — Departures skipped with no passenger flights; empty Operations column says why (owner 12/08).
+var CACHE_VERSION = 'v268';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [

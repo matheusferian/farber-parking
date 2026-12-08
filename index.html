@@ -18888,6 +18888,8 @@ function tvBuildMakersPages(vm){
   var availH = Math.max(160, box.height - colHeadH - tickerH - pad);
   var colW = (box.width - 22) / 2 - 32;
   var nT = tvMakersFlights(tvMakersDay(todayKey)).length, nM = tvMakersFlights(tvMakersDay(tomorrowKey)).length;
+  // Owner 2026-12-08 (TV page with nothing on it): a Makers board with no passenger flight today or tomorrow is skipped.
+  if(nT + nM === 0) return [];
   var n = Math.max(nT, nM, 1);
   var rowH = Math.max(24, Math.min(84, Math.floor(colW / 11.8), Math.floor(availH / n)));
   var maxRows = Math.max(1, Math.floor(availH / rowH));
@@ -20342,16 +20344,18 @@ function tvBuildOpsPages(vm){
 
   // ── GROUP A page descriptors ──
   var groupA = [];
+  // Owner 2026-12-08: a continuation page never shows a bare column — say why it is empty.
+  function tvOpsEmptyNote(total){ return '<div style="padding:18px 4px;color:#8C8577;font:600 18px Sora,sans-serif;">'+(total ? '&#10003; All shown on the other Operations page' : '&#10003; Nothing here right now')+'</div>'; }
   function pushAlertsCustomsPage(alertsSlice, acSlice, showHangar){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
       tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-alerts">'+
           '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Special Handling &amp; Alerts <span class="tv-count-pill">'+alerts.length+'</span>'+contHtml+'</div>'+
-          '<div class="tv-list tv-density-'+alertsTier+'">'+alertsColHtml(alertsSlice)+'</div>'+
+          '<div class="tv-list tv-density-'+alertsTier+'">'+(alertsSlice.length ? alertsColHtml(alertsSlice) : tvOpsEmptyNote(alerts.length))+'</div>'+
         '</div>'+
         '<div class="tv-ops-col tv-ops-col-customs">'+
           '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Customs / '+TV_ASC_LOGO+' <span class="tv-count-pill">'+ascendCustomsCombined.length+'</span></div>'+
-          '<div class="tv-list tv-density-'+acTier+'">'+ascendCustomsColHtml(acSlice)+'</div>'+
+          '<div class="tv-list tv-density-'+acTier+'">'+(acSlice.length ? ascendCustomsColHtml(acSlice) : tvOpsEmptyNote(ascendCustomsCombined.length))+'</div>'+
         '</div>'+
         (showHangar ? '<div class="tv-ops-col tv-ops-col-hangars">'+
           '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> Active Vehicles by Location</div>'+
