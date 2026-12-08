@@ -1983,7 +1983,24 @@ async function sbGet() {
 // pagination sbGet() already uses. Every other data path (loadData() and
 // everything else in the app) continues to use sbGet()/passengers directly,
 // unchanged.
+// Owner 2026-12-08 ("deixar a TV o mais leve possível"): first ask get_tv_mode_passengers_lite() — only the
+// cars TV Mode can show (still with us, last 15 days, open Customs tips): ~180 rows in one request instead of
+// the whole table (~3,900 rows, 4 requests) every minute. Same columns and access rule. If it fails for any
+// reason other than an expired login, use the full list below and try the light one again in 10 minutes.
+var _tvLiteFailAt = 0;
 async function sbGetTvModePassengers() {
+  if (Date.now() - _tvLiteFailAt > 600000) {
+    // No internet throws here like before (the screen keeps the last good data); only a server "no" falls back.
+    var lr = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_tv_mode_passengers_lite', { headers: sbHeaders() });
+    if (lr.status === 401) throw new Error('Load failed: 401');
+    var lite = null;
+    if (lr.ok) { try { lite = await lr.json(); } catch (e) { lite = null; } }
+    if (Array.isArray(lite)) return lite;
+    _tvLiteFailAt = Date.now();
+  }
+  return sbGetTvModePassengersFull();
+}
+async function sbGetTvModePassengersFull() {
   var all = [];
   var page = 0;
   var pageSize = 1000;
@@ -18146,9 +18163,25 @@ async function fetchTvPhotos(){
 async function fetchTvFuNotes(){
   _tv.fuNotesLastFetchAt = Date.now();
   try{
-    var r = await fetch(SUPABASE_URL + '/rest/v1/rpc/airvalet_tv_followups', { method:'POST', headers: sbHeaders(), body:'{}' });
-    if(!r.ok) throw new Error('follow-up notes ' + r.status);
-    var list = await r.json(), next = {}, changed = false;
+    // Owner 2026-12-08: ask the list without photos first and download a photo only when it is new
+    // (airvalet_tv_followups_lite). If that function is missing, the old call that sends every photo.
+    var post = function(fn, body){ return fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, { method:'POST', headers: sbHeaders(), body: JSON.stringify(body) }); };
+    var list = null, r = await post('airvalet_tv_followups_lite', {});
+    if(r.ok){
+      list = await r.json() || [];
+      var need = list.filter(function(x){ var o = _tv.fuNotes[x.passenger_id]; return x.has_image && !(o && o.at === x.at); }).map(function(x){ return Number(x.passenger_id); });
+      if(need.length){
+        var ri = await post('airvalet_tv_followups_lite', { p_ids: need });
+        if(!ri.ok) throw new Error('follow-up photos ' + ri.status);
+        var imgs = {}; (await ri.json() || []).forEach(function(x){ imgs[x.passenger_id] = x.image_b64; });
+        list.forEach(function(x){ if(imgs[x.passenger_id]) x.image_b64 = imgs[x.passenger_id]; });
+      }
+    } else {
+      r = await post('airvalet_tv_followups', {});
+      if(!r.ok) throw new Error('follow-up notes ' + r.status);
+      list = await r.json();
+    }
+    var next = {}, changed = false;
     (list || []).forEach(function(x){
       var old = _tv.fuNotes[x.passenger_id];
       if(old && old.at === x.at){ next[x.passenger_id] = old; return; }
@@ -18269,7 +18302,7 @@ function tvMakersLiveHtml(day){
   var at = day && (day.live_at || day.at) ? new Date(day.live_at || day.at) : null;
   if(!at || isNaN(at)) return '';
   var mins = Math.max(0, Math.round((Date.now() - at.getTime()) / 60000));
-  if(day.live_at && mins <= TV_MAKERS_LIVE_MIN) return ' &middot; <span class="mk-live"><i></i>LIVE</span> <span class="mk-live-ago">updated '+tvMakersAgo(mins)+'</span>';
+  if(day.live_at && mins <= TV_MAKERS_LIVE_MIN) return ' &middot; <span class="mk-live"><i></i>LIVE</span>';   // owner 2026-12-08: only a small LIVE, no "updated x min ago"
   return ' &middot; updated '+escapeHTML(at.toLocaleString('en-US', {weekday:'short', hour:'numeric', minute:'2-digit'}));
 }
 // One TV alert per new set of changes (skipped on the first load, so a reload never replays old news).
