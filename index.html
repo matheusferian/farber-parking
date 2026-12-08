@@ -68,8 +68,8 @@
   <div class="hdr-r">
     <div class="hdr-status">
       <div class="hdr-date" id="hdrDate"></div>
-      <div id="netStatusIndicator" style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.4px;white-space:nowrap;padding:4px 10px;border-radius:20px;color:rgba(255,255,255,.7);">—</div>
-      <div id="syncStatus" style="display:none;font-family:'Inter',sans-serif;font-size:12px;font-weight:500;color:rgba(255,255,255,0.85);white-space:nowrap;"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> <span id="syncTime">—</span></div>
+      <div id="netStatusIndicator" style="font-family:var(--f-mono);font-size:var(--fz11,11px);font-weight:700;letter-spacing:.4px;white-space:nowrap;padding:4px 10px;border-radius:var(--rz20,20px);color:rgba(255,255,255,.7);">—</div>
+      <div id="syncStatus" style="display:none;font-family:var(--f-ui);font-size:var(--fz12,12px);font-weight:500;color:rgba(255,255,255,0.85);white-space:nowrap;"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> <span id="syncTime">—</span></div>
     </div>
     <div class="hdr-actions">
       <button class="ref-btn" onclick="loadData()"><i class="fa-solid fa-arrows-rotate"></i> Refresh</button>
@@ -79,11 +79,11 @@
 <div id="ftaBar" class="fta-wrap" role="alert" aria-live="assertive" hidden></div>
 <!-- Offline Mode Phase 1 — service-worker update banner. Never shown
      automatically-reloading; requires an explicit tap. See PROJECT.md. -->
-<div id="offlineUpdateBanner" style="display:none;align-items:center;justify-content:space-between;gap:12px;background:var(--navy2);color:#fff;padding:8px 16px;font-family:'Inter',sans-serif;font-size:12.5px;">
+<div id="offlineUpdateBanner" style="display:none;align-items:center;justify-content:space-between;gap:12px;background:var(--navy2);color:#fff;padding:8px 16px;font-family:var(--f-ui);font-size:var(--fz12_5,12.5px);">
   <span><i class="fa-solid fa-rotate" aria-hidden="true"></i> A new version of AirValet is available.</span>
   <span style="display:flex;gap:8px;">
-    <button onclick="offlineApplyUpdate()" style="background:var(--warn);color:var(--navy);border:none;border-radius:8px;padding:5px 12px;font-weight:700;font-size:11.5px;cursor:pointer;">Reload Now</button>
-    <button onclick="offlineDismissUpdateBanner()" style="background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:5px 12px;font-size:11.5px;cursor:pointer;">Later</button>
+    <button onclick="offlineApplyUpdate()" style="background:var(--warn);color:var(--navy);border:none;border-radius:var(--rz8,8px);padding:5px 12px;font-weight:700;font-size:var(--fz11_5,11.5px);cursor:pointer;">Reload Now</button>
+    <button onclick="offlineDismissUpdateBanner()" style="background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:var(--rz8,8px);padding:5px 12px;font-size:var(--fz11_5,11.5px);cursor:pointer;">Later</button>
   </span>
 </div>
 <!-- Offline Mode Phase 2 — always reflects real state, never a static
@@ -91,7 +91,7 @@
      locally, ONLINE — X CHECK-INS PENDING SERVER SYNC once back online
      with unsynced records still on this device, hidden otherwise. See
      updateOfflineModeBanner(). -->
-<div id="offlineModeBanner" role="status" aria-live="polite" style="display:none;align-items:center;gap:10px;color:#fff;padding:8px 16px;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;"></div>
+<div id="offlineModeBanner" role="status" aria-live="polite" style="display:none;align-items:center;gap:10px;color:#fff;padding:8px 16px;font-family:var(--f-ui);font-size:var(--fz12_5,12.5px);font-weight:600;"></div>
 <div class="tabs">
   <div class="sidebar-brand"><img src="assets/logo-icon.png" alt="AirValet"><div class="sb-name">AirValet</div></div>
   <div class="tab-group-label">Operations</div>
@@ -149,13 +149,13 @@
   </div>
   <!-- Bulk Location Picker -->
   <div id="bulkLocBar" style="display:none;background:#1a1a1a;border-bottom:1px solid var(--b);padding:10px 20px;gap:8px;flex-wrap:wrap;align-items:center;">
-    <span style="font-size:12px;color:var(--mu);font-family:monospace">Move to:</span>
+    <span style="font-size:var(--fz12,12px);color:var(--mu);font-family:monospace">Move to:</span>
     <button class="lb" onclick="bulkMoveLoc('HANGAR 19')">Hangar 19</button>
     <button class="lb" onclick="bulkMoveLoc('HANGAR 18')">Hangar 18</button>
     <button class="lb" onclick="bulkMoveLoc('HANGAR 16')">Hangar 16</button>
     <button class="lb" onclick="bulkMoveLoc('HANGAR 7')">Hangar 7</button>
     <button class="lb" onclick="bulkMoveLoc('HH')">HH</button>
-    <button class="btnc" style="padding:6px 12px;font-size:12px" onclick="closeBulkLoc()">Cancel</button>
+    <button class="btnc" style="padding:6px 12px;font-size:var(--fz12,12px)" onclick="closeBulkLoc()">Cancel</button>
   </div>
   <div class="tw">
     <table>
@@ -250,7 +250,7 @@
   <div class="dsec">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
       <div class="dtitle" style="color:var(--warn-tx)"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Pending Confirmations</div>
-      <button onclick="refreshTasks()" style="background:none;border:1px solid var(--b);border-radius:8px;padding:6px 12px;color:var(--mu);font-size:11px;cursor:pointer;">&#8635; Refresh</button>
+      <button onclick="refreshTasks()" style="background:none;border:1px solid var(--b);border-radius:var(--rz8,8px);padding:6px 12px;color:var(--mu);font-size:var(--fz11,11px);cursor:pointer;">&#8635; Refresh</button>
     </div>
     <div class="dsub">Passengers with approximate return dates that need text confirmation</div>
     <div id="tasksList"></div>
@@ -283,7 +283,7 @@
   <div class="dsec" id="msgWorkspaceSec">
     <div class="dtitle" style="color:var(--navy)"><i class="fa-solid fa-comment" aria-hidden="true"></i> Messages Workspace</div>
     <div class="dsub" style="margin-bottom:2px">Session activity only — full messaging history will be available with Twilio integration.</div>
-    <div style="font-size:11px;color:var(--mu);margin-bottom:14px;">Shows what was prepared/opened via the existing Welcome, Welcome Back, Customs, Tip, Tasks, and New Entry actions this session, plus historical entries where a real saved timestamp exists on the passenger record. Reloading the page clears session entries — they are not saved anywhere.</div>
+    <div style="font-size:var(--fz11,11px);color:var(--mu);margin-bottom:14px;">Shows what was prepared/opened via the existing Welcome, Welcome Back, Customs, Tip, Tasks, and New Entry actions this session, plus historical entries where a real saved timestamp exists on the passenger record. Reloading the page clears session entries — they are not saved anywhere.</div>
 
     <div class="epson-card" style="opacity:0.6;margin-bottom:16px;">
       <div class="epson-card-title"><i class="fa-solid fa-lock" aria-hidden="true"></i> Inbound &amp; Replies — Coming with Twilio integration</div>
@@ -310,7 +310,7 @@
 
     <!-- Date + type pills -->
     <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
-      <input type="date" id="reportDate" style="background:var(--s);border:1px solid var(--b);border-radius:8px;padding:10px 12px;color:var(--tx);font-size:15px;outline:none;flex:1;min-width:140px;">
+      <input type="date" id="reportDate" style="background:var(--s);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:10px 12px;color:var(--tx);font-size:var(--fz15,15px);outline:none;flex:1;min-width:140px;">
       <input type="hidden" id="reportType" value="all_pending">
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;" id="reportTypePills">
@@ -322,24 +322,24 @@
     </div>
 
     <!-- Preview table -->
-    <div id="reportPreviewTable" style="background:var(--s);border:1px solid var(--b);border-radius:12px;overflow:hidden;margin-bottom:16px;">
-      <div style="padding:12px 16px;border-bottom:1px solid var(--b);font-size:11px;color:var(--mu);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:0.5px;">Preview</div>
-      <div id="reportPreview" style="font-size:13px;color:var(--tx);line-height:2;padding:14px 16px;"></div>
+    <div id="reportPreviewTable" style="background:var(--s);border:1px solid var(--b);border-radius:var(--rz12,12px);overflow:hidden;margin-bottom:16px;">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--b);font-size:var(--fz11,11px);color:var(--mu);font-family:var(--f-mono);text-transform:uppercase;letter-spacing:0.5px;">Preview</div>
+      <div id="reportPreview" style="font-size:var(--fz13,13px);color:var(--tx);line-height:2;padding:14px 16px;"></div>
     </div>
 
-    <button onclick="generatePDF()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:15px;font-family:'Sora',sans-serif;font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;">
+    <button onclick="generatePDF()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:var(--rz10,10px);padding:15px;font-family:var(--f-head);font-weight:800;font-size:var(--fz15,15px);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;">
       <i class="fa-solid fa-print" aria-hidden="true"></i> Print / Save PDF
     </button>
-    <button onclick="generatePDF('share')" style="width:100%;background:var(--s2);color:var(--mu);border:1px solid var(--b);border-radius:10px;padding:12px;font-family:'Sora',sans-serif;font-size:13px;cursor:pointer;">
+    <button onclick="generatePDF('share')" style="width:100%;background:var(--s2);color:var(--mu);border:1px solid var(--b);border-radius:var(--rz10,10px);padding:12px;font-family:var(--f-head);font-size:var(--fz13,13px);cursor:pointer;">
       <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i> Open in New Tab
     </button>
 
     <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--b);">
-      <div style="font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">Monthly Operations Report</div>
+      <div style="font-size:var(--fz10,10px);color:var(--mu);font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">Monthly Operations Report</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
         <div>
-          <div style="font-size:10px;color:var(--mu);margin-bottom:4px;">Month</div>
-          <select id="opsReportMonth" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:8px;padding:9px 10px;color:var(--tx);font-size:13px;font-family:'Sora',sans-serif;outline:none;">
+          <div style="font-size:var(--fz10,10px);color:var(--mu);margin-bottom:4px;">Month</div>
+          <select id="opsReportMonth" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:9px 10px;color:var(--tx);font-size:var(--fz13,13px);font-family:var(--f-head);outline:none;">
             <option value="0">January</option><option value="1">February</option>
             <option value="2">March</option><option value="3">April</option>
             <option value="4" selected>May</option><option value="5">June</option>
@@ -349,8 +349,8 @@
           </select>
         </div>
         <div>
-          <div style="font-size:10px;color:var(--mu);margin-bottom:4px;">Year</div>
-          <select id="opsReportYear" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:8px;padding:9px 10px;color:var(--tx);font-size:13px;font-family:'Sora',sans-serif;outline:none;">
+          <div style="font-size:var(--fz10,10px);color:var(--mu);margin-bottom:4px;">Year</div>
+          <select id="opsReportYear" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:9px 10px;color:var(--tx);font-size:var(--fz13,13px);font-family:var(--f-head);outline:none;">
             <option value="2024">2024</option>
             <option value="2025">2025</option>
             <option value="2026" selected>2026</option>
@@ -359,32 +359,32 @@
         </div>
       </div>
       <div style="margin-bottom:10px;">
-        <div style="font-size:10px;color:var(--mu);margin-bottom:4px;">Delivery Filter</div>
-        <select id="opsReportDeliveryFilter" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:8px;padding:9px 10px;color:var(--tx);font-size:13px;font-family:'Sora',sans-serif;outline:none;">
+        <div style="font-size:var(--fz10,10px);color:var(--mu);margin-bottom:4px;">Delivery Filter</div>
+        <select id="opsReportDeliveryFilter" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:9px 10px;color:var(--tx);font-size:var(--fz13,13px);font-family:var(--f-head);outline:none;">
           <option value="ALL" selected>All Deliveries</option>
           <option value="NORMAL">Normal Only</option>
           <option value="CUSTOMS">Customs Only</option>
           <option value="LOCKBOX">Lockbox Only</option>
         </select>
       </div>
-      <button onclick="generateOperationsReport().catch(function(err){console.error(err);alert('Report generation failed: '+err.message);})" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:14px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+      <button onclick="generateOperationsReport().catch(function(err){console.error(err);alert('Report generation failed: '+err.message);})" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:var(--rz10,10px);padding:14px;font-family:var(--f-head);font-weight:800;font-size:var(--fz14,14px);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
         <i class="fa-solid fa-chart-column" aria-hidden="true"></i> Generate Operations PDF
       </button>
     </div>
 
     <!-- PASSENGER CONTACTS EXPORT -->
     <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--b);">
-      <div style="font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">Passenger Contacts Export</div>
+      <div style="font-size:var(--fz10,10px);color:var(--mu);font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">Passenger Contacts Export</div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
-        <button onclick="downloadVcfContacts('all')" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:13px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;">
+        <button onclick="downloadVcfContacts('all')" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:var(--rz10,10px);padding:13px;font-family:var(--f-head);font-weight:800;font-size:var(--fz14,14px);cursor:pointer;">
           <i class="fa-solid fa-address-book" aria-hidden="true"></i> Export All Contacts (.vcf)
         </button>
-        <button onclick="downloadVcfContacts('new')" style="width:100%;background:var(--s2);color:var(--tx);border:1px solid var(--b);border-radius:10px;padding:13px;font-family:'Sora',sans-serif;font-weight:700;font-size:14px;cursor:pointer;">
+        <button onclick="downloadVcfContacts('new')" style="width:100%;background:var(--s2);color:var(--tx);border:1px solid var(--b);border-radius:var(--rz10,10px);padding:13px;font-family:var(--f-head);font-weight:700;font-size:var(--fz14,14px);cursor:pointer;">
           🆕 Export New Contacts (.vcf)
         </button>
       </div>
-      <div id="contactsExportStatus" style="font-size:12px;color:var(--mu);font-family:'JetBrains Mono',monospace;margin-bottom:8px;">Last contacts export: Never</div>
-      <button onclick="resetContactsExportDate()" style="background:none;border:1px solid var(--b);border-radius:8px;padding:7px 14px;color:var(--mu);font-size:12px;cursor:pointer;font-family:'JetBrains Mono',monospace;">
+      <div id="contactsExportStatus" style="font-size:var(--fz12,12px);color:var(--mu);font-family:var(--f-mono);margin-bottom:8px;">Last contacts export: Never</div>
+      <button onclick="resetContactsExportDate()" style="background:none;border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 14px;color:var(--mu);font-size:var(--fz12,12px);cursor:pointer;font-family:var(--f-mono);">
         ↺ Reset Export Date
       </button>
     </div>
@@ -393,46 +393,46 @@
          not replacing it yet. Remove the old section only once this is
          verified against the live database (see migrations/20260714_create_contact_sync_tables.sql). -->
     <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--b);">
-      <div style="font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">Daily Contact Sync</div>
+      <div style="font-size:var(--fz10,10px);color:var(--mu);font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">Daily Contact Sync</div>
 
-      <div id="syncSchemaWarning" style="display:none;background:var(--s2);border:1px solid var(--warn);border-radius:10px;padding:12px 14px;font-size:12px;color:var(--tx);margin-bottom:10px;overflow-wrap:break-word;word-break:break-word;">
+      <div id="syncSchemaWarning" style="display:none;background:var(--s2);border:1px solid var(--warn);border-radius:var(--rz10,10px);padding:12px 14px;font-size:var(--fz12,12px);color:var(--tx);margin-bottom:10px;overflow-wrap:break-word;word-break:break-word;">
         <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Daily Contact Sync requires a one-time database update that has not been applied yet. Ask an administrator to run <code>migrations/20260714_create_contact_sync_tables.sql</code> in the Supabase SQL Editor. The Passenger Contacts Export above still works normally.
       </div>
 
       <div id="syncBody" style="display:none;">
-        <div id="syncNoBaselineWarning" style="display:none;background:var(--s2);border:1px solid var(--b);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--mu);margin-bottom:10px;">
+        <div id="syncNoBaselineWarning" style="display:none;background:var(--s2);border:1px solid var(--b);border-radius:var(--rz10,10px);padding:10px 14px;font-size:var(--fz12,12px);color:var(--mu);margin-bottom:10px;">
           No baseline set yet. If your iPhone already has the historical AirValet contacts saved, use <strong>Start Daily Sync From Current Database</strong> under Advanced before your first sync.
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:4px;background:var(--s);border:1px solid var(--b);border-radius:10px;padding:12px 14px;margin-bottom:10px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--mu);">
+        <div style="display:flex;flex-direction:column;gap:4px;background:var(--s);border:1px solid var(--b);border-radius:var(--rz10,10px);padding:12px 14px;margin-bottom:10px;font-size:var(--fz12,12px);font-family:var(--f-mono);color:var(--mu);">
           <div>Last confirmed sync: <span id="syncLastConfirmedText" style="color:var(--tx)">—</span></div>
           <div>Pending contacts: <span id="syncPendingCountText" style="color:var(--tx)">—</span></div>
           <div>Duplicate phone records in preview: <span id="syncDuplicateCountText" style="color:var(--tx)">0</span></div>
           <div>Invalid records excluded: <span id="syncInvalidCountText" style="color:var(--tx)">0</span></div>
         </div>
 
-        <div id="syncUnconfirmedWrap" style="display:none;background:var(--warn-bg);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:12px;">
+        <div id="syncUnconfirmedWrap" style="display:none;background:var(--warn-bg);border:1px solid var(--warn);border-radius:var(--rz10,10px);padding:10px 14px;margin-bottom:10px;font-size:var(--fz12,12px);">
           <div id="syncUnconfirmedText" style="margin-bottom:8px;color:var(--tx)"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button onclick="redownloadCurrentBatch()" style="background:var(--s);border:1px solid var(--b);border-radius:8px;padding:7px 12px;font-size:11px;cursor:pointer;font-family:'Sora',sans-serif;font-weight:700;">↻ Re-download</button>
-            <button onclick="showSyncImportConfirmModal(_syncCurrentBatch,{method:'download'})" style="background:var(--navy);color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:11px;cursor:pointer;font-family:'Sora',sans-serif;font-weight:700;">✓ Confirm</button>
-            <button onclick="cancelSyncBatch(_syncCurrentBatch&&_syncCurrentBatch.id)" style="background:none;border:1px solid var(--red);color:var(--red);border-radius:8px;padding:7px 12px;font-size:11px;cursor:pointer;font-family:'Sora',sans-serif;font-weight:700;">✕ Cancel</button>
+            <button onclick="redownloadCurrentBatch()" style="background:var(--s);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 12px;font-size:var(--fz11,11px);cursor:pointer;font-family:var(--f-head);font-weight:700;">↻ Re-download</button>
+            <button onclick="showSyncImportConfirmModal(_syncCurrentBatch,{method:'download'})" style="background:var(--navy);color:#fff;border:none;border-radius:var(--rz8,8px);padding:7px 12px;font-size:var(--fz11,11px);cursor:pointer;font-family:var(--f-head);font-weight:700;">✓ Confirm</button>
+            <button onclick="cancelSyncBatch(_syncCurrentBatch&&_syncCurrentBatch.id)" style="background:none;border:1px solid var(--red);color:var(--red);border-radius:var(--rz8,8px);padding:7px 12px;font-size:var(--fz11,11px);cursor:pointer;font-family:var(--f-head);font-weight:700;">✕ Cancel</button>
           </div>
         </div>
 
-        <button id="syncPrimaryBtn" onclick="openSyncPreview()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:13px;font-family:'Sora',sans-serif;font-weight:800;font-size:14px;cursor:pointer;margin-bottom:8px;">
+        <button id="syncPrimaryBtn" onclick="openSyncPreview()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:var(--rz10,10px);padding:13px;font-family:var(--f-head);font-weight:800;font-size:var(--fz14,14px);cursor:pointer;margin-bottom:8px;">
           <i class="fa-solid fa-share-from-square" aria-hidden="true"></i> Sync Pending Contacts
         </button>
-        <button id="syncPreviewBtn" onclick="openSyncPreview()" style="width:100%;background:var(--s2);color:var(--tx);border:1px solid var(--b);border-radius:10px;padding:11px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:8px;">
+        <button id="syncPreviewBtn" onclick="openSyncPreview()" style="width:100%;background:var(--s2);color:var(--tx);border:1px solid var(--b);border-radius:var(--rz10,10px);padding:11px;font-family:var(--f-head);font-weight:700;font-size:var(--fz13,13px);cursor:pointer;margin-bottom:8px;">
           <i class="fa-solid fa-eye" aria-hidden="true"></i> Preview Pending Contacts
         </button>
 
         <div style="margin-top:10px;">
-          <div onclick="toggleSyncAdvanced()" style="cursor:pointer;font-size:11px;color:var(--mu);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.5px;padding:6px 0;">▾ Advanced</div>
+          <div onclick="toggleSyncAdvanced()" style="cursor:pointer;font-size:var(--fz11,11px);color:var(--mu);font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.5px;padding:6px 0;">▾ Advanced</div>
           <div id="syncAdvancedBody" style="display:none;flex-direction:column;gap:8px;">
-            <button id="syncBaselineTriggerBtn" onclick="openBaselineModal()" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:8px;padding:10px;font-size:12px;cursor:pointer;font-family:'Sora',sans-serif;font-weight:700;color:var(--tx);">Start Daily Sync From Current Database</button>
-            <button id="syncFullExportTriggerBtn" onclick="openFullExportModal()" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:8px;padding:10px;font-size:12px;cursor:pointer;font-family:'Sora',sans-serif;font-weight:700;color:var(--tx);">Export All Contacts</button>
-            <button onclick="openSyncHistoryModal()" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:8px;padding:10px;font-size:12px;cursor:pointer;font-family:'Sora',sans-serif;font-weight:700;color:var(--tx);">View Sync History</button>
+            <button id="syncBaselineTriggerBtn" onclick="openBaselineModal()" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:10px;font-size:var(--fz12,12px);cursor:pointer;font-family:var(--f-head);font-weight:700;color:var(--tx);">Start Daily Sync From Current Database</button>
+            <button id="syncFullExportTriggerBtn" onclick="openFullExportModal()" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:10px;font-size:var(--fz12,12px);cursor:pointer;font-family:var(--f-head);font-weight:700;color:var(--tx);">Export All Contacts</button>
+            <button onclick="openSyncHistoryModal()" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:10px;font-size:var(--fz12,12px);cursor:pointer;font-family:var(--f-head);font-weight:700;color:var(--tx);">View Sync History</button>
           </div>
         </div>
       </div>
@@ -497,7 +497,7 @@
           <option value="ASCEND">Ascend</option>
           <option value="OTHER">Other</option>
         </select>
-        <div id="fReturnHint" style="font-size:12px;color:var(--mu);margin-top:4px">Same as the flight out unless you change it. Pickup: Hangar 19.</div>
+        <div id="fReturnHint" style="font-size:var(--fz12,12px);color:var(--mu);margin-top:4px">Same as the flight out unless you change it. Pickup: Hangar 19.</div>
       </div>
     </div>
     <div class="fi" id="freqInfo"></div>
@@ -508,11 +508,11 @@
     </div>
     <div id="erWarn" class="er-warn" style="display:none;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> HEADS UP: This passenger had an Early Return before. Confirm the return date carefully.</div>
     <div class="fr two">
-      <div class="fg"><label for="fTicket">Ticket # <span style="color:var(--red)">*</span></label><input type="text" id="fTicket" placeholder="" autocomplete="off" style="font-family:'JetBrains Mono',monospace"></div>
+      <div class="fg"><label for="fTicket">Ticket # <span style="color:var(--red)">*</span></label><input type="text" id="fTicket" placeholder="" autocomplete="off" style="font-family:var(--f-mono)"></div>
       <div class="fg"><label>Return Date <span style="color:var(--red)" id="retRequired">*</span></label>
-        <input type="date" id="fReturn" style="width:100%;background:var(--s2);border:1px solid var(--b);border-radius:10px;padding:11px 14px;font-size:16px;color:var(--tx);outline:none;font-family:'Sora',sans-serif;box-sizing:border-box;">
-        <button type="button" onclick="var d=new Date(),e=document.getElementById('fReturn');e.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');e.dispatchEvent(new Event('change',{bubbles:true}));" style="margin-top:6px;width:100%;background:var(--s2);border:1px solid var(--b);border-radius:10px;padding:9px 12px;font-size:14px;font-weight:600;color:var(--tx);font-family:'Sora',sans-serif;cursor:pointer;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Day trip (back today)</button>
-        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:var(--tx);cursor:pointer;"><input type="checkbox" id="fKeyGuest" style="width:20px;height:20px;"> <i class="fa-solid fa-key" aria-hidden="true"></i> Day trip: passenger takes the key now</label>
+        <input type="date" id="fReturn" style="width:100%;background:var(--s2);border:1px solid var(--b);border-radius:var(--rz10,10px);padding:11px 14px;font-size:var(--fz16,16px);color:var(--tx);outline:none;font-family:var(--f-head);box-sizing:border-box;">
+        <button type="button" onclick="var d=new Date(),e=document.getElementById('fReturn');e.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');e.dispatchEvent(new Event('change',{bubbles:true}));" style="margin-top:6px;width:100%;background:var(--s2);border:1px solid var(--b);border-radius:var(--rz10,10px);padding:9px 12px;font-size:var(--fz14,14px);font-weight:600;color:var(--tx);font-family:var(--f-head);cursor:pointer;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Day trip (back today)</button>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:var(--fz14,14px);color:var(--tx);cursor:pointer;"><input type="checkbox" id="fKeyGuest" style="width:20px;height:20px;"> <i class="fa-solid fa-key" aria-hidden="true"></i> Day trip: passenger takes the key now</label>
       </div>
     </div>
     <div class="fr two">
@@ -568,7 +568,7 @@
     <div class="fr full" id="approxRow" style="display:none">
       <div class="fg">
         <label style="color:var(--tx-gold)"><i class="fa-solid fa-calendar" aria-hidden="true"></i> Estimated Return Date <span style="color:var(--mu);font-weight:400">(optional)</span></label>
-        <input type="date" id="fEstDate" style="background:var(--s);border:1px solid var(--b);border-radius:8px;padding:10px 12px;color:var(--tx);font-size:16px;outline:none;width:100%;">
+        <input type="date" id="fEstDate" style="background:var(--s);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:10px 12px;color:var(--tx);font-size:var(--fz16,16px);outline:none;width:100%;">
       </div>
     </div>
     <div class="fr full">
@@ -605,7 +605,7 @@
     </div><!-- end #ciLegacy -->
     </div><!-- end #passengerFields -->
     <div id="rentalFields" style="display:none">
-      <div style="background:var(--gold-bg);border:1px solid rgba(138,113,56,0.3);border-radius:10px;padding:9px 13px;margin-bottom:10px;font-size:11px;color:var(--tx-gold);display:flex;align-items:center;gap:7px;">
+      <div style="background:var(--gold-bg);border:1px solid rgba(138,113,56,0.3);border-radius:var(--rz10,10px);padding:9px 13px;margin-bottom:10px;font-size:var(--fz11,11px);color:var(--tx-gold);display:flex;align-items:center;gap:7px;">
         <i class="fa-solid fa-key" aria-hidden="true"></i> Internal record only — no valet delivery created
       </div>
       <div class="fr full">
@@ -615,7 +615,7 @@
       </div>
       <div class="fr full">
         <div class="fg"><label>Rental Company <span style="color:var(--red)">*</span></label>
-          <select id="rlCompany" style="width:100%;background:var(--s2);border:1px solid var(--b);border-radius:10px;padding:11px 14px;font-size:16px;color:var(--tx);outline:none;font-family:'Sora',sans-serif;box-sizing:border-box;">
+          <select id="rlCompany" style="width:100%;background:var(--s2);border:1px solid var(--b);border-radius:var(--rz10,10px);padding:11px 14px;font-size:var(--fz16,16px);color:var(--tx);outline:none;font-family:var(--f-head);box-sizing:border-box;">
             <option value="">Select company...</option>
             <option value="Enterprise">Enterprise</option>
             <option value="Hertz">Hertz</option>
@@ -632,7 +632,7 @@
       </div>
       <div class="fr full">
         <div class="fg"><label>Flight Date</label>
-          <input type="date" id="rlFlightDate" style="width:100%;background:var(--s2);border:1px solid var(--b);border-radius:10px;padding:11px 14px;font-size:16px;color:var(--tx);outline:none;font-family:'Sora',sans-serif;box-sizing:border-box;">
+          <input type="date" id="rlFlightDate" style="width:100%;background:var(--s2);border:1px solid var(--b);border-radius:var(--rz10,10px);padding:11px 14px;font-size:var(--fz16,16px);color:var(--tx);outline:none;font-family:var(--f-head);box-sizing:border-box;">
         </div>
       </div>
       <div class="fr two">
@@ -644,7 +644,7 @@
           <input type="text" id="rlNotes" placeholder="" autocomplete="off">
         </div>
       </div>
-      <div style="background:var(--s);border:1px solid var(--b);border-radius:10px;padding:9px 13px;margin:4px 0 2px;font-size:11px;color:var(--mu);line-height:1.8;">
+      <div style="background:var(--s);border:1px solid var(--b);border-radius:var(--rz10,10px);padding:9px 13px;margin:4px 0 2px;font-size:var(--fz11,11px);color:var(--mu);line-height:1.8;">
         Saved automatically:<br>
         <span style="color:var(--ok)">&#10003;</span> Parked on grass &nbsp;·&nbsp;
         <span style="color:var(--ok)">&#10003;</span> Key left at office &nbsp;·&nbsp;
@@ -674,7 +674,7 @@
       </div>
       <div class="vs-working-section">
         <div class="vs-sec-title" style="margin-top:20px"><i class="fa-solid fa-users"></i> CURRENTLY WORKING</div>
-        <div id="vsWorkingList"><div style="text-align:center;color:var(--mu);padding:20px;font:400 13px 'Inter',sans-serif">Loading…</div></div>
+        <div id="vsWorkingList"><div style="text-align:center;color:var(--mu);padding:20px;font:400 var(--fz13,13px) var(--f-ui)">Loading…</div></div>
       </div>
     </div><!-- end #valetFields -->
 
@@ -688,17 +688,17 @@
 </div>
 <div class="ov" id="vsClockOutOv" onclick="if(event.target===this)vsCloseClockOut()">
   <div class="modal" style="max-width:380px;border-top-color:var(--gold-line)">
-    <h2 style="font-size:18px">Clock Out</h2>
+    <h2 style="font-size:var(--fz18,18px)">Clock Out</h2>
     <p class="msub">Record departure time</p>
-    <div style="font:800 16px 'Sora',sans-serif;color:var(--navy);margin-bottom:12px" id="vsClockOutName"></div>
+    <div style="font:800 var(--fz16,16px) var(--f-head);color:var(--navy);margin-bottom:12px" id="vsClockOutName"></div>
     <div class="fg"><label for="vsTimeOut">Departure</label><input type="time" id="vsTimeOut" step="60"></div>
     <button class="cr-btn-primary" onclick="vsConfirmClockOut()" style="margin-top:12px"><i class="fa-solid fa-right-from-bracket"></i> Clock Out</button>
   </div>
 </div>
 <div class="ov" id="discardOv">
   <div class="modal" style="max-width:340px;text-align:center;border-top-color:var(--red);">
-    <div style="font-size:28px;margin-bottom:10px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
-    <h2 style="font-size:16px;margin-bottom:8px;">Unsaved passenger data detected.</h2>
+    <div style="font-size:var(--fz28,28px);margin-bottom:10px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
+    <h2 style="font-size:var(--fz16,16px);margin-bottom:8px;">Unsaved passenger data detected.</h2>
     <p class="msub" style="margin-bottom:24px;">If you leave now, all entered data will be lost.</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
       <button class="btnp" style="min-width:130px;" onclick="keepEditing()">Keep Editing</button>
@@ -725,10 +725,10 @@
 <!-- TIP CONFIRMATION OVERLAY -->
 <div class="ov" id="tipOv">
   <div class="modal" style="max-width:340px;text-align:center">
-    <div id="tipTitle" style="font-family:'Sora',sans-serif;font-size:18px;font-weight:800;color:var(--tx);margin-bottom:4px">Confirm delivery?</div>
-    <div id="tipPassName" style="font-size:16px;font-weight:800;color:var(--tx);margin-top:8px;font-family:'Sora',sans-serif"></div>
-    <div id="tipVehicleLine" style="font-size:12px;color:var(--mu);margin-top:2px;font-family:'JetBrains Mono',monospace"></div>
-    <div id="tipWhere" style="font-size:15px;font-weight:700;color:var(--tx);margin-top:8px"></div><div id="tipPhoto" class="tp-photo" hidden></div>
+    <div id="tipTitle" style="font-family:var(--f-head);font-size:var(--fz18,18px);font-weight:800;color:var(--tx);margin-bottom:4px">Confirm delivery?</div>
+    <div id="tipPassName" style="font-size:var(--fz16,16px);font-weight:800;color:var(--tx);margin-top:8px;font-family:var(--f-head)"></div>
+    <div id="tipVehicleLine" style="font-size:var(--fz12,12px);color:var(--mu);margin-top:2px;font-family:var(--f-mono)"></div>
+    <div id="tipWhere" style="font-size:var(--fz15,15px);font-weight:700;color:var(--tx);margin-top:8px"></div><div id="tipPhoto" class="tp-photo" hidden></div>
     <div id="tipPickup" class="ci2-release" hidden></div>
     <!-- Smart Tips (owner 2026-10-27): optional, nothing pre-selected, never blocks Deliver.
          A cash amount goes to the audited tip ledger (airvalet_tip_record) after the delivery. -->
@@ -861,7 +861,7 @@
   <div class="modal" style="max-width:400px">
     <h2><i class="fa-solid fa-comment" aria-hidden="true"></i> Free-form Message</h2>
     <div id="freeformComposeMeta"></div>
-    <textarea id="freeformComposeText" rows="5" placeholder="Type the message to simulate sending..." style="width:100%;background:var(--s2);border:1.5px solid var(--b);border-radius:10px;padding:10px 12px;color:var(--tx);font-size:13px;font-family:'Inter',sans-serif;margin-top:10px;resize:vertical;"></textarea>
+    <textarea id="freeformComposeText" rows="5" placeholder="Type the message to simulate sending..." style="width:100%;background:var(--s2);border:1.5px solid var(--b);border-radius:var(--rz10,10px);padding:10px 12px;color:var(--tx);font-size:var(--fz13,13px);font-family:var(--f-ui);margin-top:10px;resize:vertical;"></textarea>
     <div class="mact">
       <button class="btnc" id="freeformCancelBtn" onclick="closeFreeformCompose()">Cancel</button>
       <button class="btnp" id="freeformContinueBtn" onclick="continueFreeformCompose()">Continue</button>
@@ -871,8 +871,8 @@
 <!-- LEAVING TOMORROW SHARE-IMAGE FALLBACK -->
 <div class="ov" id="ltShareFallbackOv" onclick="if(event.target===this)closeLeavingTomorrowShareFallback()">
   <div class="modal" style="max-width:340px;text-align:center">
-    <div style="font-size:28px;margin-bottom:10px;"><i class="fa-solid fa-share-from-square" aria-hidden="true"></i></div>
-    <h2 style="font-size:16px;margin-bottom:8px;">Couldn't Send Directly</h2>
+    <div style="font-size:var(--fz28,28px);margin-bottom:10px;"><i class="fa-solid fa-share-from-square" aria-hidden="true"></i></div>
+    <h2 style="font-size:var(--fz16,16px);margin-bottom:8px;">Couldn't Send Directly</h2>
     <p class="msub" style="margin-bottom:24px;">The image was generated successfully, but iPhone could not send it directly to WhatsApp.<br><br>You can save the full-quality image and send it manually.</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
       <button class="btnc" onclick="closeLeavingTomorrowShareFallback()">Cancel</button>
@@ -887,28 +887,28 @@
   <div id="actSection">
     <div onclick="toggleLogsSection('act')" style="display:flex;align-items:center;justify-content:space-between;padding:13px 20px;border-bottom:1px solid var(--b);cursor:pointer;user-select:none;">
       <div style="display:flex;align-items:center;gap:8px;">
-        <span style="font-size:16px;"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></span>
+        <span style="font-size:var(--fz16,16px);"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></span>
         <div>
-          <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--blue-tx);">Activity Logs</div>
-          <div style="font-size:10px;color:var(--mu)">Check-ins, deliveries and edits</div>
+          <div style="font-family:var(--f-head);font-size:var(--fz13,13px);font-weight:800;color:var(--blue-tx);">Activity Logs</div>
+          <div style="font-size:var(--fz10,10px);color:var(--mu)">Check-ins, deliveries and edits</div>
         </div>
       </div>
-      <span id="actChevron" style="font-size:11px;color:var(--mu);">&#9650;</span>
+      <span id="actChevron" style="font-size:var(--fz11,11px);color:var(--mu);">&#9650;</span>
     </div>
     <div id="actBody">
       <!-- Filters -->
       <div style="background:var(--s);border-bottom:1px solid var(--b);padding:12px 20px;">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-          <div class="fg"><label style="font-size:10px;">From date</label><input type="date" id="alfFrom" style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
-          <div class="fg"><label style="font-size:10px;">To date</label><input type="date" id="alfTo" style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
+          <div class="fg"><label style="font-size:var(--fz10,10px);">From date</label><input type="date" id="alfFrom" style="background:var(--s2);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 10px;font-size:var(--fz13,13px);color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
+          <div class="fg"><label style="font-size:var(--fz10,10px);">To date</label><input type="date" id="alfTo" style="background:var(--s2);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 10px;font-size:var(--fz13,13px);color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-          <div class="fg"><label style="font-size:10px;">Passenger name</label><input type="text" id="alfName" placeholder="Search..." style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
-          <div class="fg"><label style="font-size:10px;">Ticket #</label><input type="text" id="alfTicket" placeholder="e.g. 1042" style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--tx);outline:none;width:100%;box-sizing:border-box;font-family:'JetBrains Mono',monospace;"></div>
+          <div class="fg"><label style="font-size:var(--fz10,10px);">Passenger name</label><input type="text" id="alfName" placeholder="Search..." style="background:var(--s2);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 10px;font-size:var(--fz13,13px);color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
+          <div class="fg"><label style="font-size:var(--fz10,10px);">Ticket #</label><input type="text" id="alfTicket" placeholder="e.g. 1042" style="background:var(--s2);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 10px;font-size:var(--fz13,13px);color:var(--tx);outline:none;width:100%;box-sizing:border-box;font-family:var(--f-mono);"></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-          <div class="fg"><label style="font-size:10px;">Action type</label>
-            <select id="alfAction" style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--tx);outline:none;width:100%;box-sizing:border-box;">
+          <div class="fg"><label style="font-size:var(--fz10,10px);">Action type</label>
+            <select id="alfAction" style="background:var(--s2);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 10px;font-size:var(--fz13,13px);color:var(--tx);outline:none;width:100%;box-sizing:border-box;">
               <option value="">All actions</option>
               <option value="CHECK-IN">CHECK-IN</option>
               <option value="DELIVERED">DELIVERED</option>
@@ -919,13 +919,13 @@
               <option value="ARCHIVED">ARCHIVED</option>
             </select>
           </div>
-          <div class="fg"><label style="font-size:10px;">User (email)</label><input type="text" id="alfUser" placeholder="email..." style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
+          <div class="fg"><label style="font-size:var(--fz10,10px);">User (email)</label><input type="text" id="alfUser" placeholder="email..." style="background:var(--s2);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 10px;font-size:var(--fz13,13px);color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
         </div>
-        <button onclick="searchActivityLogs()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:10px;font-family:'Sora',sans-serif;font-weight:800;font-size:13px;cursor:pointer;"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search Activity Logs</button>
+        <button onclick="searchActivityLogs()" style="width:100%;background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:var(--rz10,10px);padding:10px;font-family:var(--f-head);font-weight:800;font-size:var(--fz13,13px);cursor:pointer;"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search Activity Logs</button>
       </div>
       <!-- Results -->
       <div id="actLogsContainer" style="padding:0 20px 12px;">
-        <div style="padding:20px 0;text-align:center;color:var(--mu);font-size:12px;">Loading last 200 entries...</div>
+        <div style="padding:20px 0;text-align:center;color:var(--mu);font-size:var(--fz12,12px);">Loading last 200 entries...</div>
       </div>
     </div>
   </div>
@@ -940,25 +940,25 @@
   <div id="rlSection">
     <div onclick="toggleLogsSection('rl')" style="display:flex;align-items:center;justify-content:space-between;padding:13px 20px;border-top:1px solid var(--b);cursor:pointer;user-select:none;">
       <div style="display:flex;align-items:center;gap:8px;">
-        <span style="font-size:16px;"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
+        <span style="font-size:var(--fz16,16px);"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
         <div>
-          <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--tx-gold);">Rental Logs</div>
-          <div style="font-size:10px;color:var(--mu)">Internal rental car records — search to load</div>
+          <div style="font-family:var(--f-head);font-size:var(--fz13,13px);font-weight:800;color:var(--tx-gold);">Rental Logs</div>
+          <div style="font-size:var(--fz10,10px);color:var(--mu)">Internal rental car records — search to load</div>
         </div>
       </div>
-      <span id="rlChevron" style="font-size:11px;color:var(--mu);">&#9660;</span>
+      <span id="rlChevron" style="font-size:var(--fz11,11px);color:var(--mu);">&#9660;</span>
     </div>
     <div id="rlBody" style="display:none;">
       <!-- Filters -->
       <div style="background:var(--s);border-bottom:1px solid var(--b);padding:12px 20px;">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-          <div class="fg"><label style="font-size:10px;">From date</label><input type="date" id="rlfFrom" style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
-          <div class="fg"><label style="font-size:10px;">To date</label><input type="date" id="rlfTo" style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
+          <div class="fg"><label style="font-size:var(--fz10,10px);">From date</label><input type="date" id="rlfFrom" style="background:var(--s2);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 10px;font-size:var(--fz13,13px);color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
+          <div class="fg"><label style="font-size:var(--fz10,10px);">To date</label><input type="date" id="rlfTo" style="background:var(--s2);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 10px;font-size:var(--fz13,13px);color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-          <div class="fg"><label style="font-size:10px;">Passenger name</label><input type="text" id="rlfName" placeholder="Search..." style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
-          <div class="fg"><label style="font-size:10px;">Rental company</label>
-            <select id="rlfCompany" style="background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--tx);outline:none;width:100%;box-sizing:border-box;">
+          <div class="fg"><label style="font-size:var(--fz10,10px);">Passenger name</label><input type="text" id="rlfName" placeholder="Search..." style="background:var(--s2);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 10px;font-size:var(--fz13,13px);color:var(--tx);outline:none;width:100%;box-sizing:border-box;"></div>
+          <div class="fg"><label style="font-size:var(--fz10,10px);">Rental company</label>
+            <select id="rlfCompany" style="background:var(--s2);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 10px;font-size:var(--fz13,13px);color:var(--tx);outline:none;width:100%;box-sizing:border-box;">
               <option value="">All companies</option>
               <option value="Enterprise">Enterprise</option>
               <option value="Hertz">Hertz</option>
@@ -973,11 +973,11 @@
             </select>
           </div>
         </div>
-        <button onclick="searchRentalLogs()" style="width:100%;background:var(--tx-gold);color:#fff;border:1px solid var(--tx-gold);border-radius:10px;padding:10px;font-family:'Sora',sans-serif;font-weight:800;font-size:13px;cursor:pointer;"><i class="fa-solid fa-key" aria-hidden="true"></i> Search Rental Logs</button>
+        <button onclick="searchRentalLogs()" style="width:100%;background:var(--tx-gold);color:#fff;border:1px solid var(--tx-gold);border-radius:var(--rz10,10px);padding:10px;font-family:var(--f-head);font-weight:800;font-size:var(--fz13,13px);cursor:pointer;"><i class="fa-solid fa-key" aria-hidden="true"></i> Search Rental Logs</button>
       </div>
       <!-- Results -->
       <div id="rentalLogsContainer" style="padding:0 20px 12px;">
-        <div style="padding:20px 0;text-align:center;color:var(--mu);font-size:12px;">Use the filters above and click Search to load rental records.</div>
+        <div style="padding:20px 0;text-align:center;color:var(--mu);font-size:var(--fz12,12px);">Use the filters above and click Search to load rental records.</div>
       </div>
     </div>
   </div>
@@ -991,7 +991,7 @@
        the home-screen app cannot open that link). Other devices unchanged. -->
   <div class="epson-card" style="margin-bottom:16px;">
     <div class="epson-card-title"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> New Check-in (v2) on this device</div>
-    <div style="font-size:13px;margin:6px 0 12px;">Status: <b id="ci2DebugState">—</b>.</div>
+    <div style="font-size:var(--fz13,13px);margin:6px 0 12px;">Status: <b id="ci2DebugState">—</b>.</div>
     <button type="button" class="epson-btn epson-btn-navy" id="ci2DebugBtn" onclick="ci2DebugToggle()">Turn on</button>
   </div>
 
@@ -1026,14 +1026,14 @@
   </div>
   <!-- EPSON DIAGNOSTICS END -->
 
-  <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:var(--tx-sun);margin-bottom:4px"><i class="fa-solid fa-wrench" aria-hidden="true"></i> Connection Diagnostics</div>
-  <div style="font-size:11px;color:var(--mu);margin-bottom:16px">Use this tab to test if the Google Apps Script is responding correctly.</div>
-  <button onclick="runDiagnostic()" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:12px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:12px;"><i class="fa-solid fa-play" aria-hidden="true"></i> Run Connection Test</button>
-  <button onclick="runTestAppend()" style="background:linear-gradient(135deg,var(--tx-ok),var(--ok));color:#fff;border:none;border-radius:10px;padding:12px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:12px;margin-left:8px;"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> Test Append (writes TEST row)</button>
-  <div id="diagLog" style="background:var(--navy);border:1px solid var(--b);border-radius:10px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#6fc898;min-height:120px;white-space:pre-wrap;word-break:break-all;"></div>
+  <div style="font-family:var(--f-head);font-size:var(--fz16,16px);font-weight:800;color:var(--tx-sun);margin-bottom:4px"><i class="fa-solid fa-wrench" aria-hidden="true"></i> Connection Diagnostics</div>
+  <div style="font-size:var(--fz11,11px);color:var(--mu);margin-bottom:16px">Use this tab to test if the Google Apps Script is responding correctly.</div>
+  <button onclick="runDiagnostic()" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:var(--rz10,10px);padding:12px 20px;font-family:var(--f-head);font-weight:700;font-size:var(--fz13,13px);cursor:pointer;margin-bottom:12px;"><i class="fa-solid fa-play" aria-hidden="true"></i> Run Connection Test</button>
+  <button onclick="runTestAppend()" style="background:linear-gradient(135deg,var(--tx-ok),var(--ok));color:#fff;border:none;border-radius:var(--rz10,10px);padding:12px 20px;font-family:var(--f-head);font-weight:700;font-size:var(--fz13,13px);cursor:pointer;margin-bottom:12px;margin-left:8px;"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> Test Append (writes TEST row)</button>
+  <div id="diagLog" style="background:var(--navy);border:1px solid var(--b);border-radius:var(--rz10,10px);padding:14px;font-family:var(--f-mono);font-size:var(--fz12,12px);color:#6fc898;min-height:120px;white-space:pre-wrap;word-break:break-all;"></div>
   <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--b);">
-    <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--mu);margin-bottom:8px;"><i class="fa-solid fa-database" aria-hidden="true"></i> Data Management</div>
-    <button onclick="openArchiveModal('2025')" style="background:var(--s2);border:1px solid var(--b);color:var(--mu);border-radius:8px;padding:10px 16px;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;cursor:pointer;"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive All Pending Records From 2025</button>
+    <div style="font-family:var(--f-head);font-size:var(--fz13,13px);font-weight:800;color:var(--mu);margin-bottom:8px;"><i class="fa-solid fa-database" aria-hidden="true"></i> Data Management</div>
+    <button onclick="openArchiveModal('2025')" style="background:var(--s2);border:1px solid var(--b);color:var(--mu);border-radius:var(--rz8,8px);padding:10px 16px;font-family:var(--f-head);font-weight:700;font-size:var(--fz12,12px);cursor:pointer;"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive All Pending Records From 2025</button>
   </div>
 
   <!-- SMS PROVIDER — DEVELOPMENT / TESTING ONLY (Fase 1+2). Default is
@@ -1041,16 +1041,16 @@
        current browser tab/session and resets on reload. See
        docs/TWILIO_MIGRATION_AUDIT.md. -->
   <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--b);">
-    <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--mu);margin-bottom:8px;"><i class="fa-solid fa-flask" aria-hidden="true"></i> SMS Provider (Development / Testing)</div>
-    <div style="font-size:11px;color:var(--mu);margin-bottom:10px;">Default is always <code>native</code> on page load. This selector only changes the setting for this browser tab, for testing — it is not persisted and resets on reload.</div>
-    <select id="smsProviderSelect" onchange="setSmsProviderFromDebug(this.value)" style="background:var(--s2);border:1.5px solid var(--b);border-radius:8px;padding:8px 10px;color:var(--tx);font-size:13px;font-family:'JetBrains Mono',monospace;margin-bottom:14px;">
+    <div style="font-family:var(--f-head);font-size:var(--fz13,13px);font-weight:800;color:var(--mu);margin-bottom:8px;"><i class="fa-solid fa-flask" aria-hidden="true"></i> SMS Provider (Development / Testing)</div>
+    <div style="font-size:var(--fz11,11px);color:var(--mu);margin-bottom:10px;">Default is always <code>native</code> on page load. This selector only changes the setting for this browser tab, for testing — it is not persisted and resets on reload.</div>
+    <select id="smsProviderSelect" onchange="setSmsProviderFromDebug(this.value)" style="background:var(--s2);border:1.5px solid var(--b);border-radius:var(--rz8,8px);padding:8px 10px;color:var(--tx);font-size:var(--fz13,13px);font-family:var(--f-mono);margin-bottom:14px;">
       <option value="native" selected>native (current sms: behavior)</option>
       <option value="mock_twilio">mock_twilio (local simulation)</option>
       <option value="twilio">twilio (not configured — throws)</option>
     </select>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-      <div style="font-family:'Sora',sans-serif;font-size:12px;font-weight:800;color:var(--mu);">Mock SMS History (this browser only)</div>
-      <button onclick="clearMockSmsHistory()" style="background:rgba(204,51,51,0.08);border:1px solid rgba(204,51,51,0.3);color:var(--red);border-radius:8px;padding:6px 12px;font-family:'Sora',sans-serif;font-weight:700;font-size:11px;cursor:pointer;"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Clear Mock Data</button>
+      <div style="font-family:var(--f-head);font-size:var(--fz12,12px);font-weight:800;color:var(--mu);">Mock SMS History (this browser only)</div>
+      <button onclick="clearMockSmsHistory()" style="background:rgba(204,51,51,0.08);border:1px solid rgba(204,51,51,0.3);color:var(--red);border-radius:var(--rz8,8px);padding:6px 12px;font-family:var(--f-head);font-weight:700;font-size:var(--fz11,11px);cursor:pointer;"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Clear Mock Data</button>
     </div>
     <div class="epson-history-wrap">
       <table class="epson-history-table">
@@ -1066,7 +1066,7 @@
        look like (Fase 6/7, not approved) — it is not wired to anything. -->
   <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--b);">
     <details>
-      <summary style="cursor:pointer;font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--mu);"><i class="fa-solid fa-image" aria-hidden="true"></i> SMS Demo Gallery (static examples — not connected to any data)</summary>
+      <summary style="cursor:pointer;font-family:var(--f-head);font-size:var(--fz13,13px);font-weight:800;color:var(--mu);"><i class="fa-solid fa-image" aria-hidden="true"></i> SMS Demo Gallery (static examples — not connected to any data)</summary>
       <div style="margin-top:12px;">
 
         <div class="sms-demo-card">
@@ -1151,7 +1151,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
       <div class="epson-stat"><div class="epson-stat-label">Device Network</div><div class="epson-stat-value" id="offNetStatus">—</div></div>
       <div class="epson-stat"><div class="epson-stat-label">Supabase</div><div class="epson-stat-value" id="offSupabaseStatus">—</div></div>
       <div class="epson-stat"><div class="epson-stat-label">Update Available</div><div class="epson-stat-value" id="offUpdateStatus">No</div></div>
-      <div class="epson-stat"><div class="epson-stat-label">Device ID</div><div class="epson-stat-value" id="offDeviceId" style="font-size:10px;">—</div></div>
+      <div class="epson-stat"><div class="epson-stat-label">Device ID</div><div class="epson-stat-value" id="offDeviceId" style="font-size:var(--fz10,10px);">—</div></div>
       <div class="epson-stat"><div class="epson-stat-label">Device Code</div><div class="epson-stat-value" id="offDeviceCode">—</div></div>
       <div class="epson-stat"><div class="epson-stat-label">Last Online Auth</div><div class="epson-stat-value" id="offLastAuth">—</div></div>
       <div class="epson-stat"><div class="epson-stat-label">Offline Auth Valid Until</div><div class="epson-stat-value" id="offAuthUntil">—</div></div>
@@ -1166,7 +1166,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
 
     <div style="margin-top:14px;">
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
-        <input type="text" id="offDeviceCodeInput" placeholder="e.g. M1" maxlength="4" style="background:var(--s2);border:1.5px solid var(--b);border-radius:8px;padding:8px 10px;color:var(--tx);font-size:13px;font-family:'JetBrains Mono',monospace;text-transform:uppercase;width:100px;">
+        <input type="text" id="offDeviceCodeInput" placeholder="e.g. M1" maxlength="4" style="background:var(--s2);border:1.5px solid var(--b);border-radius:var(--rz8,8px);padding:8px 10px;color:var(--tx);font-size:var(--fz13,13px);font-family:var(--f-mono);text-transform:uppercase;width:100px;">
         <button onclick="offlineDiagSetDeviceCode()" class="epson-btn epson-btn-navy" style="margin:0;">Set Device Code</button>
       </div>
       <div class="epson-card-sub" style="margin:0 0 10px;">Manually assigned for Phase 1 testing only. Two iPads must never be given the same code — not yet enforced automatically (requires the Phase 3 server-side device registry; see PROJECT.md).</div>
@@ -1202,7 +1202,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
       <div class="epson-stat"><div class="epson-stat-label">Current TV Page</div><div class="epson-stat-value" id="tvDiagCurrentPage">—</div></div>
       <div class="epson-stat"><div class="epson-stat-label">Total Pages</div><div class="epson-stat-value" id="tvDiagPageCount">—</div></div>
       <div class="epson-stat"><div class="epson-stat-label">Active Fit Tier</div><div class="epson-stat-value" id="tvDiagFitTier">—</div></div>
-      <div class="epson-stat"><div class="epson-stat-label">All Page Fit Tiers</div><div class="epson-stat-value" id="tvDiagAllTiers" style="font-size:10px;">—</div></div>
+      <div class="epson-stat"><div class="epson-stat-label">All Page Fit Tiers</div><div class="epson-stat-value" id="tvDiagAllTiers" style="font-size:var(--fz10,10px);">—</div></div>
       <div class="epson-stat"><div class="epson-stat-label">Page clientWidth × H</div><div class="epson-stat-value" id="tvDiagClientDims">—</div></div>
       <div class="epson-stat"><div class="epson-stat-label">Page scrollWidth × H</div><div class="epson-stat-value" id="tvDiagScrollDims">—</div></div>
       <div class="epson-stat"><div class="epson-stat-label">Overflow Status</div><div class="epson-stat-value" id="tvDiagOverflow">—</div></div>
@@ -1241,15 +1241,15 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
      themselves, same as every other guarded RPC in this project). -->
 <div class="pane" id="pane-useraccess" style="padding:16px 20px 100px">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:4px">
-    <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:var(--tx-sun);"><i class="fa-solid fa-user" aria-hidden="true"></i> User Access</div>
-    <button onclick="openCreateUserModal()" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:8px;padding:8px 16px;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;cursor:pointer;">＋ Create User</button>
+    <div style="font-family:var(--f-head);font-size:var(--fz16,16px);font-weight:800;color:var(--tx-sun);"><i class="fa-solid fa-user" aria-hidden="true"></i> User Access</div>
+    <button onclick="openCreateUserModal()" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:var(--rz8,8px);padding:8px 16px;font-family:var(--f-head);font-weight:700;font-size:var(--fz12,12px);cursor:pointer;">＋ Create User</button>
   </div>
-  <div style="font-size:11px;color:var(--mu);margin-bottom:16px">AirValet accounts and their fixed roles. Internal login identities (usernames only) — no email is shown here.</div>
-  <div id="uaError" style="display:none;color:var(--red);background:rgba(192,57,43,0.08);border:1px solid rgba(192,57,43,0.3);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;"></div>
+  <div style="font-size:var(--fz11,11px);color:var(--mu);margin-bottom:16px">AirValet accounts and their fixed roles. Internal login identities (usernames only) — no email is shown here.</div>
+  <div id="uaError" style="display:none;color:var(--red);background:rgba(192,57,43,0.08);border:1px solid rgba(192,57,43,0.3);border-radius:var(--rz8,8px);padding:10px 14px;margin-bottom:14px;font-size:var(--fz12,12px);"></div>
   <div style="overflow-x:auto;">
-    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+    <table style="width:100%;border-collapse:collapse;font-size:var(--fz13,13px);">
       <thead>
-        <tr style="text-align:left;border-bottom:1px solid var(--b);color:var(--mu);font-family:'Sora',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:.03em;">
+        <tr style="text-align:left;border-bottom:1px solid var(--b);color:var(--mu);font-family:var(--f-head);font-size:var(--fz11,11px);text-transform:uppercase;letter-spacing:.03em;">
           <th style="padding:8px 10px;">Username</th>
           <th style="padding:8px 10px;">Display Name</th>
           <th style="padding:8px 10px;">Role</th>
@@ -1287,7 +1287,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
   <div class="modal">
     <h2>Create User</h2>
     <div class="msub">Fixed role model only — username, display name, password, and one of the 5 roles. The internal login email is derived automatically; it is never shown or typed anywhere.</div>
-    <div id="uaCreateErr" style="display:none;color:var(--red);background:rgba(192,57,43,0.08);border:1px solid rgba(192,57,43,0.3);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:12px;"></div>
+    <div id="uaCreateErr" style="display:none;color:var(--red);background:rgba(192,57,43,0.08);border:1px solid rgba(192,57,43,0.3);border-radius:var(--rz8,8px);padding:10px 14px;margin:10px 0;font-size:var(--fz12,12px);"></div>
     <div class="fg" style="margin-top:12px">
       <label>Username</label>
       <input type="text" id="uaCreateUsername" placeholder="e.g. iPhone" autocomplete="off">
@@ -1302,7 +1302,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
     </div>
     <div class="fg">
       <label for="uaCreateRole">Role</label>
-      <select id="uaCreateRole" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:8px;padding:9px 10px;color:var(--tx);font-size:13px;font-family:'Sora',sans-serif;outline:none;">
+      <select id="uaCreateRole" style="width:100%;background:var(--s);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:9px 10px;color:var(--tx);font-size:var(--fz13,13px);font-family:var(--f-head);outline:none;">
         <option value="ADMIN">ADMIN</option>
         <option value="IPAD_OPS" selected>IPAD_OPS</option>
         <option value="IPHONE_OPS">IPHONE_OPS</option>
@@ -1321,8 +1321,8 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
 <div class="pane" id="pane-closing" style="padding:16px 14px 120px">
 <div class="dc-wrap">
 
-  <div style="font-family:'Sora',sans-serif;font-size:18px;font-weight:800;color:var(--navy);margin-bottom:2px"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Daily Closing</div>
-  <div style="font-size:11px;color:var(--mu);margin-bottom:16px">Internal end-of-day control · no customer data</div>
+  <div style="font-family:var(--f-head);font-size:var(--fz18,18px);font-weight:800;color:var(--navy);margin-bottom:2px"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> Daily Closing</div>
+  <div style="font-size:var(--fz11,11px);color:var(--mu);margin-bottom:16px">Internal end-of-day control · no customer data</div>
 
   <div id="dcStatusBanner" class="dc-status-banner draft" style="display:none"></div>
 
@@ -1437,12 +1437,12 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
       <input type="checkbox" id="dcCheckHangars" onchange="dcToggleChecklist(this,'dcCheckHangarsWrap');dcMarkDirty()">
       <span>All hangar locations have been updated before closing.</span>
     </label>
-    <div style="font-size:10.5px;color:var(--mu);margin-top:4px">Required only to finalize. Not required to save a draft.</div>
+    <div style="font-size:var(--fz10_5,10.5px);color:var(--mu);margin-top:4px">Required only to finalize. Not required to save a draft.</div>
   </div>
 
   <!-- Notes -->
   <div class="dc-card dc-lockable">
-    <div class="dc-sec-title"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Closing Notes <span style="font-weight:400;text-transform:none;font-family:'Inter',sans-serif;font-size:10.5px;color:var(--mu)">(optional)</span></div>
+    <div class="dc-sec-title"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Closing Notes <span style="font-weight:400;text-transform:none;font-family:var(--f-ui);font-size:var(--fz10_5,10.5px);color:var(--mu)">(optional)</span></div>
     <textarea class="dc-textarea" id="dcNotes" placeholder="Optional notes for this closing…" oninput="dcMarkDirty()"></textarea>
   </div>
 
@@ -1478,7 +1478,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
   <div class="modal" style="max-width:460px">
     <h2>Closing Report Preview</h2>
     <div class="msub">This is exactly what will be exported as PNG.</div>
-    <div id="dcPreviewHost" style="border:1px solid var(--b);border-radius:10px;overflow:hidden;margin-bottom:14px"></div>
+    <div id="dcPreviewHost" style="border:1px solid var(--b);border-radius:var(--rz10,10px);overflow:hidden;margin-bottom:14px"></div>
     <div class="mact">
       <button class="btnc" onclick="dcClosePreview()">Close</button>
       <button class="btnp" onclick="dcSharePng()"><i class="fa-solid fa-share-from-square" aria-hidden="true"></i> Share PNG</button>
@@ -1532,7 +1532,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
     <div class="cr-section" id="crCashSection" style="display:none">
       <div class="cr-sec-label"><i class="fa-solid fa-money-bill-wave"></i> CASH CUSTODY</div>
       <div class="cr-tip-card">
-        <div style="font:500 13px 'Inter',sans-serif;color:var(--mu);margin-bottom:12px">Who kept today's cash?</div>
+        <div style="font:500 var(--fz13,13px) var(--f-ui);color:var(--mu);margin-bottom:12px">Who kept today's cash?</div>
         <div id="crCashRadios"></div>
       </div>
     </div>
@@ -1600,7 +1600,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
   <div class="modal">
     <h2>Daily Contact Sync</h2>
     <div class="msub"><span id="syncPreviewEvaluated">0</span> passenger records evaluated · <span id="syncPreviewUnique">0</span> unique contacts ready · <span id="syncPreviewDuplicates">0</span> duplicate phone records removed · <span id="syncPreviewInvalid">0</span> invalid record(s) excluded</div>
-    <div id="syncPreviewDateRange" style="font-size:11px;color:var(--mu);font-family:'JetBrains Mono',monospace;margin:8px 0;"></div>
+    <div id="syncPreviewDateRange" style="font-size:var(--fz11,11px);color:var(--mu);font-family:var(--f-mono);margin:8px 0;"></div>
     <div id="syncPreviewList" style="max-height:280px;overflow-y:auto;margin:10px 0;"></div>
     <div class="mact">
       <button class="btnc" onclick="closeSyncPreviewModal()">Cancel</button>
@@ -1657,7 +1657,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
       Use this only if the historical passenger contacts are already saved on your iPhone.<br><br>
       From this point forward, AirValet will export only contacts that are new or changed.
     </div>
-    <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--tx);margin:14px 0;cursor:pointer;">
+    <label style="display:flex;align-items:flex-start;gap:8px;font-size:var(--fz12,12px);color:var(--tx);margin:14px 0;cursor:pointer;">
       <input type="checkbox" id="syncBaselineCheckbox" onchange="onBaselineCheckboxChange(this)" style="margin-top:2px;">
       I understand that current contacts will not be included in the next Daily Contact Sync.
     </label>
@@ -1676,11 +1676,11 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
       Importing this file may create duplicates for contacts already saved on your iPhone.<br><br>
       Use this option only for recovery or a future complete reimport.
     </div>
-    <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--tx);margin:12px 0;cursor:pointer;">
+    <label style="display:flex;align-items:center;gap:8px;font-size:var(--fz12,12px);color:var(--tx);margin:12px 0;cursor:pointer;">
       <input type="checkbox" id="syncFullExportIncludeArchived" onchange="onFullExportArchivedToggle(this)">
       Include Archived Passengers
     </label>
-    <div style="background:var(--s2);border-radius:8px;padding:10px 12px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--mu);display:flex;flex-direction:column;gap:3px;">
+    <div style="background:var(--s2);border-radius:var(--rz8,8px);padding:10px 12px;font-size:var(--fz12,12px);font-family:var(--f-mono);color:var(--mu);display:flex;flex-direction:column;gap:3px;">
       <div>Total records: <span id="syncFullExportEvaluated">0</span></div>
       <div>Unique contacts: <span id="syncFullExportUnique">0</span></div>
       <div>Duplicates removed: <span id="syncFullExportDuplicates">0</span></div>
@@ -3481,16 +3481,16 @@ function renderTable() {
     var authOn=hasPickupAuth(r)&&r.status!=='DELIVERED';
     var authTag=authOn?'<span class="tag t-authpk" title="Authorized pickup: '+escapeHTML(r.pickup_auth_name)+'">AUTHORIZED PICKUP</span>':'';
     var authLine=authOn?'<div class="dc-l dc-authpk"><b>AUTHORIZED PICKUP</b> · '+escapeHTML(r.pickup_auth_name)+(r.pickup_auth_phone?' · '+escapeHTML(fmtP(r.pickup_auth_phone)):'')+(r.pickup_auth_location?' · '+escapeHTML(r.pickup_auth_location):'')+'</div>':'';
-    var actionBtn=r.status!=='DELIVERED'?'<button class="qd-btn'+(ro?' late':r.status==='NO DATE'?' nodate':'')+'" onclick="quickDeliver('+r.id+')">✓</button>':'<span style="color:var(--mu);font-size:12px">—</span>';
+    var actionBtn=r.status!=='DELIVERED'?'<button class="qd-btn'+(ro?' late':r.status==='NO DATE'?' nodate':'')+'" onclick="quickDeliver('+r.id+')">✓</button>':'<span style="color:var(--mu);font-size:var(--fz12,12px)">—</span>';
     h+='<tr class="passenger-row'+(notReturning?' other-boat-row':'')+'" data-id="'+r.id+'" style="'+(sel?'background:rgba(232,160,48,.12)':'')+';cursor:pointer">'+
       '<td class="cbtd" onclick="event.stopPropagation()"><input type="checkbox" data-id="'+r.id+'" '+(sel?'checked':'')+' onchange="rowChk(this)"></td>'+
       '<td style="font-weight:500">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+nameTags+authTag+'</td>'+
-      '<td style="font-family:monospace;font-size:12px;color:var(--mu)">'+escapeHTML(fmtP(r.phone))+'</td>'+
-      '<td style="font-family:monospace;font-size:12px;color:var(--tx-gold)">'+escapeHTML(r.ticket)+'</td>'+
-      '<td style="font-size:12px;color:var(--mu)">'+escapeHTML(r.car)+'</td>'+
-      '<td style="font-size:12px;color:var(--mu)">'+escapeHTML(r.color||'')+'</td>'+
-      '<td style="font-size:12px;color:var(--mu)">'+escapeHTML(r.loc||'-')+'</td>'+
-      '<td style="font-size:11px;color:var(--mu)">'+escapeHTML(fmtA(r.ts))+'</td>'+
+      '<td style="font-family:monospace;font-size:var(--fz12,12px);color:var(--mu)">'+escapeHTML(fmtP(r.phone))+'</td>'+
+      '<td style="font-family:monospace;font-size:var(--fz12,12px);color:var(--tx-gold)">'+escapeHTML(r.ticket)+'</td>'+
+      '<td style="font-size:var(--fz12,12px);color:var(--mu)">'+escapeHTML(r.car)+'</td>'+
+      '<td style="font-size:var(--fz12,12px);color:var(--mu)">'+escapeHTML(r.color||'')+'</td>'+
+      '<td style="font-size:var(--fz12,12px);color:var(--mu)">'+escapeHTML(r.loc||'-')+'</td>'+
+      '<td style="font-size:var(--fz11,11px);color:var(--mu)">'+escapeHTML(fmtA(r.ts))+'</td>'+
       '<td style="cursor:pointer"><span class="rd '+rc+'">'+escapeHTML(rl)+'</span></td>'+
       '<td style="cursor:pointer"><span class="badge '+bc+'">'+escapeHTML(r.status)+'</span></td>'+
       '<td style="text-align:center;padding:8px" onclick="event.stopPropagation()">'+actionBtn+'</td>'+
@@ -3677,7 +3677,7 @@ function renderDay() {
         actionHtml=
           '<div class="dc-qd" onclick="event.stopPropagation()">'+
             (isCustomsDelivered(r)?customsCardBadgeHtml(r):'<div class="checkin-badge" style="background:rgba(26,158,106,.15);color:var(--tx-ok);border-color:rgba(26,158,106,.35)">✓ DELIVERED</div>')+
-            '<button class="qd-btn dc-undo-deliver-btn" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:var(--mu);font-size:11px" onclick="undoDeliverToday('+r.id+')">↩ Undo</button>'+
+            '<button class="qd-btn dc-undo-deliver-btn" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:var(--mu);font-size:var(--fz11,11px)" onclick="undoDeliverToday('+r.id+')">↩ Undo</button>'+
           '</div>';
       } else if(showDeliver){
         actionHtml=
@@ -3713,7 +3713,7 @@ function renderDay() {
       return '<div class="dcard '+cls+(isApprox?' approx-card':'')+(r.status==='DELIVERED'&&showDeliver?' delivered-today-card':'')+(ftaOn?' fta-card':'')+'" onclick="showDet('+r.id+')">'+
         '<div class="dc-top">'+thumbHtml(r)+
           '<div class="dc-body">'+
-            '<div class="dc-n">'+(r.status==='DELIVERED'&&showDeliver?'<span style="text-decoration:line-through;opacity:0.6">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+'</span>':(isAscend(r)?'[A] ':'')+escapeHTML(r.name))+(isApprox?' <span style="font-size:9px;background:var(--warn-bg);color:var(--warn-tx);border-radius:4px;padding:2px 5px;margin-left:4px">~APPROX</span>':'')+(isAscend(r)?'<span style="font-size:11px;background:rgba(99,179,237,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-family:\'JetBrains Mono\',monospace"><i class="fa-solid fa-plane" aria-hidden="true"></i> ASCEND</span>':'')+(r.not_returning_with_makers_air?' '+OTHER_BOAT_DASH_ICON_HTML:'')+(r.isOfflinePending?'<span style="font-size:11px;background:var(--warn-bg);color:var(--warn-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace" title="Saved locally, not yet on the server"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> PENDING SYNC</span>':'')+(showCarwashBadge?carwashBadgeHtml(r):'')+(ftaOn?'<span class="fta-chip">NEW TAG</span>':'')+'</div>'+
+            '<div class="dc-n">'+(r.status==='DELIVERED'&&showDeliver?'<span style="text-decoration:line-through;opacity:0.6">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+'</span>':(isAscend(r)?'[A] ':'')+escapeHTML(r.name))+(isApprox?' <span style="font-size:var(--fz9,9px);background:var(--warn-bg);color:var(--warn-tx);border-radius:4px;padding:2px 5px;margin-left:4px">~APPROX</span>':'')+(isAscend(r)?'<span style="font-size:var(--fz11,11px);background:rgba(99,179,237,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-family:\'JetBrains Mono\',monospace"><i class="fa-solid fa-plane" aria-hidden="true"></i> ASCEND</span>':'')+(r.not_returning_with_makers_air?' '+OTHER_BOAT_DASH_ICON_HTML:'')+(r.isOfflinePending?'<span style="font-size:var(--fz11,11px);background:var(--warn-bg);color:var(--warn-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace" title="Saved locally, not yet on the server"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> PENDING SYNC</span>':'')+(showCarwashBadge?carwashBadgeHtml(r):'')+(ftaOn?'<span class="fta-chip">NEW TAG</span>':'')+'</div>'+
             '<div class="dc-c">'+escapeHTML(r.car)+' · '+escapeHTML(fmtP(r.phone))+'</div>'+
             // Day trip (owner 2026-11-06): say it on the card, and whether the guest already has the key.
             (isDayTripRow(r)&&r.status!=='DELIVERED'&&r.status!=='ARCHIVED'?'<div class="dc-dt"><span class="dc-dt-chip"><i class="fa-solid fa-plane" aria-hidden="true"></i> DAY TRIP</span>'+(r.key_with_guest?'<span class="dc-dt-chip key"><i class="fa-solid fa-key" aria-hidden="true"></i> KEY WITH PASSENGER</span>':'')+'</div>':'')+
@@ -3756,7 +3756,7 @@ function renderDay() {
           var g=tailTimeCounts[key];
           var h=parseInt(time.split(':')[0],10),mn=time.split(':')[1]||'00';
           var tf=(h%12||12)+':'+mn+(h>=12?' PM':' AM');
-          banner='<div style="background:rgba(231,76,60,0.1);border-left:3px solid var(--red);padding:7px 12px;font-size:12px;font-weight:700;color:var(--red);margin:4px 0 2px;border-radius:0 6px 6px 0"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> '+escapeHTML(g.tail)+' GROUP: '+g.count+' passengers • '+escapeHTML(tf)+'</div>';
+          banner='<div style="background:rgba(231,76,60,0.1);border-left:3px solid var(--red);padding:7px 12px;font-size:var(--fz12,12px);font-weight:700;color:var(--red);margin:4px 0 2px;border-radius:0 var(--rz6,6px) var(--rz6,6px) 0"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> '+escapeHTML(g.tail)+' GROUP: '+g.count+' passengers • '+escapeHTML(tf)+'</div>';
         }
       }
       return banner+mkCards([r],'cm','',false,true,false,true,false,true,false,true);
@@ -4074,16 +4074,16 @@ function showArchiveStep1_2025(){
     '<h2><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive 2025 Records</h2>'+
     '<p class="msub">Step 1 of 3</p>'+
     (c>0?
-      '<div style="background:var(--warn-bg);border:1px solid rgba(184,121,10,0.35);border-radius:10px;padding:16px;margin-bottom:20px;text-align:center;">'+
-        '<div style="font-size:32px;font-weight:800;color:var(--warn-tx);font-family:\'Sora\',sans-serif">'+c+'</div>'+
-        '<div style="font-size:12px;color:var(--mu)">pending records from 2025 found</div>'+
+      '<div style="background:var(--warn-bg);border:1px solid rgba(184,121,10,0.35);border-radius:var(--rz10,10px);padding:16px;margin-bottom:20px;text-align:center;">'+
+        '<div style="font-size:var(--fz32,32px);font-weight:800;color:var(--warn-tx);font-family:\'Sora\',sans-serif">'+c+'</div>'+
+        '<div style="font-size:var(--fz12,12px);color:var(--mu)">pending records from 2025 found</div>'+
       '</div>'+
       '<div class="mact">'+
         '<button class="btnp" onclick="showArchiveNameStep(\'Step 2 of 3 — Enter your name.\')">Continue &#8594;</button>'+
         '<button class="btnc" onclick="closeArchiveModal()">Cancel</button>'+
       '</div>'
     :
-      '<div style="text-align:center;padding:20px;color:var(--mu);font-size:13px">No pending records from 2025 found.</div>'+
+      '<div style="text-align:center;padding:20px;color:var(--mu);font-size:var(--fz13,13px)">No pending records from 2025 found.</div>'+
       '<div class="mact"><button class="btnc" onclick="closeArchiveModal()">Close</button></div>'
     );
 }
@@ -4112,9 +4112,9 @@ function showArchiveConfirm(){
   document.getElementById('archiveModalContent').innerHTML=
     '<h2><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive Records</h2>'+
     '<p class="msub" style="margin-bottom:16px">Archive '+c+' record'+(c===1?'':'s')+'?</p>'+
-    '<div style="background:rgba(111,106,96,0.08);border:1px solid rgba(111,106,96,0.2);border-radius:10px;padding:14px;margin-bottom:20px;">'+
-      '<div style="font-size:10px;color:var(--mu);margin-bottom:4px;font-family:\'JetBrains Mono\',monospace;text-transform:uppercase;letter-spacing:.5px">Archived By</div>'+
-      '<div style="font-size:16px;font-weight:800;color:var(--tx);font-family:\'Sora\',sans-serif;">'+escapeHTML(_pendingArchivedBy)+'</div>'+
+    '<div style="background:rgba(111,106,96,0.08);border:1px solid rgba(111,106,96,0.2);border-radius:var(--rz10,10px);padding:14px;margin-bottom:20px;">'+
+      '<div style="font-size:var(--fz10,10px);color:var(--mu);margin-bottom:4px;font-family:\'JetBrains Mono\',monospace;text-transform:uppercase;letter-spacing:.5px">Archived By</div>'+
+      '<div style="font-size:var(--fz16,16px);font-weight:800;color:var(--tx);font-family:\'Sora\',sans-serif;">'+escapeHTML(_pendingArchivedBy)+'</div>'+
     '</div>'+
     '<div class="mact">'+
       '<button class="btnp" onclick="doArchive()"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> ARCHIVE</button>'+
@@ -4368,9 +4368,9 @@ function isAscend(r){return !!(r&&String(r.ticket||'').match(/^A-/));}
 // name-badge slot/style as the existing ~APPROX/ASCEND/PENDING SYNC
 // tags, just a new value, never gated by or gating those.
 function carwashBadgeHtml(r){
-  if(r.carwash_status==='CARWASH') return '<span style="font-size:9px;background:rgba(52,152,219,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace"><i class="fa-solid fa-soap" aria-hidden="true"></i> CAR WASH</span>';
-  if(r.carwash_status==='SEND_PRICE') return '<span style="font-size:9px;background:rgba(140,82,255,0.18);color:#7C4DFF;border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace"><i class="fa-solid fa-comment" aria-hidden="true"></i> SEND PRICE</span>';
-  if(r.carwash_status==='WASHED') return '<span style="font-size:9px;background:rgba(111,106,96,0.15);color:var(--mu);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:600;font-family:\'JetBrains Mono\',monospace">&#10003; WASHED</span>';
+  if(r.carwash_status==='CARWASH') return '<span style="font-size:var(--fz9,9px);background:rgba(52,152,219,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace"><i class="fa-solid fa-soap" aria-hidden="true"></i> CAR WASH</span>';
+  if(r.carwash_status==='SEND_PRICE') return '<span style="font-size:var(--fz9,9px);background:rgba(140,82,255,0.18);color:#7C4DFF;border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace"><i class="fa-solid fa-comment" aria-hidden="true"></i> SEND PRICE</span>';
+  if(r.carwash_status==='WASHED') return '<span style="font-size:var(--fz9,9px);background:rgba(111,106,96,0.15);color:var(--mu);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:600;font-family:\'JetBrains Mono\',monospace">&#10003; WASHED</span>';
   return '';
 }
 function getNextAscendTicket(){
@@ -4761,7 +4761,7 @@ function vsRenderWorking(){
   var active=_vsShifts.filter(function(s){return !s.clock_out_at;});
   var done=_vsShifts.filter(function(s){return !!s.clock_out_at;});
   if(_vsShifts.length===0){
-    wrap.innerHTML='<div style="text-align:center;color:var(--mu);padding:20px;font:400 13px \'Inter\',sans-serif">No valets clocked in today.</div>';
+    wrap.innerHTML='<div style="text-align:center;color:var(--mu);padding:20px;font:400 var(--fz13,13px) \'Inter\',sans-serif">No valets clocked in today.</div>';
     return;
   }
   var html='';
@@ -4774,12 +4774,12 @@ function vsRenderWorking(){
         +'<div class="vs-worker-name">'+escapeHTML(s.valet_name)+'</div>'
         +'<div class="vs-worker-time"><i class="fa-solid fa-right-to-bracket"></i> '+vsFmt12(tin)+'</div>'
         +'</div>'
-        +'<div class="vs-worker-status"><i class="fa-solid fa-circle" style="color:var(--ok);font-size:8px"></i> Active</div>'
+        +'<div class="vs-worker-status"><i class="fa-solid fa-circle" style="color:var(--ok);font-size:var(--fz8,8px)"></i> Active</div>'
         +'</div>';
     }
   }
   if(done.length>0){
-    html+='<div style="font:600 10px \'Sora\',sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--mu);margin:12px 0 6px">Completed</div>';
+    html+='<div style="font:600 var(--fz10,10px) \'Sora\',sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--mu);margin:12px 0 6px">Completed</div>';
     for(var j=0;j<done.length;j++){
       var d=done[j];
       var ti=vsExtractTime(d.clock_in_at);
@@ -6636,7 +6636,7 @@ function renderMessagesWorkspace() {
   }
   list.innerHTML = all.map(function(r, idx) {
     var cls = _msgStateClass[r.state] || 'pending';
-    var histTag = r.source === 'historical' ? ' <span style="font-size:9px;color:var(--mu);font-weight:400">(historical — body not saved)</span>' : '';
+    var histTag = r.source === 'historical' ? ' <span style="font-size:var(--fz9,9px);color:var(--mu);font-weight:400">(historical — body not saved)</span>' : '';
     return '<div class="msg-row" onclick="openMsgDetail(' + idx + ')" data-idx="' + idx + '">' +
       '<div class="msg-row-main">' +
         '<div class="msg-row-name">' + escapeHTML(r.passengerName || '—') + histTag + '</div>' +
@@ -6865,7 +6865,7 @@ function renderMockSmsHistoryPanel() {
       '<td>' + escapeHTML(m.templateKey || '—') + '</td>' +
       '<td>' + escapeHTML(m.phoneE164 || m.phoneOriginal || '—') + '</td>' +
       '<td><span class="mock-sms-status mock-sms-status-' + statusCls + '">' + mockSmsStatusLabel(m.status) + '</span></td>' +
-      '<td style="font-family:\'JetBrains Mono\',monospace;font-size:10px">' + escapeHTML(m.id) + '</td>' +
+      '<td style="font-family:\'JetBrains Mono\',monospace;font-size:var(--fz10,10px)">' + escapeHTML(m.id) + '</td>' +
       '</tr>';
   }).join('');
 }
@@ -6905,7 +6905,7 @@ function openFreeformComposeModal(r){
   document.getElementById('freeformComposeMeta').innerHTML=
     '<div class="cst-meta">'+escapeHTML(r.name||'—')+'</div>'+
     '<div class="cst-eta">Ticket: '+escapeHTML(r.ticket||'—')+' · '+escapeHTML(isAscend(r)?'Ascend':'Farber Parking, valet at FXE')+'</div>'+
-    '<div style="font-size:11px;color:var(--mu);margin-top:6px">This is never auto-generated — type exactly what should be sent, then Continue to review and simulate.</div>';
+    '<div style="font-size:var(--fz11,11px);color:var(--mu);margin-top:6px">This is never auto-generated — type exactly what should be sent, then Continue to review and simulate.</div>';
   var ta=document.getElementById('freeformComposeText');
   ta.value='';
   document.getElementById('freeformComposeOv').classList.add('on');
@@ -9856,7 +9856,7 @@ function showDet(id){
   var hangCounts=computeHangarCounts();
   var hangH=VEHICLE_LOCATIONS.map(function(h){return '<div class="ho'+(r.loc===h?' on':'')+' ho-item" data-rid="'+r.id+'" data-h="'+h+'">'+h+' <span class="lb-count">('+(hangCounts[h]||0)+')</span></div>';}).join('');
   var histH='';
-  if(hist.length>1){histH='<div class="htitle">Visit History ('+hist.length+' visit'+(hist.length>1?'s':'')+' - all contacts)</div><div class="hlist">'+hist.map(function(h){return '<div class="hi" style="flex-direction:column;gap:3px;align-items:flex-start"><div style="display:flex;justify-content:space-between;width:100%"><span class="h-tk">'+escapeHTML(h.ticket)+'</span><span class="h-dt">'+escapeHTML(fmtA(h.ts))+'</span></div><div style="font-size:11px;color:var(--mu)">'+escapeHTML(h.car)+(h.phone?' · '+escapeHTML(fmtP(h.phone)):'')+'</div><div style="font-size:10px;color:'+(h.status==='DELIVERED'?'var(--ok)':'var(--acc)')+'">'+escapeHTML(h.status)+'</div></div>';}).join('')+'</div>';}
+  if(hist.length>1){histH='<div class="htitle">Visit History ('+hist.length+' visit'+(hist.length>1?'s':'')+' - all contacts)</div><div class="hlist">'+hist.map(function(h){return '<div class="hi" style="flex-direction:column;gap:3px;align-items:flex-start"><div style="display:flex;justify-content:space-between;width:100%"><span class="h-tk">'+escapeHTML(h.ticket)+'</span><span class="h-dt">'+escapeHTML(fmtA(h.ts))+'</span></div><div style="font-size:var(--fz11,11px);color:var(--mu)">'+escapeHTML(h.car)+(h.phone?' · '+escapeHTML(fmtP(h.phone)):'')+'</div><div style="font-size:var(--fz10,10px);color:'+(h.status==='DELIVERED'?'var(--ok)':'var(--acc)')+'">'+escapeHTML(h.status)+'</div></div>';}).join('')+'</div>';}
   setTimeout(function(){ loadReturnReviews().then(function(){ refreshReturnReviewBanner(id); }); },0);
   // Owner 2026-11-20 ("quando clica no nome do passageiro aparece tudo na versão antiga"): new car card, same
   // look as the check-in tag. Every old action stays — the rarely used ones sit in sections that open on tap.
@@ -9917,15 +9917,15 @@ function showDet(id){
       '<div class="dgrid">'+
       '<div class="di editable" data-field="ticket"><div class="di-l">Ticket ✎</div><div class="di-v" style="color:var(--tx-gold)">'+escapeHTML(r.ticket||'—')+'</div></div>'+
       '<div class="di editable" data-field="status"><div class="di-l">Status ✎</div><div class="di-v">'+escapeHTML(r.status||'—')+'</div></div>'+
-      '<div class="di editable" data-field="ret" data-raw="'+escapeHTML(tsToDateInput(r.ret))+'"><div class="di-l">Return ✎</div><div class="di-v" style="font-size:12px;'+retC+'">'+escapeHTML(retDisp)+'</div></div>'+
-      '<div class="di editable" data-field="ts" data-raw="'+escapeHTML(tsToDateInput(r.ts))+'"><div class="di-l">Arrived ✎</div><div class="di-v" style="font-size:12px">'+escapeHTML(fmtA(r.ts))+'</div></div>'+
+      '<div class="di editable" data-field="ret" data-raw="'+escapeHTML(tsToDateInput(r.ret))+'"><div class="di-l">Return ✎</div><div class="di-v" style="font-size:var(--fz12,12px);'+retC+'">'+escapeHTML(retDisp)+'</div></div>'+
+      '<div class="di editable" data-field="ts" data-raw="'+escapeHTML(tsToDateInput(r.ts))+'"><div class="di-l">Arrived ✎</div><div class="di-v" style="font-size:var(--fz12,12px)">'+escapeHTML(fmtA(r.ts))+'</div></div>'+
       '<div class="di editable" style="grid-column:1/-1" data-field="name"><div class="di-l">Name ✎</div><div class="di-v">'+escapeHTML(r.name)+'</div></div>'+
       '<div class="di editable" style="grid-column:1/-1" data-field="phone"><div class="di-l">Phone ✎</div><div class="di-v">'+escapeHTML(fmtP(r.phone))+'</div></div>'+
       '<div class="di editable" style="grid-column:1/-1" data-field="car"><div class="di-l">Car ✎</div><div class="di-v">'+escapeHTML(r.car||'')+'</div></div>'+
       (r.plate?'<div class="di" style="grid-column:1/-1"><div class="di-l">Plate</div><div class="di-v">'+escapeHTML(r.plate+(r.plate_state?' · '+r.plate_state:''))+'</div></div>':'')+
       '<div class="di editable" style="grid-column:1/-1" data-field="color"><div class="di-l">Color ✎</div><div class="di-v">'+escapeHTML(r.color||'—')+'</div></div>'+
       '<div class="di editable" style="grid-column:1/-1" data-field="loc" data-raw="'+escapeHTML(r.loc||'')+'"><div class="di-l">Location ✎</div><div class="di-v">'+escapeHTML(r.loc||'—')+'</div></div>'+
-      '<div class="di editable" style="grid-column:1/-1" data-field="obs"><div class="di-l">Notes ✎</div><div class="di-v" style="font-size:12px">'+escapeHTML(r.obs||'—')+'</div></div>'+
+      '<div class="di editable" style="grid-column:1/-1" data-field="obs"><div class="di-l">Notes ✎</div><div class="di-v" style="font-size:var(--fz12,12px)">'+escapeHTML(r.obs||'—')+'</div></div>'+
       '<div class="di" style="grid-column:1/-1"><div class="di-l">Car wash</div>'+
         '<div class="di-v"><div class="lbs" id="editCarwashGroup" data-current="'+(r.carwash_status||'')+'">'+
           '<div class="carwash-btn'+(r.carwash_status==='CARWASH'?' on':'')+'" onclick="editSelCarwash(this,\'CARWASH\')"><i class="fa-solid fa-soap" aria-hidden="true"></i> Car wash</div>'+
@@ -11342,11 +11342,11 @@ function customsPhotoPrompt(r){
   var el = document.createElement('div'); el.id = 'cpPrompt';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Photo for the valet pass');
   el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9000;background:#fff;border:1px solid #D6D0C3;border-radius:14px;box-shadow:0 12px 30px -12px rgba(14,14,13,.45);padding:14px 16px;max-width:520px;margin:0 auto;font-family:Inter,sans-serif';
-  el.innerHTML = '<div style="font-weight:800;color:var(--navy);font-size:15px"><i class="fa-solid fa-camera" aria-hidden="true"></i> Photo of the car at Customs?</div>' +
-    '<div style="color:var(--mu);font-size:13px;margin:4px 0 10px">' + escapeHTML(r.name || '') + ' sees it on the valet pass. Take a photo or pick one from the library.</div>' +
-    '<div style="display:flex;gap:8px"><label style="flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:var(--navy);color:#fff;font-weight:800;cursor:pointer">Add photo' +
+  el.innerHTML = '<div style="font-weight:800;color:var(--navy);font-size:var(--fz15,15px)"><i class="fa-solid fa-camera" aria-hidden="true"></i> Photo of the car at Customs?</div>' +
+    '<div style="color:var(--mu);font-size:var(--fz13,13px);margin:4px 0 10px">' + escapeHTML(r.name || '') + ' sees it on the valet pass. Take a photo or pick one from the library.</div>' +
+    '<div style="display:flex;gap:8px"><label style="flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:var(--rz10,10px);background:var(--navy);color:#fff;font-weight:800;cursor:pointer">Add photo' +
     '<input type="file" accept="image/*" style="display:none"></label>' +
-    '<button type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid #D6D0C3;background:#fff;font-weight:700;color:var(--navy)">Skip</button></div>';
+    '<button type="button" style="min-height:44px;padding:0 16px;border-radius:var(--rz10,10px);border:1.5px solid #D6D0C3;background:#fff;font-weight:700;color:var(--navy)">Skip</button></div>';
   document.body.appendChild(el);
   el.querySelector('button').onclick = function(){ el.remove(); };
   el.querySelector('input').onchange = function(){ var inp = this; vpPhotoPick(r.id, inp).finally(function(){ el.remove(); }); };
@@ -11384,9 +11384,9 @@ function openTipSms(id, tipReceived){
 
 function deliveryMethodHtml(type){
   var t=String(type||'NORMAL').toUpperCase();
-  if(t==='LOCKBOX') return '<span class="cr-badge" style="background:var(--gold-bg);color:var(--tx-gold);border:1px solid rgba(138,113,56,0.4);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700"><i class="fa-solid fa-lock" aria-hidden="true"></i> LOCKBOX</span>';
-  if(t==='CUSTOMS') return '<span class="cr-badge" style="background:var(--blue-bg);color:var(--blue-tx);border:1px solid rgba(27,102,253,0.35);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> CUSTOMS</span>';
-  return '<span class="cr-badge cr-normal" style="border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> NORMAL</span>';
+  if(t==='LOCKBOX') return '<span class="cr-badge" style="background:var(--gold-bg);color:var(--tx-gold);border:1px solid rgba(138,113,56,0.4);border-radius:var(--rz6,6px);padding:2px 8px;font-size:var(--fz12,12px);font-weight:700"><i class="fa-solid fa-lock" aria-hidden="true"></i> LOCKBOX</span>';
+  if(t==='CUSTOMS') return '<span class="cr-badge" style="background:var(--blue-bg);color:var(--blue-tx);border:1px solid rgba(27,102,253,0.35);border-radius:var(--rz6,6px);padding:2px 8px;font-size:var(--fz12,12px);font-weight:700"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> CUSTOMS</span>';
+  return '<span class="cr-badge cr-normal" style="border-radius:var(--rz6,6px);padding:2px 8px;font-size:var(--fz12,12px);font-weight:700"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i> NORMAL</span>';
 }
 // Tip status display — uses strict true/false/else checks throughout so a
 // recorded "No" (false) can never be confused with "Not recorded" (null).
@@ -11982,7 +11982,7 @@ function updateReportPreview(){
   var ptEl=document.getElementById('reportPreviewTable');
   if(!ptEl) return;
   if(!rows.length){ptEl.innerHTML='<div style="padding:20px;text-align:center;color:var(--mu)">No records for this filter</div>';return;}
-  var h='<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="border-bottom:1px solid var(--b)">'+
+  var h='<table style="width:100%;border-collapse:collapse;font-size:var(--fz12,12px)"><thead><tr style="border-bottom:1px solid var(--b)">'+
     '<th style="padding:8px;text-align:left;color:var(--mu);font-weight:400">Name</th>'+
     '<th style="padding:8px;text-align:left;color:var(--mu);font-weight:400">Ticket</th>'+
     '<th style="padding:8px;text-align:left;color:var(--mu);font-weight:400">Car</th>'+
@@ -11995,12 +11995,12 @@ function updateReportPreview(){
       '<td style="padding:8px">'+escapeHTML(r.name)+'</td>'+
       '<td style="padding:8px;color:var(--tx-gold);font-family:monospace">'+escapeHTML(r.ticket)+'</td>'+
       '<td style="padding:8px;color:var(--mu)">'+escapeHTML(r.car)+'</td>'+
-      '<td style="padding:8px;font-size:11px">'+escapeHTML(fmtD(r.ret))+'</td>'+
+      '<td style="padding:8px;font-size:var(--fz11,11px)">'+escapeHTML(fmtD(r.ret))+'</td>'+
       '<td style="padding:8px"><span class="badge '+(r.status==='PENDING'?'bp':r.status==='DELIVERED'?'bd':'bn')+'">'+escapeHTML(r.status)+'</span></td>'+
-      '<td style="padding:8px;font-size:11px;color:var(--mu)">'+escapeHTML(r.delivery_type||'-')+'</td>'+
+      '<td style="padding:8px;font-size:var(--fz11,11px);color:var(--mu)">'+escapeHTML(r.delivery_type||'-')+'</td>'+
     '</tr>';
   });
-  if(rows.length>50) h+='<tr><td colspan="6" style="padding:10px;text-align:center;color:var(--mu);font-size:11px">...and '+(rows.length-50)+' more</td></tr>';
+  if(rows.length>50) h+='<tr><td colspan="6" style="padding:10px;text-align:center;color:var(--mu);font-size:var(--fz11,11px)">...and '+(rows.length-50)+' more</td></tr>';
   h+='</tbody></table>';
   ptEl.innerHTML=h;
 }
@@ -12026,11 +12026,11 @@ function genReport(type,mode){
   }).join('');
   var printWin=window.open('','_blank');
   printWin.document.write('<!DOCTYPE html><html><head><title>Valet Report - '+typeLabel+'</title><style>body{font-family:Arial,sans-serif;margin:20px;color:#000}.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;border-bottom:3px solid #0E0E0D;padding-bottom:16px}.header-left h1{color:#0E0E0D;font-size:22px;margin:0 0 4px}.report-title{background:#0E0E0D;color:white;padding:8px 14px;border-radius:6px;font-size:13px;font-weight:bold;margin-bottom:16px;display:inline-block}table{width:100%;border-collapse:collapse;font-size:11px}th{background:#0E0E0D;color:white;padding:7px 8px;text-align:left}td{padding:6px 8px;border-bottom:1px solid #eee}tr:nth-child(even) td{background:#f9f9f9}@media print{button{display:none}}</style></head><body>'+
-    '<div class="header"><div class="header-left"><h1>AIRVALET BY FARBER PARKING</h1><p>Passenger & Vehicle Control System</p></div><div style="text-align:right;font-size:11px;color:#666"><strong>'+reportDate+'</strong><br>Total: '+rows.length+'</div></div>'+
+    '<div class="header"><div class="header-left"><h1>AIRVALET BY FARBER PARKING</h1><p>Passenger & Vehicle Control System</p></div><div style="text-align:right;font-size:var(--fz11,11px);color:#666"><strong>'+reportDate+'</strong><br>Total: '+rows.length+'</div></div>'+
     '<div class="report-title">'+typeLabel+'</div>'+
     '<table><thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Ticket</th><th>Car</th><th>Location</th><th>Return Date</th><th>Status</th><th>Delivery</th><th>Flight Info</th><th>OBS</th></tr></thead><tbody>'+rowsHtml+'</tbody></table>'+
-    '<div style="margin-top:20px;font-size:10px;color:#999;text-align:center;border-top:1px solid #eee;padding-top:10px">AirValet by Farber Parking | Confidential | '+rows.length+' records</div>'+
-    '<br><button onclick="window.print()" style="background:#0E0E0D;color:white;border:none;padding:10px 20px;border-radius:6px;cursor:pointer;font-size:14px;">🖨 Print / Save as PDF</button>'+
+    '<div style="margin-top:20px;font-size:var(--fz10,10px);color:#999;text-align:center;border-top:1px solid #eee;padding-top:10px">AirValet by Farber Parking | Confidential | '+rows.length+' records</div>'+
+    '<br><button onclick="window.print()" style="background:#0E0E0D;color:white;border:none;padding:10px 20px;border-radius:var(--rz6,6px);cursor:pointer;font-size:var(--fz14,14px);">🖨 Print / Save as PDF</button>'+
     '</body></html>');
   printWin.document.close();
   if(mode!=='share') setTimeout(function(){printWin.print();},500);
@@ -12213,7 +12213,7 @@ function requestReturnDateChangeReason(ctx, performSave){
     var oldDisp=formatLogDate(ctx.oldDate), newDisp=formatLogDate(ctx.newDate);
     document.getElementById('retReasonPanel').innerHTML=
       '<h2>Return Date Change Reason</h2>'+
-      '<div style="font-size:12px;color:var(--mu);margin-bottom:14px;line-height:1.6">'+
+      '<div style="font-size:var(--fz12,12px);color:var(--mu);margin-bottom:14px;line-height:1.6">'+
         'Passenger: <strong style="color:var(--tx)">'+escapeHTML(ctx.passengerName||'')+'</strong><br>'+
         'Ticket: <strong style="color:var(--tx)">'+escapeHTML(ctx.ticket||'')+'</strong><br>'+
         'Previous Return Date: <strong style="color:var(--tx)">'+escapeHTML(oldDisp)+'</strong><br>'+
@@ -12221,9 +12221,9 @@ function requestReturnDateChangeReason(ctx, performSave){
       '</div>'+
       '<p class="msub" style="margin-bottom:10px">Please explain why the passenger’s return date is being changed. This note will be permanently stored in the passenger’s records.</p>'+
       '<textarea id="retReasonText" maxlength="500" rows="4" placeholder="e.g. Passenger replied by text and confirmed that they will return Tuesday." '+
-        'style="width:100%;background:var(--s2);border:1.5px solid var(--b);border-radius:10px;padding:10px 12px;color:var(--tx);font-size:13px;outline:none;resize:vertical;font-family:inherit;box-sizing:border-box"></textarea>'+
-      '<div id="retReasonCounter" style="text-align:right;font-size:11px;color:var(--mu);margin-top:4px">0 / 500</div>'+
-      '<div id="retReasonError" style="display:none;color:var(--red);font-size:12px;margin-top:8px"></div>'+
+        'style="width:100%;background:var(--s2);border:1.5px solid var(--b);border-radius:var(--rz10,10px);padding:10px 12px;color:var(--tx);font-size:var(--fz13,13px);outline:none;resize:vertical;font-family:inherit;box-sizing:border-box"></textarea>'+
+      '<div id="retReasonCounter" style="text-align:right;font-size:var(--fz11,11px);color:var(--mu);margin-top:4px">0 / 500</div>'+
+      '<div id="retReasonError" style="display:none;color:var(--red);font-size:var(--fz12,12px);margin-top:8px"></div>'+
       '<div class="mact">'+
         '<button class="btnp" id="retReasonConfirmBtn" type="button">Confirm Date Change</button>'+
         '<button class="btnc" id="retReasonCancelBtn" type="button">Cancel</button>'+
@@ -12781,7 +12781,7 @@ function renderSmsAdmin(){
   var order = { pending: 0, approved: 1, revoked: 2 };
   devs = devs.slice().sort(function(a, b){ return (order[a.status] - order[b.status]) || String(b.requested_at).localeCompare(String(a.requested_at)); });
   var mine = _smsDev && _smsDev.device_id;
-  dl.innerHTML = '<div class="smsadm-t" style="font-size:14px;margin-bottom:8px">Devices</div>' + (devs.length ? devs.map(function(d){
+  dl.innerHTML = '<div class="smsadm-t" style="font-size:var(--fz14,14px);margin-bottom:8px">Devices</div>' + (devs.length ? devs.map(function(d){
     var chip = d.status === 'approved' ? '<span class="smschip ok">AUTHORIZED</span>' : d.status === 'pending' ? '<span class="smschip wait">WAITING</span>' : '<span class="smschip off">REMOVED</span>';
     var acts = d.status === 'pending'
       ? '<button class="smsbtn go" onclick="smsAdmDecide(\'' + d.id + '\',\'approved\')">Approve</button><button class="smsbtn stop" onclick="smsAdmDecide(\'' + d.id + '\',\'revoked\')">Reject</button>'
@@ -12803,7 +12803,7 @@ var SMS_AUDIT_TEXT = {
 function smsAdmAuditHtml(){
   var a = _smsAdm.audit;
   if (!Array.isArray(a)) return '';
-  return '<div class="smsadm-t" style="font-size:14px;margin:18px 0 8px">Recent activity</div>' + (a.length
+  return '<div class="smsadm-t" style="font-size:var(--fz14,14px);margin:18px 0 8px">Recent activity</div>' + (a.length
     ? '<div class="smsadm-log">' + a.map(function(r){
         return '<div class="smsadm-log-r"><span class="smsadm-log-t">' + escapeHTML(smsFmtTime(r.at)) + '</span><span><b>' + escapeHTML(SMS_AUDIT_TEXT[r.action] || r.action) + '</b>'
           + (r.device_label ? ' — ' + escapeHTML(r.device_label) : '') + (r.actor_role ? ' <span class="smsadm-log-by">by ' + escapeHTML(r.actor_role) + '</span>' : '') + '</span></div>';
@@ -12876,18 +12876,18 @@ function renderUserAccessTable(rows){
       return '<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+r+'</option>';
     }).join('');
     var roleCell = u.is_protected
-      ? '<span style="font-family:\'JetBrains Mono\',monospace;font-size:12px;">'+escapeHTML(u.role)+'</span>'
-      : '<select onchange="onUserAccessRoleChange(this,\''+u.id+'\')" style="background:var(--s);border:1px solid var(--b);border-radius:8px;padding:7px 9px;color:var(--tx);font-size:13px;font-family:\'Sora\',sans-serif;outline:none;">'+roleOptions+'</select>';
+      ? '<span style="font-family:\'JetBrains Mono\',monospace;font-size:var(--fz12,12px);">'+escapeHTML(u.role)+'</span>'
+      : '<select onchange="onUserAccessRoleChange(this,\''+u.id+'\')" style="background:var(--s);border:1px solid var(--b);border-radius:var(--rz8,8px);padding:7px 9px;color:var(--tx);font-size:var(--fz13,13px);font-family:\'Sora\',sans-serif;outline:none;">'+roleOptions+'</select>';
     var statusCell = u.is_protected
-      ? '<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#e86030;"><i class="fa-solid fa-lock" aria-hidden="true"></i> Protected</span>'
+      ? '<span style="display:inline-flex;align-items:center;gap:4px;font-size:var(--fz11,11px);font-weight:700;color:#e86030;"><i class="fa-solid fa-lock" aria-hidden="true"></i> Protected</span>'
       : (u.is_active
-          ? '<span style="font-size:11px;color:var(--mu);">Active</span>'
-          : '<span style="font-size:11px;font-weight:700;color:var(--red);">Disabled</span>');
+          ? '<span style="font-size:var(--fz11,11px);color:var(--mu);">Active</span>'
+          : '<span style="font-size:var(--fz11,11px);font-weight:700;color:var(--red);">Disabled</span>');
     var actionsCell = '';
     if(!u.is_protected){
       actionsCell =
-        '<button onclick="onUserAccessToggleActive(this,\''+u.id+'\','+(u.is_active?'false':'true')+')" style="background:'+(u.is_active?'rgba(192,57,43,0.08)':'rgba(26,158,106,0.1)')+';border:1px solid '+(u.is_active?'rgba(192,57,43,0.3)':'rgba(26,158,106,0.35)')+';color:'+(u.is_active?'var(--red)':'var(--ok)')+';border-radius:7px;padding:5px 10px;font-size:11px;font-weight:700;font-family:Sora,sans-serif;cursor:pointer;margin-right:6px;">'+(u.is_active?'Disable':'Enable')+'</button>'+
-        '<button onclick="onUserAccessDelete(this,\''+u.id+'\',\''+escapeHTML(u.username||'')+'\')" style="background:rgba(192,57,43,0.08);border:1px solid rgba(192,57,43,0.3);color:var(--red);border-radius:7px;padding:5px 10px;font-size:11px;font-weight:700;font-family:Sora,sans-serif;cursor:pointer;">Delete</button>';
+        '<button onclick="onUserAccessToggleActive(this,\''+u.id+'\','+(u.is_active?'false':'true')+')" style="background:'+(u.is_active?'rgba(192,57,43,0.08)':'rgba(26,158,106,0.1)')+';border:1px solid '+(u.is_active?'rgba(192,57,43,0.3)':'rgba(26,158,106,0.35)')+';color:'+(u.is_active?'var(--red)':'var(--ok)')+';border-radius:var(--rz7,7px);padding:5px 10px;font-size:var(--fz11,11px);font-weight:700;font-family:Sora,sans-serif;cursor:pointer;margin-right:6px;">'+(u.is_active?'Disable':'Enable')+'</button>'+
+        '<button onclick="onUserAccessDelete(this,\''+u.id+'\',\''+escapeHTML(u.username||'')+'\')" style="background:rgba(192,57,43,0.08);border:1px solid rgba(192,57,43,0.3);color:var(--red);border-radius:var(--rz7,7px);padding:5px 10px;font-size:var(--fz11,11px);font-weight:700;font-family:Sora,sans-serif;cursor:pointer;">Delete</button>';
     }
     return '<tr style="border-bottom:1px solid var(--b);">'+
       '<td style="padding:9px 10px;font-weight:700;">'+escapeHTML(u.username||'')+'</td>'+
@@ -13736,7 +13736,7 @@ async function generateOperationsReport(){
       '<td style="text-align:center">'+wdAvgCI[i].toFixed(1)+'<\/td>'+
       '<td style="text-align:center">'+wdAvgDel[i].toFixed(1)+'<\/td>'+
       '<td style="text-align:center;font-weight:700;color:#1F1E1B">'+avgOps[i].toFixed(1)+'<\/td>'+
-      '<td style="text-align:center;font-size:14px">'+(avgOps[i]===maxOpsVal?'🔥':avgOps[i]===secondOpsVal?'⚡':'')+'<\/td>'+
+      '<td style="text-align:center;font-size:var(--fz14,14px)">'+(avgOps[i]===maxOpsVal?'🔥':avgOps[i]===secondOpsVal?'⚡':'')+'<\/td>'+
     '<\/tr>';
   }).join('');
 
@@ -13816,7 +13816,7 @@ async function generateOperationsReport(){
     '<title>AirValet by Farber Parking — '+reportTitle+'<\/title>'+
     '<style>'+CSS+'<\/style><\/head><body><div class="page">'+
 
-    '<div class="no-print"><button onclick="window.print()" style="background:#0E0E0D;color:#fff;border:none;padding:10px 20px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">🖨 Save as PDF \/ Print<\/button><\/div>'+
+    '<div class="no-print"><button onclick="window.print()" style="background:#0E0E0D;color:#fff;border:none;padding:10px 20px;border-radius:var(--rz7,7px);font-size:var(--fz13,13px);font-weight:700;cursor:pointer;">🖨 Save as PDF \/ Print<\/button><\/div>'+
 
     '<div class="header">'+
       '<div><h1>AIRVALET BY FARBER PARKING<\/h1>'+
@@ -13837,13 +13837,13 @@ async function generateOperationsReport(){
           '<div class="lbl">Total Deliveries<\/div>'+
         '<\/div>'+
         '<div class="kpi gold">'+
-          '<div class="num" style="font-size:16px">'+mostActiveWD+'<\/div>'+
+          '<div class="num" style="font-size:var(--fz16,16px)">'+mostActiveWD+'<\/div>'+
           '<div class="lbl">Most Active Weekday<\/div>'+
         '<\/div>'+
         '<div class="kpi gold">'+
-          '<div class="num" style="font-size:13px">'+mostActiveHangar+'<\/div>'+
+          '<div class="num" style="font-size:var(--fz13,13px)">'+mostActiveHangar+'<\/div>'+
           '<div class="lbl">Most Active Hangar<\/div>'+
-          '<div style="font-size:10px;color:#6E5A2C;margin-top:3px">'+mostActiveHangarTotal+' check-ins this month<\/div>'+
+          '<div style="font-size:var(--fz10,10px);color:#6E5A2C;margin-top:3px">'+mostActiveHangarTotal+' check-ins this month<\/div>'+
         '<\/div>'+
       '<\/div>'+
     '<\/div>'+
@@ -14014,8 +14014,8 @@ async function loadOlderPassengerChangeHistory(){
 
 function pchOlderButtonHtml(){
   return '<button id="pchOlderBtn" onclick="loadOlderPassengerChangeHistory()" '
-    + 'style="width:100%;margin-top:8px;background:var(--s2);border:1px solid var(--b);border-radius:8px;'
-    + 'padding:9px;font-size:12px;font-weight:700;color:var(--tx);cursor:pointer;font-family:\'Sora\',sans-serif;">'
+    + 'style="width:100%;margin-top:8px;background:var(--s2);border:1px solid var(--b);border-radius:var(--rz8,8px);'
+    + 'padding:9px;font-size:var(--fz12,12px);font-weight:700;color:var(--tx);cursor:pointer;font-family:\'Sora\',sans-serif;">'
     + 'Show Older Changes</button>';
 }
 
@@ -14034,20 +14034,20 @@ function renderPassengerChangeHistory(rows){
     if (row.field_name && (row.old_value != null || row.new_value != null)) {
       var ov = (row.old_value == null || row.old_value === '') ? 'Blank' : row.old_value;
       var nv = (row.new_value == null || row.new_value === '') ? 'Blank' : row.new_value;
-      diffHtml = '<div style="font-size:13px;color:var(--tx);margin-top:2px;word-break:break-word">'
+      diffHtml = '<div style="font-size:var(--fz13,13px);color:var(--tx);margin-top:2px;word-break:break-word">'
         + escapeHTML(ov) + ' → ' + escapeHTML(nv) + '</div>';
     } else if (row.detail) {
-      diffHtml = '<div style="font-size:13px;color:var(--tx);margin-top:2px;word-break:break-word">' + escapeHTML(row.detail) + '</div>';
+      diffHtml = '<div style="font-size:var(--fz13,13px);color:var(--tx);margin-top:2px;word-break:break-word">' + escapeHTML(row.detail) + '</div>';
     }
     var reasonHtml = (row.field_name === 'ret' && prdc && prdc.comment)
-      ? '<div style="font-size:12px;color:var(--tx);margin-top:4px;word-break:break-word">Reason: ' + escapeHTML(prdc.comment) + '</div>'
+      ? '<div style="font-size:var(--fz12,12px);color:var(--tx);margin-top:4px;word-break:break-word">Reason: ' + escapeHTML(prdc.comment) + '</div>'
       : '';
     return '<div style="padding:10px 0;border-bottom:1px solid var(--s2)">'
-      + '<div style="font-size:10px;color:var(--mu);font-family:\'JetBrains Mono\',monospace">' + escapeHTML(String(ts)) + '</div>'
-      + '<div style="font-size:12px;font-weight:800;color:var(--tx-gold);font-family:\'Sora\',sans-serif;letter-spacing:.4px;margin-top:2px">' + escapeHTML(String(fieldLabel)) + '</div>'
+      + '<div style="font-size:var(--fz10,10px);color:var(--mu);font-family:\'JetBrains Mono\',monospace">' + escapeHTML(String(ts)) + '</div>'
+      + '<div style="font-size:var(--fz12,12px);font-weight:800;color:var(--tx-gold);font-family:\'Sora\',sans-serif;letter-spacing:.4px;margin-top:2px">' + escapeHTML(String(fieldLabel)) + '</div>'
       + diffHtml
       + reasonHtml
-      + '<div style="font-size:11px;color:var(--mu);margin-top:4px">Changed by: ' + changedBy + '</div>'
+      + '<div style="font-size:var(--fz11,11px);color:var(--mu);margin-top:4px">Changed by: ' + changedBy + '</div>'
       + '</div>';
   }).join('');
 }
@@ -14128,21 +14128,21 @@ function _renderActivityLogs(logs, container, label) {
     'EARLY RETURN':'var(--pur)','EDITED':'var(--warn)','DELETED':'var(--red)','ARCHIVED':'#6F6A60'
   };
   var warn = overLimit
-    ? '<div style="padding:8px 0 4px;font-size:12px;color:var(--warn-tx);"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> More than 500 results found. Narrow your search.</div>'
+    ? '<div style="padding:8px 0 4px;font-size:var(--fz12,12px);color:var(--warn-tx);"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> More than 500 results found. Narrow your search.</div>'
     : '';
   var html = logs.map(function(log) {
     var color = actionColors[log.action] || 'var(--mu)';
     return '<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--s2);align-items:flex-start;">'
-      + '<div style="min-width:86px;font-family:monospace;font-size:10px;color:var(--mu);padding-top:2px">' + escapeHTML(log.ts||'') + '</div>'
-      + '<div style="min-width:88px;"><span style="background:'+color+';color:#fff;border-radius:4px;padding:2px 6px;font-size:10px;font-family:monospace;font-weight:700">' + escapeHTML(log.action||'') + '</span></div>'
+      + '<div style="min-width:86px;font-family:monospace;font-size:var(--fz10,10px);color:var(--mu);padding-top:2px">' + escapeHTML(log.ts||'') + '</div>'
+      + '<div style="min-width:88px;"><span style="background:'+color+';color:#fff;border-radius:4px;padding:2px 6px;font-size:var(--fz10,10px);font-family:monospace;font-weight:700">' + escapeHTML(log.action||'') + '</span></div>'
       + '<div style="flex:1;min-width:0;">'
-      + '<div style="font-weight:600;font-size:13px">' + escapeHTML(log.passenger||'') + '</div>'
-      + '<div style="font-size:11px;color:var(--mu)">Ticket: <span style="color:var(--tx-gold)">' + escapeHTML(log.ticket||'') + '</span>'
+      + '<div style="font-weight:600;font-size:var(--fz13,13px)">' + escapeHTML(log.passenger||'') + '</div>'
+      + '<div style="font-size:var(--fz11,11px);color:var(--mu)">Ticket: <span style="color:var(--tx-gold)">' + escapeHTML(log.ticket||'') + '</span>'
       + (log.location ? ' · ' + escapeHTML(log.location) : '')
       + (log.detail   ? ' · ' + escapeHTML(log.detail)   : '')
       + '</div></div></div>';
   }).join('');
-  container.innerHTML = '<div style="font-size:11px;color:var(--mu);padding:10px 0">' + label + '</div>' + warn + html;
+  container.innerHTML = '<div style="font-size:var(--fz11,11px);color:var(--mu);padding:10px 0">' + label + '</div>' + warn + html;
 }
 
 function _renderRentalLogs(rows, container) {
@@ -14150,7 +14150,7 @@ function _renderRentalLogs(rows, container) {
   var overLimit = rows.length > LIMIT;
   if (overLimit) rows = rows.slice(0, LIMIT);
   var warn = overLimit
-    ? '<div style="padding:8px 0 4px;font-size:12px;color:var(--warn-tx);"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> More than 500 results found. Narrow your search.</div>'
+    ? '<div style="padding:8px 0 4px;font-size:var(--fz12,12px);color:var(--warn-tx);"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> More than 500 results found. Narrow your search.</div>'
     : '';
   var cards = rows.map(function(r) {
     var dt = r.logged_at ? new Date(r.logged_at) : null;
@@ -14162,11 +14162,11 @@ function _renderRentalLogs(rows, container) {
       name: r.passenger_name, company: r.rental_company,
       flight_date: r.flight_date, vehicle: r.vehicle, color: r.color
     }));
-    return '<div style="background:var(--s);border:1px solid var(--b);border-left:3px solid var(--gold-line);border-radius:10px;padding:12px 14px;margin-bottom:10px;">'
+    return '<div style="background:var(--s);border:1px solid var(--b);border-left:3px solid var(--gold-line);border-radius:var(--rz10,10px);padding:12px 14px;margin-bottom:10px;">'
       + '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">'
-      + '<div><div style="font-size:14px;font-weight:700;color:var(--tx)">' + escapeHTML(r.passenger_name) + '</div>'
-      + '<div style="font-size:11px;color:var(--tx-gold);font-weight:600;margin-top:2px">' + escapeHTML(r.rental_company) + '</div></div>'
-      + '<span style="font-size:10px;background:var(--gold-bg);color:var(--tx-gold);border:1px solid rgba(138,113,56,0.3);border-radius:4px;padding:2px 7px;">rental log</span>'
+      + '<div><div style="font-size:var(--fz14,14px);font-weight:700;color:var(--tx)">' + escapeHTML(r.passenger_name) + '</div>'
+      + '<div style="font-size:var(--fz11,11px);color:var(--tx-gold);font-weight:600;margin-top:2px">' + escapeHTML(r.rental_company) + '</div></div>'
+      + '<span style="font-size:var(--fz10,10px);background:var(--gold-bg);color:var(--tx-gold);border:1px solid rgba(138,113,56,0.3);border-radius:4px;padding:2px 7px;">rental log</span>'
       + '</div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-bottom:10px;">'
       + _rlField('Flight Date', fd)
@@ -14175,17 +14175,17 @@ function _renderRentalLogs(rows, container) {
       + _rlField('Logged by', r.logged_by || '—')
       + '</div>'
       + '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--b);">'
-      + '<div style="font-size:10px;color:var(--mu)">Logged: ' + escapeHTML(dtStr) + '</div>'
+      + '<div style="font-size:var(--fz10,10px);color:var(--mu)">Logged: ' + escapeHTML(dtStr) + '</div>'
       + '<button onclick="reprintRentalLog(this)" data-r=\'' + dataAttr + '\' '
-      + 'style="font-size:11px;font-weight:700;padding:5px 12px;border-radius:7px;background:var(--gold-bg);border:1px solid rgba(138,113,56,0.35);color:var(--tx-gold);cursor:pointer;">&#128438; Reprint</button>'
+      + 'style="font-size:var(--fz11,11px);font-weight:700;padding:5px 12px;border-radius:var(--rz7,7px);background:var(--gold-bg);border:1px solid rgba(138,113,56,0.35);color:var(--tx-gold);cursor:pointer;">&#128438; Reprint</button>'
       + '</div></div>';
   }).join('');
   container.innerHTML = '<div style="padding:10px 0 4px;"></div>' + warn + cards;
 }
 
 function _rlField(lbl, val) {
-  return '<div><div style="font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:0.06em">' + lbl + '</div>'
-    + '<div style="font-size:11px;color:var(--tx);font-family:\'JetBrains Mono\',monospace">' + escapeHTML(String(val)) + '</div></div>';
+  return '<div><div style="font-size:var(--fz9,9px);color:var(--mu);text-transform:uppercase;letter-spacing:0.06em">' + lbl + '</div>'
+    + '<div style="font-size:var(--fz11,11px);color:var(--tx);font-family:\'JetBrains Mono\',monospace">' + escapeHTML(String(val)) + '</div></div>';
 }
 
 async function reprintRentalLog(btn) {
@@ -14202,7 +14202,7 @@ async function reprintRentalLog(btn) {
 async function searchActivityLogs() {
   var container = document.getElementById('actLogsContainer');
   if (!container) return;
-  container.innerHTML = '<div style="padding:20px 0;text-align:center;color:var(--mu);font-size:12px">Searching...</div>';
+  container.innerHTML = '<div style="padding:20px 0;text-align:center;color:var(--mu);font-size:var(--fz12,12px)">Searching...</div>';
   var fromVal   = document.getElementById('alfFrom').value;
   var toVal     = document.getElementById('alfTo').value;
   var nameVal   = (document.getElementById('alfName').value || '').trim();
@@ -14223,9 +14223,9 @@ async function searchActivityLogs() {
     var res = await fetch(SUPABASE_URL + '/rest/v1/activity_log?' + qs, { headers: sbHeaders() });
     if (!res.ok) {
       if (res.status === 404 || res.status === 400) {
-        container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--mu);font-size:13px">'
+        container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--mu);font-size:var(--fz13,13px)">'
           + 'Log table not created yet.<br><br>'
-          + '<button onclick="createLogTable()" style="background:var(--navy);color:#fff;border:none;border-radius:8px;padding:10px 18px;font-family:Sora,sans-serif;font-weight:700;cursor:pointer;">Create Log Table in Supabase</button>'
+          + '<button onclick="createLogTable()" style="background:var(--navy);color:#fff;border:none;border-radius:var(--rz8,8px);padding:10px 18px;font-family:Sora,sans-serif;font-weight:700;cursor:pointer;">Create Log Table in Supabase</button>'
           + '</div>';
         return;
       }
@@ -14249,7 +14249,7 @@ async function searchActivityLogs() {
 async function searchRentalLogs() {
   var container = document.getElementById('rentalLogsContainer');
   if (!container) return;
-  container.innerHTML = '<div style="padding:20px 0;text-align:center;color:var(--mu);font-size:12px">Searching...</div>';
+  container.innerHTML = '<div style="padding:20px 0;text-align:center;color:var(--mu);font-size:var(--fz12,12px)">Searching...</div>';
   var fromVal    = document.getElementById('rlfFrom').value;
   var toVal      = document.getElementById('rlfTo').value;
   var nameVal    = (document.getElementById('rlfName').value || '').trim();
@@ -14264,7 +14264,7 @@ async function searchRentalLogs() {
     var res = await fetch(SUPABASE_URL + '/rest/v1/rental_logs?' + qs, { headers: sbHeaders() });
     if (!res.ok) {
       if (res.status === 404 || res.status === 400) {
-        container.innerHTML = '<div style="padding:12px;font-size:12px;color:var(--mu)">Table <code>rental_logs</code> not found. Run the SQL in Supabase first.</div>';
+        container.innerHTML = '<div style="padding:12px;font-size:var(--fz12,12px);color:var(--mu)">Table <code>rental_logs</code> not found. Run the SQL in Supabase first.</div>';
         return;
       }
       throw new Error('HTTP ' + res.status);
@@ -14276,7 +14276,7 @@ async function searchRentalLogs() {
     }
     _renderRentalLogs(rows, container);
   } catch(e) {
-    container.innerHTML = '<div style="padding:12px;color:var(--red);font-size:12px">Error: ' + e.message + '</div>';
+    container.innerHTML = '<div style="padding:12px;color:var(--red);font-size:var(--fz12,12px)">Error: ' + e.message + '</div>';
   }
 }
 
@@ -14299,10 +14299,10 @@ function createLogTable() {
     "ALTER TABLE activity_log ENABLE ROW LEVEL SECURITY;\n" +
     "CREATE POLICY \"allow_all\" ON activity_log FOR ALL USING (true) WITH CHECK (true);";
   var el = document.getElementById('actLogsContainer');
-  if(el) el.innerHTML = '<div style="background:var(--navy);border-radius:10px;padding:16px;font-family:monospace;font-size:12px;color:#6fc898;white-space:pre-wrap">'+
+  if(el) el.innerHTML = '<div style="background:var(--navy);border-radius:var(--rz10,10px);padding:16px;font-family:monospace;font-size:var(--fz12,12px);color:#6fc898;white-space:pre-wrap">'+
     'Run this SQL in Supabase SQL Editor:\n\n'+sql+'\n\n'+
     '<button onclick="navigator.clipboard.writeText(`'+sql.replace(/`/g,"'"+'`'+"'")+'`).then(function(){alert(\'Copied!\');})" '+
-    'style="background:var(--navy);color:#fff;border:none;border-radius:6px;padding:8px 14px;cursor:pointer;font-family:Sora,sans-serif;font-weight:700;">Copy SQL</button>'+
+    'style="background:var(--navy);color:#fff;border:none;border-radius:var(--rz6,6px);padding:8px 14px;cursor:pointer;font-family:Sora,sans-serif;font-weight:700;">Copy SQL</button>'+
     '</div>';
 }
 
@@ -14351,7 +14351,7 @@ function renderTasks() {
   var container = document.getElementById('tasksList');
   if(!container) return;
   if(!approxList.length) {
-    container.innerHTML = '<div class="task-empty"><div class="big">&#10003;</div><p>No pending confirmations!</p><p style="font-size:12px;margin-top:6px;color:var(--mu)">All approximate dates have been confirmed.</p></div>';
+    container.innerHTML = '<div class="task-empty"><div class="big">&#10003;</div><p>No pending confirmations!</p><p style="font-size:var(--fz12,12px);margin-top:6px;color:var(--mu)">All approximate dates have been confirmed.</p></div>';
     return;
   }
   var html = '';
@@ -14371,8 +14371,8 @@ function renderTasks() {
         '</div>'+
         (!isDone ?
           '<div style="display:flex;gap:8px;align-items:center;margin-top:10px;margin-bottom:4px">'+
-            '<input type="date" id="taskDate-'+r.id+'" style="background:var(--s2);border:1.5px solid var(--b);border-radius:8px;padding:8px 10px;color:var(--tx);font-size:14px;outline:none;flex:1;">'+
-            '<button onclick="confirmTaskDate('+r.id+')" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:8px;padding:8px 14px;font-family:Sora,sans-serif;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;">&#10003; Set Date</button>'+
+            '<input type="date" id="taskDate-'+r.id+'" style="background:var(--s2);border:1.5px solid var(--b);border-radius:var(--rz8,8px);padding:8px 10px;color:var(--tx);font-size:var(--fz14,14px);outline:none;flex:1;">'+
+            '<button onclick="confirmTaskDate('+r.id+')" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:var(--rz8,8px);padding:8px 14px;font-family:Sora,sans-serif;font-weight:700;font-size:var(--fz12,12px);cursor:pointer;white-space:nowrap;">&#10003; Set Date</button>'+
           '</div>' : '') +
       '</div></div>'+
       '<div class="task-actions">'+
@@ -14458,8 +14458,8 @@ function suggestFlightTag(r){
   }
   el.setAttribute('data-id', String(Number(r.id)));
   el.innerHTML = '<span>Print flight tag for <b>' + escapeHTML(getShortPassengerName(r.name)) + '</b> · ' + escapeHTML(tail) + ' ' + escapeHTML(time) + '?</span>' +
-    '<button type="button" onclick="flightTagOfferPrint(' + Number(r.id) + ')" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:8px;padding:8px 14px;font-weight:700;font-family:Sora,sans-serif;font-size:13px;cursor:pointer;"><i class="fa-solid fa-print" aria-hidden="true"></i> Print</button>' +
-    '<button type="button" onclick="flightTagOfferClose()" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:8px 12px;font-family:Sora,sans-serif;font-size:13px;cursor:pointer;">Not now</button>';
+    '<button type="button" onclick="flightTagOfferPrint(' + Number(r.id) + ')" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:var(--rz8,8px);padding:8px 14px;font-weight:700;font-family:Sora,sans-serif;font-size:var(--fz13,13px);cursor:pointer;"><i class="fa-solid fa-print" aria-hidden="true"></i> Print</button>' +
+    '<button type="button" onclick="flightTagOfferClose()" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:var(--rz8,8px);padding:8px 12px;font-family:Sora,sans-serif;font-size:var(--fz13,13px);cursor:pointer;">Not now</button>';
   el.hidden = false;
   el.style.display = 'flex';
   flightTagOfferArm();
@@ -15052,7 +15052,7 @@ function renderSyncPreviewModal(pd) {
   }
   var listEl = document.getElementById('syncPreviewList');
   listEl.innerHTML = pd.contacts.map(function(c) {
-    return '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--b);font-size:13px">' +
+    return '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--b);font-size:var(--fz13,13px)">' +
       '<span>' + escapeHTML(titleCaseNameSync(c.name)) + '</span>' +
       '<span style="color:var(--mu);font-family:\'JetBrains Mono\',monospace">' + escapeHTML(formatNormalizedPhoneForDisplay(c.phone)) + '</span>' +
     '</div>';
@@ -15482,7 +15482,7 @@ async function openSyncHistoryModal() {
     var rows = await res.json();
     listEl.innerHTML = renderSyncHistoryRows(rows);
   } catch (e) {
-    listEl.innerHTML = '<div style="padding:16px;color:var(--red);font-size:13px">Error: ' + escapeHTML(e.message) + '</div>';
+    listEl.innerHTML = '<div style="padding:16px;color:var(--red);font-size:var(--fz13,13px)">Error: ' + escapeHTML(e.message) + '</div>';
   }
 }
 function closeSyncHistoryModal() { document.getElementById('syncHistoryOv').classList.remove('on'); }
@@ -15492,15 +15492,15 @@ function renderSyncHistoryRows(rows) {
     var statusColor = b.status === 'CONFIRMED' ? 'var(--ok)' : b.status === 'CANCELLED' ? 'var(--red)' : 'var(--warn-tx)';
     return '<div style="padding:12px 14px;border-bottom:1px solid var(--b)">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">' +
-        '<span style="font-family:\'Sora\',sans-serif;font-weight:700;font-size:13px">' + escapeHTML(b.batch_type) + '</span>' +
-        '<span style="font-size:11px;font-weight:700;color:' + statusColor + '">' + escapeHTML(b.status) + '</span>' +
+        '<span style="font-family:\'Sora\',sans-serif;font-weight:700;font-size:var(--fz13,13px)">' + escapeHTML(b.batch_type) + '</span>' +
+        '<span style="font-size:var(--fz11,11px);font-weight:700;color:' + statusColor + '">' + escapeHTML(b.status) + '</span>' +
       '</div>' +
-      '<div style="font-size:11px;color:var(--mu);font-family:\'JetBrains Mono\',monospace">' +
+      '<div style="font-size:var(--fz11,11px);color:var(--mu);font-family:\'JetBrains Mono\',monospace">' +
         escapeHTML(new Date(b.created_at).toLocaleString()) + ' · ' + (b.unique_count || 0) + ' contacts' +
         (b.created_by ? ' · by ' + escapeHTML(b.created_by) : '') +
       '</div>' +
-      (b.confirmed_at ? '<div style="font-size:11px;color:var(--ok);margin-top:2px">Confirmed ' + escapeHTML(new Date(b.confirmed_at).toLocaleString()) + (b.confirmed_by ? ' by ' + escapeHTML(b.confirmed_by) : '') + '</div>' : '') +
-      (b.filename ? '<div style="font-size:10px;color:var(--mu);margin-top:2px;font-family:\'JetBrains Mono\',monospace">' + escapeHTML(b.filename) + '</div>' : '') +
+      (b.confirmed_at ? '<div style="font-size:var(--fz11,11px);color:var(--ok);margin-top:2px">Confirmed ' + escapeHTML(new Date(b.confirmed_at).toLocaleString()) + (b.confirmed_by ? ' by ' + escapeHTML(b.confirmed_by) : '') + '</div>' : '') +
+      (b.filename ? '<div style="font-size:var(--fz10,10px);color:var(--mu);margin-top:2px;font-family:\'JetBrains Mono\',monospace">' + escapeHTML(b.filename) + '</div>' : '') +
     '</div>';
   }).join('');
 }
@@ -16550,7 +16550,7 @@ async function crLoadAutoData(){
     if(warnings.length){
       _crLtIncomplete=true;
       ltEl.innerHTML='<span style="color:var(--crit)"><i class="fa-solid fa-triangle-exclamation"></i> '+warnings.join(', ')+'</span>'
-        +'<button onclick="document.querySelector(\'.tab[data-t=day]\').click()" style="display:block;margin:10px auto 0;background:var(--navy);color:#fff;border:none;border-radius:8px;padding:8px 20px;font:700 12px \'Sora\',sans-serif;cursor:pointer;letter-spacing:.5px"><i class="fa-solid fa-arrow-right"></i> REVIEW</button>';
+        +'<button onclick="document.querySelector(\'.tab[data-t=day]\').click()" style="display:block;margin:10px auto 0;background:var(--navy);color:#fff;border:none;border-radius:var(--rz8,8px);padding:8px 20px;font:700 var(--fz12,12px) \'Sora\',sans-serif;cursor:pointer;letter-spacing:.5px"><i class="fa-solid fa-arrow-right"></i> REVIEW</button>';
     }else{
       _crLtIncomplete=false;
       ltEl.innerHTML='<span style="color:var(--ok)"><i class="fa-solid fa-check"></i> All complete</span>';
@@ -16564,12 +16564,12 @@ function crRenderValets(){
   var wrap=document.getElementById('crValetsList');
   if(!wrap) return;
   if(_crValetsError){
-    wrap.innerHTML='<div style="text-align:center;color:var(--crit);padding:16px;font:400 13px \'Inter\',sans-serif"><i class="fa-solid fa-triangle-exclamation"></i> Failed to load valet attendance. Retry or check connection.</div>';
+    wrap.innerHTML='<div style="text-align:center;color:var(--crit);padding:16px;font:400 var(--fz13,13px) \'Inter\',sans-serif"><i class="fa-solid fa-triangle-exclamation"></i> Failed to load valet attendance. Retry or check connection.</div>';
     document.getElementById('crValetWarning').style.display='none';
     return;
   }
   if(_crValets.length===0){
-    wrap.innerHTML='<div style="text-align:center;color:var(--mu);padding:16px;font:400 13px \'Inter\',sans-serif">No valet attendance today. Use New Entry → Valet to clock in.</div>';
+    wrap.innerHTML='<div style="text-align:center;color:var(--mu);padding:16px;font:400 var(--fz13,13px) \'Inter\',sans-serif">No valet attendance today. Use New Entry → Valet to clock in.</div>';
     document.getElementById('crValetWarning').style.display='none';
     return;
   }
@@ -16577,14 +16577,14 @@ function crRenderValets(){
   for(var i=0;i<_crValets.length;i++){
     var v=_crValets[i];
     var statusDot=v.active
-      ?'<span style="color:var(--ok)"><i class="fa-solid fa-circle" style="font-size:8px"></i> Active</span>'
+      ?'<span style="color:var(--ok)"><i class="fa-solid fa-circle" style="font-size:var(--fz8,8px)"></i> Active</span>'
       :'<span style="color:var(--mu)"><i class="fa-solid fa-check"></i></span>';
     html+='<div class="cr-valet-card">'
       +'<div class="cr-valet-top">'
-      +'<span style="font:700 14px \'Sora\',sans-serif;color:var(--navy)">'+escapeHTML(v.name)+'</span>'
+      +'<span style="font:700 var(--fz14,14px) \'Sora\',sans-serif;color:var(--navy)">'+escapeHTML(v.name)+'</span>'
       +statusDot
       +'</div>'
-      +'<div class="cr-valet-times" style="font:500 12px \'JetBrains Mono\',monospace;color:var(--mu)">'
+      +'<div class="cr-valet-times" style="font:500 var(--fz12,12px) \'JetBrains Mono\',monospace;color:var(--mu)">'
       +vsFmt12(v.time_in)+(v.time_out?' — '+vsFmt12(v.time_out):' — …')
       +'</div>'
       +'</div>';
@@ -16615,7 +16615,7 @@ function crRenderCashRadios(){
   for(var i=0;i<unique.length;i++){
     var n=unique[i];
     var checked=(_crCashCustodian===n)?'checked':'';
-    html+='<label class="cr-cash-radio" style="display:flex;align-items:center;gap:8px;padding:8px 0;cursor:pointer;font:500 14px \'Inter\',sans-serif;color:var(--navy)">'
+    html+='<label class="cr-cash-radio" style="display:flex;align-items:center;gap:8px;padding:8px 0;cursor:pointer;font:500 var(--fz14,14px) \'Inter\',sans-serif;color:var(--navy)">'
       +'<input type="radio" name="crCashCustodian" value="'+escapeHTML(n)+'" '+checked+' onchange="crSetCashCustodian(this.value)">'
       +escapeHTML(n)
       +'</label>';
@@ -16673,7 +16673,7 @@ function crLtAlertsHTML(rows, dark){
   var red=dark?'#FF8A80':'var(--crit)', bg=dark?'rgba(255,138,128,.10)':'rgba(192,57,43,.07)', bd=dark?'rgba(255,138,128,.45)':'rgba(192,57,43,.35)';
   var midday=rows.filter(function(r){ var t=getDepartureTime(r); return t&&t>='11:00'&&t<='13:00'; }).length;
   if(midday<=2) return '';
-  return '<div style="margin:8px 0 4px;padding:7px 10px;border:1.5px solid '+bd+';background:'+bg+';border-radius:8px;font:700 12px \'Inter\',sans-serif;color:'+red+'">\u26A0 MIDDAY RUSH: '+midday+' cars between 11:00 AM and 1:00 PM</div>';
+  return '<div style="margin:8px 0 4px;padding:7px 10px;border:1.5px solid '+bd+';background:'+bg+';border-radius:var(--rz8,8px);font:700 var(--fz12,12px) \'Inter\',sans-serif;color:'+red+'">\u26A0 MIDDAY RUSH: '+midday+' cars between 11:00 AM and 1:00 PM</div>';
 }
 function crLtMarks(r, dark){
   var red=dark?'#FF8A80':'var(--crit)', blue=dark?'#7FB2FF':'var(--blue-tx)';
@@ -16690,7 +16690,7 @@ function crLtListRowsHTML(rows, dark){
   var rushLbl=function(r, i){
     var t=getDepartureTime(r);
     if(!t||!rush[t]||(i>0&&getDepartureTime(rows[i-1])===t)) return '';
-    return '<div style="margin:8px 0 2px;font:700 12px \'Inter\',sans-serif;color:'+red+'">\u26A0 '+rush[t]+' CARS AT '+crFmtTime12(t)+'</div>';
+    return '<div style="margin:8px 0 2px;font:700 var(--fz12,12px) \'Inter\',sans-serif;color:'+red+'">\u26A0 '+rush[t]+' CARS AT '+crFmtTime12(t)+'</div>';
   };
   var rushBar=function(r){ var t=getDepartureTime(r); return (t&&rush[t])?'border-left:3px solid '+red+';padding-left:8px;':''; };
   // More than 12 cars: one line each (time · name · hangar) so the image stays short and readable on WhatsApp (owner 2026-10-27).
@@ -16699,20 +16699,20 @@ function crLtListRowsHTML(rows, dark){
     var noLoc=!r.loc||!String(r.loc).trim();
     var tag=isAscend(r)?'ASCEND':((!isAscend(r)&&pickupLocation(r)==='CUSTOMS')?'\u2192 Customs':'');
     return rushLbl(r, i)+'<div style="display:flex;gap:8px;align-items:baseline;padding:4px 0;'+rushBar(r)+(i<rows.length-1?'border-bottom:1px solid '+bd+';':'')+'">'
-      +'<span style="font:700 12px \'JetBrains Mono\',monospace;min-width:64px;flex:none;'+(t?'':'color:#FF8A80')+'">'+(t?crFmtTime12(t):'No time')+'</span>'
-      +'<span style="flex:1;min-width:0;font:700 12px \'Sora\',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escapeHTML(titleCaseName(r.name||''))+'</span>'
-      +(tag?'<span style="flex:none;font:700 10px \'Inter\',sans-serif;color:'+(dark?'#7FB2FF':'var(--blue-tx)')+'">'+tag+'</span>':'')
-      +'<span style="flex:none;font:600 11px \'Inter\',sans-serif;color:'+(noLoc?red:mu)+';'+(noLoc?'font-weight:700':'')+'">'+(noLoc?'NO HANGAR':escapeHTML(titleCaseName(r.loc)))+'</span>'
+      +'<span style="font:700 var(--fz12,12px) \'JetBrains Mono\',monospace;min-width:64px;flex:none;'+(t?'':'color:#FF8A80')+'">'+(t?crFmtTime12(t):'No time')+'</span>'
+      +'<span style="flex:1;min-width:0;font:700 var(--fz12,12px) \'Sora\',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escapeHTML(titleCaseName(r.name||''))+'</span>'
+      +(tag?'<span style="flex:none;font:700 var(--fz10,10px) \'Inter\',sans-serif;color:'+(dark?'#7FB2FF':'var(--blue-tx)')+'">'+tag+'</span>':'')
+      +'<span style="flex:none;font:600 var(--fz11,11px) \'Inter\',sans-serif;color:'+(noLoc?red:mu)+';'+(noLoc?'font-weight:700':'')+'">'+(noLoc?'NO HANGAR':escapeHTML(titleCaseName(r.loc)))+'</span>'
       +'</div>';
   }).join('');
   return rows.map(function(r, i){
     var t=getDepartureTime(r);
     var marks=crLtMarks(r, dark);
     return rushLbl(r, i)+'<div style="display:flex;gap:10px;align-items:baseline;padding:7px 0;'+rushBar(r)+(i<rows.length-1?'border-bottom:1px solid '+bd+';':'')+'">'
-      +'<span style="font:700 13px \'JetBrains Mono\',monospace;min-width:72px;'+(t?'':'color:#FF8A80')+'">'+(t?crFmtTime12(t):'No time')+'</span>'
-      +'<span style="flex:1;min-width:0"><span style="display:block;font:700 13px \'Sora\',sans-serif">'+escapeHTML(titleCaseName(r.name||''))+'</span>'
-      +'<span style="display:block;font:500 11px \'Inter\',sans-serif;color:'+mu+'">'+escapeHTML(['#'+(r.ticket||'—'), niceVehicleText([r.color, r.car].filter(Boolean).join(' ')), r.loc?titleCaseName(r.loc):''].filter(Boolean).join(' · '))+'</span>'
-      +(marks.length?'<span style="display:block;font:500 11px \'Inter\',sans-serif;margin-top:1px">'+marks.join(' · ')+'</span>':'')+'</span>'
+      +'<span style="font:700 var(--fz13,13px) \'JetBrains Mono\',monospace;min-width:72px;'+(t?'':'color:#FF8A80')+'">'+(t?crFmtTime12(t):'No time')+'</span>'
+      +'<span style="flex:1;min-width:0"><span style="display:block;font:700 var(--fz13,13px) \'Sora\',sans-serif">'+escapeHTML(titleCaseName(r.name||''))+'</span>'
+      +'<span style="display:block;font:500 var(--fz11,11px) \'Inter\',sans-serif;color:'+mu+'">'+escapeHTML(['#'+(r.ticket||'—'), niceVehicleText([r.color, r.car].filter(Boolean).join(' ')), r.loc?titleCaseName(r.loc):''].filter(Boolean).join(' · '))+'</span>'
+      +(marks.length?'<span style="display:block;font:500 var(--fz11,11px) \'Inter\',sans-serif;margin-top:1px">'+marks.join(' · ')+'</span>':'')+'</span>'
       +'</div>';
   }).join('');
 }
@@ -16731,17 +16731,17 @@ function crBuildPreviewHTML(){
     +'<div class="cr-pv-kpi" style="border-color:var(--gold-line)"><div class="pk-label" style="color:var(--navy)">IN CUSTODY</div><div class="pk-val" style="color:var(--navy)">'+_crInCustody+'</div></div>'
     +'</div></div>';
   var cash=crCashCalc();
-  var pvRow=function(l,v,strong){ return '<div class="cr-pv-tip-row"><span style="font:'+(strong?'700':'500')+' 12px \'Inter\',sans-serif;color:'+(strong?'var(--navy)':'var(--mu)')+'">'+l+'</span><span style="font:700 13px \'JetBrains Mono\',monospace;color:var(--navy)">'+v+'</span></div>'; };
+  var pvRow=function(l,v,strong){ return '<div class="cr-pv-tip-row"><span style="font:'+(strong?'700':'500')+' 12px \'Inter\',sans-serif;color:'+(strong?'var(--navy)':'var(--mu)')+'">'+l+'</span><span style="font:700 var(--fz13,13px) \'JetBrains Mono\',monospace;color:var(--navy)">'+v+'</span></div>'; };
   html+='<div class="cr-pv-sec"><div class="cr-pv-sec-title">TIPS</div>'
     +pvRow('Stripe Tips (confirmed)',crFmtMoney(_crStripeTipsCents))
     +pvRow('Cash Tips on tickets ('+_crCashTicketsN+')',crFmtMoney(cash.a))
     +pvRow('Other Tips',crFmtMoney(cash.other))
     +pvRow('Total Cash Counted',crFmtMoney(cash.b),true)
-    +(cash.state==='SHORT'?'<div class="cr-pv-tip-row"><span style="font:600 12px \'Inter\',sans-serif;color:var(--crit)">Cash difference · reviewed</span><span style="font:700 13px \'JetBrains Mono\',monospace;color:var(--crit)">−'+crFmtMoney(-cash.diff)+'</span></div>'
-       :'<div class="cr-pv-tip-row"><span style="font:600 12px \'Inter\',sans-serif;color:var(--tx-ok)">'+(cash.state==='RECONCILED'?'Cash reconciled':'Cash reconciled · Other Tips added')+'</span><span></span></div>')
+    +(cash.state==='SHORT'?'<div class="cr-pv-tip-row"><span style="font:600 var(--fz12,12px) \'Inter\',sans-serif;color:var(--crit)">Cash difference · reviewed</span><span style="font:700 var(--fz13,13px) \'JetBrains Mono\',monospace;color:var(--crit)">−'+crFmtMoney(-cash.diff)+'</span></div>'
+       :'<div class="cr-pv-tip-row"><span style="font:600 var(--fz12,12px) \'Inter\',sans-serif;color:var(--tx-ok)">'+(cash.state==='RECONCILED'?'Cash reconciled':'Cash reconciled · Other Tips added')+'</span><span></span></div>')
     +'<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0 2px;border-top:2px solid var(--navy);margin-top:4px">'
-    +'<span style="font:700 12px \'Sora\',sans-serif;color:var(--navy)">TOTAL TIPS</span>'
-    +'<span style="font:800 16px \'Sora\',sans-serif;color:var(--navy)">'+crFmtMoney(cash.total)+'</span>'
+    +'<span style="font:700 var(--fz12,12px) \'Sora\',sans-serif;color:var(--navy)">TOTAL TIPS</span>'
+    +'<span style="font:800 var(--fz16,16px) \'Sora\',sans-serif;color:var(--navy)">'+crFmtMoney(cash.total)+'</span>'
     +'</div></div>';
   var activeValets=_crValets.filter(function(v){return v.name.trim();});
   if(activeValets.length>0){
@@ -16757,7 +16757,7 @@ function crBuildPreviewHTML(){
   }
   if(_crCashCustodian){
     html+='<div class="cr-pv-sec"><div class="cr-pv-sec-title">CASH CUSTODY</div>'
-      +'<div style="font:700 14px \'Sora\',sans-serif;color:var(--navy)">'+escapeHTML(_crCashCustodian)+'</div>'
+      +'<div style="font:700 var(--fz14,14px) \'Sora\',sans-serif;color:var(--navy)">'+escapeHTML(_crCashCustodian)+'</div>'
       +'</div>';
   }
   // Leaving tomorrow left the Closing photo (owner 2026-11-12): it goes with the Departures picture as "Coming back".
@@ -16896,29 +16896,29 @@ function crBuildExportMarkup(report){
   var S="font-family:'Sora',sans-serif;", I="font-family:'Inter','Segoe UI',Arial,sans-serif;";
   var mu='rgba(255,255,255,.62)', line='1px solid rgba(255,255,255,.10)';
   var tile=function(n,l,gold){
-    return '<div style="background:'+(gold?'rgba(214,196,154,.12)':'rgba(255,255,255,.06)')+';border:1px solid '+(gold?'rgba(214,196,154,.45)':'rgba(255,255,255,.08)')+';border-radius:14px;padding:14px 12px">'
-      +'<div style="'+S+'font-weight:800;font-size:44px;line-height:1;color:'+(gold?'var(--gold)':'#fff')+'">'+n+'</div>'
-      +'<div style="'+I+'font-weight:600;font-size:14px;color:'+mu+';margin-top:6px">'+l+'</div></div>';
+    return '<div style="background:'+(gold?'rgba(214,196,154,.12)':'rgba(255,255,255,.06)')+';border:1px solid '+(gold?'rgba(214,196,154,.45)':'rgba(255,255,255,.08)')+';border-radius:var(--rz14,14px);padding:14px 12px">'
+      +'<div style="'+S+'font-weight:800;font-size:var(--fz44,44px);line-height:1;color:'+(gold?'var(--gold)':'#fff')+'">'+n+'</div>'
+      +'<div style="'+I+'font-weight:600;font-size:var(--fz14,14px);color:'+mu+';margin-top:6px">'+l+'</div></div>';
   };
-  var row=function(l,v,c){ return '<div style="display:flex;justify-content:space-between;gap:12px;'+I+'font-size:15px;padding:3px 0;color:'+(c||'rgba(255,255,255,.82)')+'"><span>'+l+'</span><span style="font-weight:700">'+v+'</span></div>'; };
+  var row=function(l,v,c){ return '<div style="display:flex;justify-content:space-between;gap:12px;'+I+'font-size:var(--fz15,15px);padding:3px 0;color:'+(c||'rgba(255,255,255,.82)')+'"><span>'+l+'</span><span style="font-weight:700">'+v+'</span></div>'; };
 
   var h='<div id="crExportRoot" style="width:'+CR_EXPORT_HOST_WIDTH+'px;box-sizing:border-box;'+I+'background:var(--navy);color:#fff;padding:22px 22px 14px">';
   // Header: who, which day, when it was closed.
   h+='<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">';
   h+='<img src="assets/logo-icon.png" style="height:34px">';
-  h+='<div style="flex:1;min-width:0"><div style="'+I+'font-weight:600;font-size:13px;color:var(--gold)">Closing report · AirValet by Farber Parking</div>';
-  h+='<div style="'+S+'font-weight:800;font-size:22px;line-height:1.15">'+escapeHTML(dateLabel)+'</div></div>';
-  if(closedTime) h+='<div style="text-align:right;'+I+'font-size:12px;color:'+mu+';line-height:1.3">Closed<br><b style="color:#fff;font-size:14px">'+escapeHTML(closedTime)+'</b></div>';
+  h+='<div style="flex:1;min-width:0"><div style="'+I+'font-weight:600;font-size:var(--fz13,13px);color:var(--gold)">Closing report · AirValet by Farber Parking</div>';
+  h+='<div style="'+S+'font-weight:800;font-size:var(--fz22,22px);line-height:1.15">'+escapeHTML(dateLabel)+'</div></div>';
+  if(closedTime) h+='<div style="text-align:right;'+I+'font-size:var(--fz12,12px);color:'+mu+';line-height:1.3">Closed<br><b style="color:#fff;font-size:var(--fz14,14px)">'+escapeHTML(closedTime)+'</b></div>';
   h+='</div>';
   // Vehicles.
   h+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px">';
   h+=tile(checkins,'Check-ins')+tile(delivered,'Delivered')+tile(inCustody,'In custody',true);
   h+='</div>';
   // Tips.
-  h+='<div style="border:1.5px solid var(--gold);border-radius:14px;padding:14px 16px;margin-bottom:12px">';
+  h+='<div style="border:1.5px solid var(--gold);border-radius:var(--rz14,14px);padding:14px 16px;margin-bottom:12px">';
   h+='<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px">';
-  h+='<span style="'+S+'font-weight:700;font-size:16px;color:var(--gold)">Total tips</span>';
-  h+='<span style="'+S+'font-weight:800;font-size:40px;line-height:1;color:var(--gold)">'+crFmtMoney(total)+'</span></div>';
+  h+='<span style="'+S+'font-weight:700;font-size:var(--fz16,16px);color:var(--gold)">Total tips</span>';
+  h+='<span style="'+S+'font-weight:800;font-size:var(--fz40,40px);line-height:1;color:var(--gold)">'+crFmtMoney(total)+'</span></div>';
   if(report.cash_counted_cents!=null){
     // Smart Tips report: cash counted (B) is the cash; Total = Stripe + B.
     var diff=Number(report.cash_difference_cents)||0;
@@ -16935,7 +16935,7 @@ function crBuildExportMarkup(report){
   h+='</div>';
   // Team: valets + who holds the cash.
   if(valets.length||cashCustodian){
-    h+='<div style="background:rgba(255,255,255,.04);border:'+line+';border-radius:14px;padding:10px 16px;margin-bottom:12px">';
+    h+='<div style="background:rgba(255,255,255,.04);border:'+line+';border-radius:var(--rz14,14px);padding:10px 16px;margin-bottom:12px">';
     for(var i=0;i<valets.length;i++){
       h+=row(escapeHTML(valets[i].name),crFmtTime12(valets[i].time_in)+' – '+crFmtTime12(valets[i].time_out));
     }
@@ -16944,7 +16944,7 @@ function crBuildExportMarkup(report){
   }
   // Leaving tomorrow is no longer here (owner 2026-11-12): the cars go in the "Coming back" picture,
   // shared together with the Departures picture from the Makers screen. The Closing photo = tips and team.
-  h+='<div style="text-align:center;'+I+'font-size:11px;color:rgba(255,255,255,.6)">Generated'+(closedTime?' at '+escapeHTML(closedTime):'')+' · AirValet</div>';
+  h+='<div style="text-align:center;'+I+'font-size:var(--fz11,11px);color:rgba(255,255,255,.6)">Generated'+(closedTime?' at '+escapeHTML(closedTime):'')+' · AirValet</div>';
   h+='</div>';
   return h;
 }
@@ -19927,8 +19927,8 @@ function tvBuildTodayPagesV3(vm){
   var pageBodyBox = tvRealPageBodyBox();
   var colWidth = (pageBodyBox.width - 22) / 2; // 22px gap between the two .tv-today-col
 
-  var leavingTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Leaving Today <span class="tv-count-pill">'+vm.leavingTodayRemaining.length+'</span></div>';
-  var checkedTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-car-side" aria-hidden="true"></i> Checked In Today <span class="tv-count-pill">'+vm.checkedInToday.length+'</span></div>';
+  var leavingTitleHtml = '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Leaving Today <span class="tv-count-pill">'+vm.leavingTodayRemaining.length+'</span></div>';
+  var checkedTitleHtml = '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-car-side" aria-hidden="true"></i> Checked In Today <span class="tv-count-pill">'+vm.checkedInToday.length+'</span></div>';
   var deliveredSummaryHtml = vm.leavingTodayDelivered.length ? '<div class="tv-delivered-summary">&#10003; '+vm.leavingTodayDelivered.length+' delivered today</div>' : '';
   var deliveredSummaryHeight = deliveredSummaryHtml ? tvMeasureElementOuterHeight(deliveredSummaryHtml) : 0;
 
@@ -19967,7 +19967,7 @@ function tvBuildTodayPagesV3(vm){
         bodyEl.style.flexDirection='row'; bodyEl.style.gap='22px';
         var contHtml = pageCount>1 ? ' <span class="tv-page-continuation">PAGE '+(p+1)+'/'+pageCount+'</span>' : '';
         tvBodyHtml(bodyEl, '<div class="tv-today-col">'+
-            '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Leaving Today <span class="tv-count-pill">'+vm.leavingTodayRemaining.length+'</span>'+contHtml+'</div>'+
+            '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Leaving Today <span class="tv-count-pill">'+vm.leavingTodayRemaining.length+'</span>'+contHtml+'</div>'+
             '<div class="tv-list tv-density-'+leavingFit.tier+'">'+
               (leavingSlice.length
                 ? leavingSlice.map(function(r){ return tvTodayRowHtml(r,'leaving'); }).join('')
@@ -19976,7 +19976,7 @@ function tvBuildTodayPagesV3(vm){
             (p===pageCount-1 ? deliveredSummaryHtml : '')+
           '</div>'+
           '<div class="tv-today-col">'+
-            '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-car-side" aria-hidden="true"></i> Checked In Today <span class="tv-count-pill">'+vm.checkedInToday.length+'</span>'+contHtml+'</div>'+
+            '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-car-side" aria-hidden="true"></i> Checked In Today <span class="tv-count-pill">'+vm.checkedInToday.length+'</span>'+contHtml+'</div>'+
             '<div class="tv-list tv-density-'+checkedFit.tier+'">'+
               (checkedSlice.length
                 ? checkedSlice.map(function(r){ return tvTodayRowHtml(r,'checked'); }).join('')
@@ -20280,7 +20280,7 @@ function tvBuildOpsPages(vm){
       // TV_OPS_COL_MIN.customs (340px) with a long name.
       html += '<div class="tv-subgroup-hdr">Delivery to Customs <span class="tv-subgroup-count">'+vm.deliveryAtCustomsPending.length+'</span></div>';
       html += destSlice.map(function(x){
-        var badges = '<span style="color:var(--tv-accent);font-weight:600;font-size:12px;">&#8594; US CUSTOMS</span>';
+        var badges = '<span style="color:var(--tv-accent);font-weight:600;font-size:var(--fz12,12px);">&#8594; US CUSTOMS</span>';
         return tvRow(x.r,{nameBadges:badges});
       }).join('');
     }
@@ -20331,8 +20331,8 @@ function tvBuildOpsPages(vm){
   }
   var colW = colWidthsForGroupA(groupALayout, pageBodyBox.width);
 
-  var alertsTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Special Handling &amp; Alerts</div>';
-  var acTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Customs / '+TV_ASC_LOGO+'</div>';
+  var alertsTitleHtml = '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Special Handling &amp; Alerts</div>';
+  var acTitleHtml = '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Customs / '+TV_ASC_LOGO+'</div>';
   var alertsAvailHeight = pageBodyBox.height - tvMeasureElementOuterHeight(alertsTitleHtml);
   var acAvailHeight = pageBodyBox.height - tvMeasureElementOuterHeight(acTitleHtml);
 
@@ -20345,20 +20345,20 @@ function tvBuildOpsPages(vm){
   // ── GROUP A page descriptors ──
   var groupA = [];
   // Owner 2026-12-08: a continuation page never shows a bare column — say why it is empty.
-  function tvOpsEmptyNote(total){ return '<div style="padding:18px 4px;color:#8C8577;font:600 18px Sora,sans-serif;">'+(total ? '&#10003; All shown on the other Operations page' : '&#10003; Nothing here right now')+'</div>'; }
+  function tvOpsEmptyNote(total){ return '<div style="padding:18px 4px;color:#8C8577;font:600 var(--fz18,18px) Sora,sans-serif;">'+(total ? '&#10003; All shown on the other Operations page' : '&#10003; Nothing here right now')+'</div>'; }
   function pushAlertsCustomsPage(alertsSlice, acSlice, showHangar){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
       tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-alerts">'+
-          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Special Handling &amp; Alerts <span class="tv-count-pill">'+alerts.length+'</span>'+contHtml+'</div>'+
+          '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Special Handling &amp; Alerts <span class="tv-count-pill">'+alerts.length+'</span>'+contHtml+'</div>'+
           '<div class="tv-list tv-density-'+alertsTier+'">'+(alertsSlice.length ? alertsColHtml(alertsSlice) : tvOpsEmptyNote(alerts.length))+'</div>'+
         '</div>'+
         '<div class="tv-ops-col tv-ops-col-customs">'+
-          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Customs / '+TV_ASC_LOGO+' <span class="tv-count-pill">'+ascendCustomsCombined.length+'</span></div>'+
+          '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Customs / '+TV_ASC_LOGO+' <span class="tv-count-pill">'+ascendCustomsCombined.length+'</span></div>'+
           '<div class="tv-list tv-density-'+acTier+'">'+(acSlice.length ? ascendCustomsColHtml(acSlice) : tvOpsEmptyNote(ascendCustomsCombined.length))+'</div>'+
         '</div>'+
         (showHangar ? '<div class="tv-ops-col tv-ops-col-hangars">'+
-          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> Active Vehicles by Location</div>'+
+          '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> Active Vehicles by Location</div>'+
           '<div class="tv-hangar-grid">'+hangarGridHtml()+'</div>'+
         '</div>' : ''));
     }});
@@ -20367,7 +20367,7 @@ function tvBuildOpsPages(vm){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
       tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-hangars" style="flex:1;">'+
-          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> Active Vehicles by Location'+contHtml+'</div>'+
+          '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> Active Vehicles by Location'+contHtml+'</div>'+
           '<div class="tv-hangar-grid">'+hangarGridHtml()+'</div>'+
         '</div>');
     }});
@@ -20376,7 +20376,7 @@ function tvBuildOpsPages(vm){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
       tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-alerts" style="flex:1;">'+
-          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Special Handling &amp; Alerts <span class="tv-count-pill">'+alerts.length+'</span>'+contHtml+'</div>'+
+          '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Special Handling &amp; Alerts <span class="tv-count-pill">'+alerts.length+'</span>'+contHtml+'</div>'+
           '<div class="tv-list tv-density-'+alertsTier+'">'+alertsColHtml(slice)+'</div>'+
         '</div>');
     }});
@@ -20385,7 +20385,7 @@ function tvBuildOpsPages(vm){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
       tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-customs" style="flex:1;">'+
-          '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Customs / '+TV_ASC_LOGO+' <span class="tv-count-pill">'+ascendCustomsCombined.length+'</span>'+contHtml+'</div>'+
+          '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-plane" aria-hidden="true"></i> Customs / '+TV_ASC_LOGO+' <span class="tv-count-pill">'+ascendCustomsCombined.length+'</span>'+contHtml+'</div>'+
           '<div class="tv-list tv-density-'+acTier+'">'+ascendCustomsColHtml(slice)+'</div>'+
         '</div>');
     }});
@@ -20414,7 +20414,7 @@ function tvBuildOpsPages(vm){
   // longer shares the page with 3 other columns) real column width. ──
   var groupB = [];
   if(vm.followUp.length){
-    var fuTitleHtml = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Return Date Follow-Up <span class="tv-count-pill">'+vm.followUp.length+'</span></div>';
+    var fuTitleHtml = '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Return Date Follow-Up <span class="tv-count-pill">'+vm.followUp.length+'</span></div>';
     var fuTitleHeight = tvMeasureElementOuterHeight(fuTitleHtml);
     var fuNoted = vm.followUp.filter(tvFuNoteFor).slice(0, 3), fuStrip = tvFuStripHtml(fuNoted);
     var fuRest = vm.followUp.filter(function(r){ return fuNoted.indexOf(r) < 0; });
@@ -20439,7 +20439,7 @@ function tvBuildOpsPages(vm){
         } else {
           colsHtml = '<div class="tv-list tv-density-'+fuTier+'" style="flex:1;">'+slice.map(followUpRowHtml).join('')+'</div>';
         }
-        tvBodyHtml(bodyEl, '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Return Date Follow-Up <span class="tv-count-pill">'+vm.followUp.length+'</span>'+contHtml+'</div>'+fuStrip+colsHtml);
+        tvBodyHtml(bodyEl, '<div class="tv-page-title" style="font-size:var(--fz16,16px);margin-bottom:8px;"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Return Date Follow-Up <span class="tv-count-pill">'+vm.followUp.length+'</span>'+contHtml+'</div>'+fuStrip+colsHtml);
       }});
     });
   }
@@ -22104,7 +22104,7 @@ function offlineDiagRenderRecords(){
   offlineCheckinGetAll().then(function(records){
     if(!records.length){ body.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--mu);padding:10px;">No test records</td></tr>'; return; }
     body.innerHTML = records.map(function(r){
-      return '<tr><td style="font-size:10px;">'+escapeHTML(r.offline_sync_id)+'</td><td>'+escapeHTML(offlineFmtTime(r.createdAt))+'</td><td>'+escapeHTML(r.syncState)+'</td><td>'+escapeHTML(r.deviceId||'')+'</td></tr>';
+      return '<tr><td style="font-size:var(--fz10,10px);">'+escapeHTML(r.offline_sync_id)+'</td><td>'+escapeHTML(offlineFmtTime(r.createdAt))+'</td><td>'+escapeHTML(r.syncState)+'</td><td>'+escapeHTML(r.deviceId||'')+'</td></tr>';
     }).join('');
   }).catch(function(){});
 }
