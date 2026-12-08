@@ -65,6 +65,8 @@
     <div class="brand-divider"></div>
     <div class="brand-system">Valet Operations · FXE</div>
   </div>
+  <!-- v2-A (iPhone, Cars page): Cars by Hangar one tap away at the top left, like the mockup -->
+  <button type="button" class="nb-hangars" onclick="hgOpen()" aria-label="Cars by hangar"><i class="fa-solid fa-warehouse" aria-hidden="true"></i><span>Hangars</span></button>
   <!-- v2-A: small page title, shows in the bar once the large title scrolls away (iOS large-title pattern) -->
   <div class="nb-small" id="nbSmall" aria-hidden="true"></div>
   <div class="hdr-r">
@@ -97,6 +99,7 @@
   <div class="hdr-status nb-meta">
     <div class="hdr-date" id="hdrDate"></div>
     <div id="netStatusIndicator" style="font-family:var(--f-mono);font-size:var(--fz11,11px);font-weight:700;letter-spacing:.4px;white-space:nowrap;padding:4px 10px;border-radius:var(--rz20,20px);color:rgba(255,255,255,.7);">—</div>
+    <div class="nb-count" id="nbCount" hidden></div>
     <div id="syncStatus" style="display:none;font-family:var(--f-ui);font-size:var(--fz12,12px);font-weight:500;color:rgba(255,255,255,0.85);white-space:nowrap;"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> <span id="syncTime">—</span></div>
   </div>
 </div>
@@ -3867,14 +3870,18 @@ function kioskWanted(){
     return localStorage.getItem(KIOSK_OFF_KEY)!=='1';
   }catch(e){ return true; }
 }
-// "This iPad prints the pilot slips" (Debug). Until someone sets it, the device that had the Kiosk
-// switched on before v2 (the hangar iPad) keeps printing them, exactly as before.
+// "This iPad prints the pilot slips" (Debug, INVENTARIO IN06 / HISTORICO VA04). Only that device asks the
+// printer queue. Until someone sets the switch, an iPad (touch, tablet width) that had the Kiosk switched on
+// before v2 keeps printing, so the hangar iPad does not stop on update day; Macs, iPhones and any TV tab
+// never do (12/05: the TV tab on the owner's Mac had av_kiosk=1 and took the 8 AM slips).
 var SLIP_KEY='av_slip_printer';
 function slipDevice(){
   try{
+    if(typeof isTvMode==='function'&&isTvMode()) return false;
     var v=localStorage.getItem(SLIP_KEY);
     if(v==='1'||v==='0') return v==='1';
-    return localStorage.getItem(KIOSK_KEY)==='1';
+    var ipad=(navigator.maxTouchPoints||0)>1 && Math.min(screen.width,screen.height)>=744;
+    return ipad && localStorage.getItem(KIOSK_KEY)==='1';
   }catch(e){ return false; }
 }
 function slipDeviceSet(on){
@@ -3927,8 +3934,8 @@ function kioskGlance(arrived,lt,lm,forgot,ls){
   var t=function(id,n,label,cls,alert){ return '<button type="button" role="tab" class="kv-tab '+cls+'" data-tab="'+id+'" aria-selected="'+(_kioskTab===id)+'" onclick="kioskTab(\''+id+'\')"><b>'+n+'</b><span>'+label+(alert?' <em>!</em>':'')+'</span></button>'; };
   tabs.innerHTML=t('today',lt.filter(function(r){return r.status!=='DELIVERED';}).length,'Today','g-today')+t('tomorrow',lm.length,'Tomorrow','g-tmrw')+
     t('arrived',arrived.length,'Arrived','g-arr',miss>0)+t('sunday',(ls||[]).length,'Sunday','g-sun')+t('late',forgot.length,'Late','g-late')+
-    t('all',lt.filter(function(r){return r.status!=='DELIVERED';}).length+lm.length+arrived.length+(ls||[]).length+forgot.length,'All','g-all')+
-    '<button type="button" class="kv-tab kv-tab-classic" onclick="hgOpen()" aria-label="Cars by hangar"><b><i class="fa-solid fa-warehouse" aria-hidden="true"></i></b><span>Hangars</span></button>';
+    t('all',lt.filter(function(r){return r.status!=='DELIVERED';}).length+lm.length+arrived.length+(ls||[]).length+forgot.length,'All','g-all');
+  // v2-A: Hangars moved from this row to the top bar (iPhone, Cars page); the row stays a 6-segment control.
 }
 var _kioskTab='today';
 // iPhone: the tab bar sticks under the (sticky) app header.
@@ -4272,6 +4279,10 @@ function navSync(){
   if (cur) { var sp = cur.querySelector('span'); t = cur.getAttribute('data-title') || (sp ? sp.textContent.trim() : t); }
   var big = document.getElementById('nbTitle'), small = document.getElementById('nbSmall');
   if (big && big.textContent !== t) big.textContent = t;
+  var pg = cur ? cur.getAttribute('data-t') : ''; if (document.body.getAttribute('data-page') !== pg) document.body.setAttribute('data-page', pg);
+  // counts leave the menu badges and live on the meta line of their page (All Passengers: the total)
+  var cnt = document.getElementById('nbCount'), ball = document.getElementById('ball');
+  if (cnt) { var n = pg === 'all' && ball ? String(ball.textContent || '').trim() : ''; var txt = n && n !== '0' ? n + ' total' : ''; if (cnt.textContent !== txt) cnt.textContent = txt; cnt.hidden = !txt; }
   if (small && small.textContent !== t) small.textContent = t;
   document.querySelectorAll('.tabs .tbadge').forEach(function(b){
     var n = String(b.textContent || '').trim(), idle = !b.classList.contains('red') || n === '' || n === '0' || n === '!';

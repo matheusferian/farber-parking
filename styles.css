@@ -4188,7 +4188,7 @@ body:not(.tv-active) .kv-g span{font:500 13px/18px var(--ui);color:var(--l2)}
 body:not(.tv-active) .kv-g.g-late b{color:var(--st-late)!important}
 body:not(.tv-active) .kv-col{background:#ECE9E2;border-radius:14px}
 /* the "finish check-in" strip (owner 2026-11-19: blinks at the top until the rear photo is taken) sits under the bar */
-body:not(.tv-active) .fin-strip{top:calc(56px + env(safe-area-inset-top,0px))}
+body:not(.tv-active) .fin-strip{position:static}   /* it never stuck in v1 (body overflow made it scroll away): keep that */
 body:not(.tv-active) .fin{border-radius:14px}
 body:not(.tv-active) .fin-go{border-radius:10px;font:600 15px var(--ui)}
 
@@ -4225,3 +4225,32 @@ body:not(.tv-active) .v2-row-txt small{font:400 13px/18px var(--ui);color:var(--
 .v2-switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 0 0 .5px rgba(0,0,0,.04);transition:left .2s ease}
 .v2-switch[aria-checked="true"]{background:var(--ok)}
 .v2-switch[aria-checked="true"]::after{left:22px}
+
+/* ── v2-A3 ── Hangars: text button at the top left of Cars on the iPhone (tint, like iOS bar buttons) */
+.nb-hangars{display:none}
+@media (max-width:700px){
+  body[data-page="day"]:not(.tv-active) .nb-hangars{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 4px;border:0;background:none;color:var(--tint);font:400 17px var(--ui);cursor:pointer}
+  body:not(.tv-active) .nb-hangars i{font-size:16px}
+  body:not(.tv-active) .kv-tabs{overflow-x:visible}
+  body:not(.tv-active) .kv-tab{flex:1 1 0;min-width:0;padding:4px 2px}
+  body:not(.tv-active) .kv-tab span{font-size:12px}
+}
+
+/* v2-A3: the top bar really sticks. body{overflow-x:hidden} made <body> a scroll container, so every
+   position:sticky in the app (header, Kiosk tabs, flight-changed bar) silently scrolled away; clip keeps
+   the same "no sideways scroll" without that side effect. */
+body:not(.tv-active){overflow-x:clip}
+/* Passengers / Closing Report had their own dark page header: the large title is the page header now */
+body:not(.tv-active) .v2-row .epson-btn{width:auto;flex:none;padding:0 16px;min-height:44px}
+body:not(.tv-active) .gx-hero{background:none;color:var(--ink);padding:0 16px 12px}
+body:not(.tv-active) .gx-hero-t,body:not(.tv-active) .gx-hero-s{display:none}
+body:not(.tv-active) .gx-search{background:var(--fill);box-shadow:none;border:0;border-radius:10px}
+body:not(.tv-active) .cr-header{background:none;color:var(--ink);padding:0 16px 8px}
+body:not(.tv-active) .cr-header-brand,body:not(.tv-active) .cr-header-title{display:none}
+body:not(.tv-active) .cr-header-date{font:600 17px/22px var(--ui);color:var(--ink)}
+body:not(.tv-active) .cr-header-loc{background:var(--fill);color:var(--l2);margin-top:6px}
+body:not(.tv-active) .cr-header-loc i{color:var(--tint)}
+@media (min-width:701px){ body:not(.tv-active) .gx-hero,body:not(.tv-active) .cr-header{padding-left:24px;padding-right:24px} }
+body:not(.tv-active) .nb-count{font:400 15px/20px var(--ui);color:var(--l2);font-variant-numeric:tabular-nums}
+body:not(.tv-active) .nb-count[hidden]{display:none}
+@media (max-width:700px){ body:not(.tv-active) .nb-meta .hdr-date,body:not(.tv-active) #syncStatus,body:not(.tv-active) .nb-count{font-size:13px!important;line-height:18px!important} }
