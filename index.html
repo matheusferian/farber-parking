@@ -2612,10 +2612,9 @@ function buildKeyTicketXml(r) {
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
     // ── Header ──────────────────────────────────────────────────
-    + '<text align="center" em="true">'+(isAscend(r)?'ASCEND':'AIRVALET')+'&#10;</text>'
-    + '<text align="center" em="false" font="font_b">by Farber Parking&#10;</text>'
-    + '<text align="center" font="font_a">------------------------&#10;</text>'
-    + '<text align="center">KEY COPY / INTERNAL&#10;</text>'
+    + tagBrandStdXml()
+    + (isAscend(r)?'<text align="center" font="font_a" em="true">ASCEND&#10;</text>':'<text align="center" font="font_a" em="false">------------------------&#10;</text>')
+    + '<text align="center" em="false">KEY COPY / INTERNAL&#10;</text>'
     + (isAscend(r)?'<text align="center" em="true">PRIVATE FLIGHT&#10;</text>':'')
     + '<text align="center">------------------------&#10;</text>'
     // ── Name + Hangar + Return + Ticket ─────────────────────────
@@ -2664,11 +2663,9 @@ function buildDashboardTicketXml(r) {
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
     // ── Header ──────────────────────────────────────────────────
-    + '<text align="center" em="true">'+(isAscend(r)?'ASCEND':'AIRVALET BY FARBER PARKING')+'&#10;</text>'
-    + (isAscend(r)?'<text align="center" em="false" font="font_b">by Farber Parking&#10;</text>':'')
-    + '<text align="left" font="font_a" em="false">----------------&#10;</text>'
-    + '<text align="center">DASHBOARD COPY&#10;</text>'
-    + (isAscend(r)?'<text align="center" em="true">PRIVATE FLIGHT&#10;</text>':'')
+    + tagBrandStdXml()
+    + '<text align="center" font="font_a" em="false">DASHBOARD COPY&#10;</text>'
+    + (isAscend(r)?'<text align="center" em="true">ASCEND · PRIVATE FLIGHT&#10;</text>':'')
     + '<text align="left">----------------&#10;</text>'
     + ''
     // ── Ticket number (reduced width for portrait) ────────────────
@@ -2718,12 +2715,13 @@ function buildFlightBagXml(r) {
   return '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">'
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
+    + tagBrandStdXml() + '<feed unit="6"/>'
     + '<text align="center" em="true" height="2" width="2">' + escapeHTML(flightLine) + '&#10;</text>'
-    + '<text align="center" height="1" width="1">&#10;</text>'
-    + '<text align="center" em="true">' + escapeHTML(nameDisp) + '&#10;</text>'
-    + '<text align="center" height="1" width="1">&#10;</text>'
-    + '<text align="center">TICKET ' + escapeHTML(r.ticket || '') + '&#10;</text>'
-    + '<text align="center" height="1" width="1">&#10;</text>'
+    + '<feed unit="12"/>'
+    + '<text align="center" em="true" height="1" width="1">' + escapeHTML(nameDisp) + '&#10;</text>'
+    + '<feed unit="12"/>'
+    + '<text align="center" em="true">TICKET ' + escapeHTML(r.ticket || '') + '&#10;</text>'
+    + '<feed unit="12"/>'
     + '<text align="center">' + escapeHTML(locDisp) + '&#10;</text>'
     + '<feed line="2"/>'
     + '<cut type="feed"/>'
@@ -2926,9 +2924,9 @@ async function buildDashboardTicketXmlV2(r){
   var ret = d ? d.label + (d.year !== new Date().getFullYear() ? ' ' + d.year : '') : 'NO DATE';
   return '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
-    + '<text align="center" font="font_b" width="1" height="1" em="false" reverse="false">' + (isAscend(r) ? 'ASCEND · PRIVATE FLIGHT' : 'AIRVALET BY FARBER PARKING') + '&#10;</text>'
-    + '<feed unit="8"/>' + dashTicketImage(String(r.ticket || '—'), 150, false)
-    + '<feed unit="10"/><text align="center" font="font_b" width="1" height="1">RETURN&#10;</text>'
+    // Brand raster 36 dots + feed 2 = the old text line (30) + feed 8: same length (owner 2026-12-08).
+    + tagBrandStdXml() + '<feed unit="2"/>' + dashTicketImage(String(r.ticket || '—'), 150, false)
+    + '<feed unit="10"/><text align="center" font="font_b" width="1" height="1" em="false" reverse="false">' + (isAscend(r) ? 'ASCEND · PRIVATE FLIGHT · RETURN' : 'RETURN') + '&#10;</text>'
     + dashTicketImage(ret, 62, true)
     + '<feed line="2"/><cut type="feed"/></epos-print></s:Body></s:Envelope>';
 }
@@ -4648,9 +4646,8 @@ function buildRentalLogXml(r) {
   return '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">'
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
-    + '<text align="center" em="true">AIRVALET&#10;</text>'
-    + '<text align="center" font="font_b">by Farber Parking&#10;</text>'
-    + '<text align="center">------------------------&#10;</text>'
+    + tagBrandStdXml()
+    + '<text align="center" font="font_a" em="false">------------------------&#10;</text>'
     + '<text align="center" em="true">RENTAL LOG&#10;</text>'
     + '<text align="center">OFFICE COPY&#10;</text>'
     + '<text align="center">------------------------&#10;</text>'
