@@ -186,16 +186,16 @@
 </div>
 <div class="pane on" id="pane-day">
   <button type="button" class="kv-on" id="kioskOnBtn" onclick="kioskSet(true)"><i class="fa-solid fa-table-columns" aria-hidden="true"></i> Kiosk view</button>
-  <!-- QUICK REPRINT (owner 2026-12-08): today's check-ins, newest first, Key tag / Dash tag in one tap. -->
+  <!-- QUICK REPRINT (owner 2026-12-08): check-ins of the last 60 min, newest first, Key tag / Dash tag in one
+       tap. Kiosk (iPad + iPhone): it heads the Arrived column / tab, so Coming back today and Deliver never move.
+       Classic Dashboard: one slim line on top, closed on the iPhone. -->
   <section class="qrp" id="qrpBoard" aria-labelledby="qrpTitle">
-    <div class="qrp-h">
-      <h2 id="qrpTitle">Just checked in</h2>
-      <span class="qrp-sub" id="qrpSub">Reprint a tag</span>
-      <div class="qrp-q" role="search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        <input id="qrpQ" type="search" placeholder="Name or ticket" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" aria-label="Find a car to reprint by name or ticket" maxlength="40" oninput="qrpRender()">
-        <button type="button" id="qrpClear" class="qrp-clear" hidden aria-label="Clear search" onclick="qrpClearQ()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
-    </div>
+    <div class="qrp-h"><h2 id="qrpTitle">Just checked in</h2><span class="qrp-sub" id="qrpSub">Last 60 min</span></div>
     <div class="qrp-list" id="qrpList" role="list" aria-label="Cars to reprint"></div>
+    <div class="qrp-q" role="search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input id="qrpQ" type="search" placeholder="Name or ticket" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" aria-label="Find a car to reprint by name or ticket" maxlength="40" oninput="qrpRender()">
+      <button type="button" id="qrpClear" class="qrp-clear" hidden aria-label="Clear search" onclick="qrpClearQ()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+    <button type="button" class="qrp-tg" id="qrpToggle" aria-expanded="false" aria-label="Show all recent check-ins and search" onclick="qrpToggle()"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
   </section>
   <section class="asc-board" id="ascendBoard" aria-live="polite" hidden></section>
   <section class="jr-board" id="rideBoard" aria-live="polite" hidden></section>
@@ -3852,7 +3852,7 @@ function kioskSet(on){ try{ localStorage.setItem(KIOSK_KEY,on?'1':'0'); }catch(e
 function kioskBuild(){
   var pane=document.getElementById('pane-day'), v=document.createElement('div');
   v.id='kioskView'; v.className='kv';
-  v.innerHTML='<div id="kvQrp"></div><div id="kvAscend"></div><div class="kv-top"><div class="kv-tabs" id="kvTabs" role="tablist" aria-label="Cars"></div><div class="kv-w kv-glance" id="kvGlance"></div><div class="kv-tips" id="kvTips"></div><div class="kv-w kv-rides" id="kvRides"></div></div>'+
+  v.innerHTML='<div id="kvAscend"></div><div class="kv-top"><div class="kv-tabs" id="kvTabs" role="tablist" aria-label="Cars"></div><div class="kv-w kv-glance" id="kvGlance"></div><div class="kv-tips" id="kvTips"></div><div class="kv-w kv-rides" id="kvRides"></div></div>'+
     '<div class="kv-board"><div class="kv-col kv-today" id="kvColToday"></div><div class="kv-col kv-tmrw" id="kvColTomorrow"></div>'+
     '<div class="kv-stack"><div class="kv-col kv-arr" id="kvColArrived"></div><div class="kv-col kv-sun" id="kvColSunday"></div><div class="kv-col kv-late" id="kvColLate"></div></div></div>';
   pane.insertBefore(v,pane.firstChild);
@@ -3864,7 +3864,7 @@ function kioskApply(on){
   var fresh=on&&!_kioskSpots;
   if(fresh) kioskBuild();
   if(!_kioskSpots) return;
-  var dest={qrpBoard:'kvQrp',ascendBoard:'kvAscend',rideBoard:'kvRides',stripeTipsKpi:'kvTips',titleToday:'kvColToday',dToday:'kvColToday',titleTomorrow:'kvColTomorrow',dTomorrow:'kvColTomorrow',
+  var dest={qrpBoard:'kvColArrived',ascendBoard:'kvAscend',rideBoard:'kvRides',stripeTipsKpi:'kvTips',titleToday:'kvColToday',dToday:'kvColToday',titleTomorrow:'kvColTomorrow',dTomorrow:'kvColTomorrow',
     titleArrived:'kvColArrived',dArrived:'kvColArrived',titleSunday:'kvColSunday',subSunday:'kvColSunday',dSunday:'kvColSunday',forgotSection:'kvColLate'};
   KIOSK_IDS.forEach(function(id){
     var el=document.getElementById(id), ph=_kioskSpots[id]; if(!el||!ph) return;
@@ -3915,7 +3915,7 @@ function kioskJump(id){
 //  procurando o nome para reimprimir": today's check-ins, newest first (8), each with Key tag and
 // Dash tag. The search finds any car on the lot by name or ticket. Prints go through the same
 // printKeyTicket / printDashboardTicket as the car card (print queue included), one job at a time.
-var QRP_MAX = 8;
+var QRP_MAX = 8, QRP_RECENT_MIN = 60, _qrpOpen = false;
 // Check-in time in ms: checkin_date / created_at, else ts ('12/8/2026, 2:05:13 PM').
 function qrpTime(r){
   var t = Date.parse(r.checkin_date || '') || Date.parse(r.created_at || '');
@@ -3934,7 +3934,8 @@ function qrpAgo(t){
 }
 function qrpRows(q){
   var newest = function(a, b){ return (qrpTime(b) - qrpTime(a)) || (qrpTicketNo(b) - qrpTicketNo(a)); };
-  if (!q) return data.filter(function(r){ return isArrToday(r.ts) && r.status !== 'ARCHIVED' && r.status !== 'DELIVERED'; }).sort(newest).slice(0, QRP_MAX);
+  // No search: only cars checked in during the last 60 min (critic 12/08: the strip must not push Deliver down).
+  if (!q) return data.filter(function(r){ var t = qrpTime(r); return t && Date.now() - t < QRP_RECENT_MIN * 60000 && isArrToday(r.ts) && r.status !== 'ARCHIVED' && r.status !== 'DELIVERED'; }).sort(newest).slice(0, QRP_MAX);
   var Q = q.toUpperCase(), D = q.replace(/\D/g, '');
   return data.filter(function(r){
     if (r.status === 'ARCHIVED') return false;
@@ -3948,26 +3949,33 @@ var QRP_KEY_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" s
 var QRP_DASH_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M3 11h18v6H3z"/><path d="M6.5 17v2"/><path d="M17.5 17v2"/></svg>';
 function qrpRender(){
   var list = document.getElementById('qrpList'); if (!list) return;
+  var box = document.getElementById('qrpBoard');
   var qi = document.getElementById('qrpQ'), q = qi ? qi.value.trim() : '';
   var cl = document.getElementById('qrpClear'); if (cl) cl.hidden = !q;
+  if (q && !_qrpOpen) qrpToggle(true);
   var rows = qrpRows(q);
-  var sub = document.getElementById('qrpSub');
-  if (sub) sub.textContent = q ? (rows.length ? 'Results for “' + q + '”' : '') : 'Today, newest first · reprint in one tap';
-  if (!rows.length) { list.innerHTML = '<p class="qrp-none">' + (q ? 'No car matches “' + escapeHTML(q) + '”.' : 'No check-ins yet today. Search by name or ticket to reprint any car.') + '</p>'; return; }
+  var sub = document.getElementById('qrpSub'); if (sub) sub.textContent = q ? 'Search' : 'Last 60 min';
+  if (box) box.classList.toggle('qrp-empty', !rows.length);
+  if (!rows.length) { list.innerHTML = '<p class="qrp-none">' + (q ? 'No car matches “' + escapeHTML(q) + '”.' : 'No check-ins in the last hour · search to reprint any car') + '</p>'; return; }
   list.innerHTML = rows.map(function(r){
-    var parts = String(r.name || '').trim().split(/\s+/).filter(Boolean), last = parts.length ? parts[parts.length - 1] : '—', first = parts.slice(0, -1).join(' ');
+    var parts = String(r.name || '').trim().split(/\s+/).filter(Boolean), last = parts.length ? parts[parts.length - 1] : '—';
     var veh = formatVehicleLine(r), del = r.status === 'DELIVERED';
-    var meta = [isArrToday(r.ts) ? qrpAgo(qrpTime(r)) : '', r.loc ? String(r.loc).replace(/^HANGAR\s*/i, 'H') : 'No hangar', del ? 'Delivered' : ''].filter(Boolean).join(' · ');
+    var meta = [veh || 'Car not set', isArrToday(r.ts) ? qrpAgo(qrpTime(r)) : '', del ? 'Delivered' : ''].filter(Boolean).join(' · ');
     return '<div class="qrp-i' + (del ? ' qrp-del' : '') + '" role="listitem">'
-      + '<div class="qrp-tx"><b class="qrp-tk">' + escapeHTML(r.ticket || '—') + '</b>'
-      + '<span class="qrp-nm">' + (isAscend(r) ? '<em class="qrp-asc">Ascend</em>' : '') + '<strong>' + escapeHTML(last.toUpperCase()) + '</strong>' + (first ? ' <span>' + escapeHTML(first) + '</span>' : '') + '</span>'
-      + '<span class="qrp-car">' + escapeHTML(veh || 'Car not set') + '</span>'
-      + '<span class="qrp-meta">' + escapeHTML(meta) + '</span></div>'
-      + '<div class="qrp-bt">'
+      + '<div class="qrp-tx"><span class="qrp-l1"><b class="qrp-tk">' + escapeHTML(r.ticket || '—') + '</b>'
+      + (isAscend(r) ? '<em class="qrp-asc">Ascend</em>' : '') + '<strong class="qrp-nm">' + escapeHTML(last.toUpperCase()) + '</strong></span>'
+      + '<span class="qrp-car">' + escapeHTML(meta) + '</span></div>'
       + '<button type="button" class="qrp-b" onclick="qrpPrint(this,\'key\',' + r.id + ')" aria-label="Print key tag for ' + escapeHTML(r.ticket || '') + '">' + QRP_KEY_SVG + '<span>Key tag</span></button>'
       + '<button type="button" class="qrp-b" onclick="qrpPrint(this,\'dash\',' + r.id + ')" aria-label="Print dashboard tag for ' + escapeHTML(r.ticket || '') + '">' + QRP_DASH_SVG + '<span>Dash tag</span></button>'
-      + '</div></div>';
+      + '</div>';
   }).join('');
+}
+// Classic Dashboard on the iPhone: the strip starts closed (newest car + its 2 buttons); the chevron opens it.
+function qrpToggle(open){
+  _qrpOpen = typeof open === 'boolean' ? open : !_qrpOpen;
+  var box = document.getElementById('qrpBoard'), tg = document.getElementById('qrpToggle');
+  if (box) box.classList.toggle('qrp-open', _qrpOpen);
+  if (tg) tg.setAttribute('aria-expanded', String(_qrpOpen));
 }
 function qrpClearQ(){ var q = document.getElementById('qrpQ'); if (!q) return; q.value = ''; qrpRender(); q.focus(); }
 // Same one-job-at-a-time lock as the car card buttons (panelPrintOnce); the button says how it went.
@@ -3976,7 +3984,7 @@ async function qrpPrint(btn, kind, id){
   var r = data.find(function(x){ return x.id === id; });
   if (!r) { showMsg('Car not found. Pull down to refresh.', true); return; }
   _panelPrinting = true;
-  var box = btn.parentElement, all = box ? box.querySelectorAll('button') : [btn], label = btn.querySelector('span'), was = label ? label.textContent : '';
+  var box = btn.parentElement, all = box ? box.querySelectorAll('.qrp-b') : [btn], label = btn.querySelector('span'), was = label ? label.textContent : '';
   Array.prototype.forEach.call(all, function(b){ b.disabled = true; });
   btn.classList.remove('ok', 'wait', 'bad'); btn.classList.add('busy'); if (label) label.textContent = 'Printing…';
   var res = false;

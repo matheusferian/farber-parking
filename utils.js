@@ -247,7 +247,7 @@ function tagBrandRow(o) {
 function tagRowSegs(l) { return (l.L || []).concat(l.R || []); }
 function tagRowMaxH(l) { return Math.max.apply(null, tagRowSegs(l).map(tagSegH)); }
 function tagRowsHeight(rows) {
-  return rows.reduce(function(y, l){ return y + (l.feed || Math.max(TAG_LS, tagRowMaxH(l))); }, TAG_TOP);
+  return rows.reduce(function(y, l){ return y + (l.feed || Math.max(l.ls || TAG_LS, tagRowMaxH(l))); }, TAG_TOP);
 }
 // Word wrap; a word longer than a line is split (never silently dropped).
 function tagWrap(text, cols) {
@@ -285,34 +285,39 @@ var TAG_WASH_TEXT = { CARWASH: 'CAR WASH · CONFIRMED', SEND_PRICE: 'CAR WASH? P
 
 // o = { ascend, pickupAuth, approx, wash: 'CARWASH'|'SEND_PRICE'|'WASHED'|'REQUESTED'|'', now: Date }
 function keyCopyRows(r, o, fit) {
-  var cols = Math.floor(TAG_READ_W / 12), half = Math.floor(cols / 2), out = [];
+  var cols = Math.floor(TAG_READ_W / 12), half = Math.floor(cols / 2), bcols = Math.floor(TAG_READ_W / 10), out = [];
   var A = function(t, x){ return tagSeg(t, 'A', x); }, B = function(t, x){ return tagSeg(t, 'B', x); };
   var lines = function(t, x){ return tagWrap(t, cols).map(function(l){ return { L: [A(l, x)] }; }); };
-  // fit.dense (last resort): single-height name, ticket and bars, tighter gaps.
-  // The return-date bar stays big; nothing is dropped.
-  var gap = function(n){ return { feed: fit.dense ? Math.round(n / 3) : n }; }, bigH = fit.dense ? 1 : 2;
+  // Small print (car, phone, pickup, notes): font B, rows 26 dots apart.
+  var small = function(t, x){ return tagWrap(t, bcols).map(function(l){ return { L: [B(l, x)], ls: 26 }; }); };
+  // Owner 2026-12-08: NAME, HANGAR and RETURN TIME are read from across the
+  // lot: fit.big (3, then 2) dots-high multiplier, double width. The return
+  // date keeps its black bar. fit.dense (last resort): single height, tight
+  // gaps. Nothing is ever dropped and a name is never cut.
+  var gap = function(n){ return { feed: fit.dense ? Math.round(n / 3) : n }; }, bigH = fit.dense ? 1 : 2, nameH = fit.dense ? 1 : fit.big;
   out.push(tagBrandRow(o), gap(6));
+  // Name: double width on up to 2 lines when every word fits a line; else
+  // normal width, wrapped on words (tagWrap splits only a word longer than a line).
   var n = ((o.ascend ? '[A] ' : '') + String(r.name || '')).trim().toUpperCase();
-  if (n.length <= half) out.push({ L: [A(n, { w: 2, h: bigH, em: 1 })] }); else out = out.concat(lines(n, { h: bigH, em: 1 }));
+  var nw = tagWrap(n, half);
+  if (nw.length && nw.length <= 2 && n.split(/\s+/).every(function(w){ return w.length <= half; })) nw.forEach(function(l){ out.push({ L: [A(l, { w: 2, h: nameH, em: 1 })] }); });
+  else out = out.concat(lines(n, { h: Math.min(nameH, 2), em: 1 }));
   out.push(gap(8));
-  // Return date is the black bar (owner 10/28); the hangar is plain big text.
   var d = tagDate(r.ret), tm = tagTime(r.departure_time);
   var rl = d ? d.label + (d.year !== o.now.getFullYear() ? ' ' + d.year : '') : 'NO DATE';
   // Dense: the label goes inside the bar ('RET FRI OCT 30') instead of its own row.
-  // Ascend: the label rides on the right of the RETURN label row (or of the
-  // time row, or its own row), so the brand on top costs no paper.
-  var asc = o.ascend ? [B('ASCEND · PRIVATE FLIGHT', { em: 1 })] : null;
+  // Ascend: white on black, on the right of the RETURN label row (or its own row).
+  var asc = o.ascend ? [B('ASCEND · PRIVATE FLIGHT', { em: 1, rev: 1 })] : null;
   if (fit.dense && rl.length + 4 <= half) rl = 'RET ' + rl; else { out.push({ L: [B('RETURN')], R: asc || [] }); asc = null; }
+  if (asc) out.push({ L: asc });
   if (rl.length <= half) out.push({ L: [A(tagPadCenter(rl, half), { w: 2, h: fit.retH, em: 1, rev: 1 })] });
   else out.push({ L: [A(tagPadCenter(rl, cols), { h: fit.retH, em: 1, rev: 1 })] });
+  // Return time (pickup time) right under the date, double size.
   var extra = [tm, d && !tm && o.approx ? 'APPROX' : '', d ? '' : 'CONFIRM RETURN'].filter(Boolean).join(' · ');
-  if (extra && asc && tagSegW(A(extra, { em: 1 })) + tagSegW(asc[0]) + 12 <= TAG_READ_W) { out.push({ L: [A(extra, { h: bigH, em: 1 })], R: asc }); asc = null; }
-  else if (extra) out.push({ L: [A(extra, { h: bigH, em: 1 })] });
-  if (asc) out.push({ L: asc });
+  if (extra) out.push({ L: [A(extra, { w: extra.length <= half ? 2 : 1, h: bigH, em: 1 })] });
   out.push(gap(8));
-  var loc = String(r.loc || '').trim().toUpperCase();
-  if (!loc) out.push({ L: [A('NO HANGAR', { w: 2, h: bigH, em: 1 })] });
-  else if (loc.length <= half) out.push({ L: [A(loc, { w: 2, h: bigH, em: 1 })] });
+  var loc = String(r.loc || '').trim().toUpperCase() || 'NO HANGAR';
+  if (loc.length <= half) out.push({ L: [A(loc, { w: 2, h: nameH, em: 1 })] });
   else out = out.concat(lines(loc, { h: bigH, em: 1 }));
   if (pickupLocation(r) === 'CUSTOMS') {
     out.push(gap(4), { L: [A(tagPadCenter('DELIVER TO CUSTOMS', cols), { h: bigH, em: 1, rev: 1 })] });
@@ -322,13 +327,13 @@ function keyCopyRows(r, o, fit) {
   if (r.ticket) out.push(gap(4), { L: [B('TICKET '), A(r.ticket, { w: 2, h: bigH, em: 1 })] });
   if (o.wash === 'CARWASH') out.push(gap(6), { L: [A(tagPadCenter(TAG_WASH_TEXT.CARWASH, cols), { h: bigH, em: 1, rev: 1 })] });
   else if (TAG_WASH_TEXT[o.wash]) out.push(gap(6), { L: [A(TAG_WASH_TEXT[o.wash], { em: o.wash !== 'REQUESTED' })] });
-  out.push(gap(14));
+  out.push(gap(10));
   var veh = [r.car, r.color].map(function(v){ return String(v || '').trim(); }).filter(Boolean).join(' · ').toUpperCase();
-  if (veh) out = out.concat(lines(veh));
-  if (String(r.phone || '').trim()) out.push({ L: [B(fmtP(r.phone))] });
-  if (o.pickupAuth) out = out.concat(lines('AUTH PICKUP: ' + String(r.pickup_auth_name).trim().toUpperCase() + (r.pickup_auth_phone ? ' ' + fmtP(r.pickup_auth_phone) : '') + ' · CHECK ID', { em: 1 }));
-  if (returnOperator(r) === 'OTHER') out = out.concat(lines('RETURNING WITH OTHER · CONFIRM BEFORE STAGING', { em: 1 }));
-  out = out.concat(tagObsRows(r, cols, fit.obs, A, B));
+  if (veh) out = out.concat(small(veh, { em: 1 }));
+  if (String(r.phone || '').trim()) out.push({ L: [B(fmtP(r.phone))], ls: 26 });
+  if (o.pickupAuth) out = out.concat(small('AUTH PICKUP: ' + String(r.pickup_auth_name).trim().toUpperCase() + (r.pickup_auth_phone ? ' ' + fmtP(r.pickup_auth_phone) : '') + ' · CHECK ID', { em: 1 }));
+  if (returnOperator(r) === 'OTHER') out = out.concat(small('RETURNING WITH OTHER · CONFIRM BEFORE STAGING', { em: 1 }));
+  out = out.concat(tagObsRows(r, bcols, fit.obs, B, B, 26));
   return out;
 }
 
@@ -341,7 +346,7 @@ function flightTagRows(r, o, fit) {
   // fit.dense (last resort): single-height name, tighter gaps. The black bar
   // (tail + return time, owner 10/28) stays big; nothing is dropped.
   var gap = function(n){ return { feed: fit.dense ? Math.round(n / 3) : n }; };
-  out.push(tagBrandRow(o), gap(fit.dense ? 2 : 6), { L: [B((o.ascend ? 'ASCEND · FLIGHT' : 'FLIGHT TAG') + ' · TAIL · RETURN TIME')] });
+  out.push(tagBrandRow(o), gap(fit.dense ? 2 : 6), o.ascend ? { L: [B('ASCEND · FLIGHT', { em: 1, rev: 1 }), B(' · TAIL · RETURN TIME')] } : { L: [B('FLIGHT TAG · TAIL · RETURN TIME')] });
   var tail = String(r.return_flight || '').trim().toUpperCase(), tm = tagTime(r.departure_time), d = tagDate(r.ret);
   var bar = (tail || 'NO FLIGHT') + '  ' + (tm || 'TIME TBD');
   if (bar.length <= half) out.push({ L: [A(tagPadCenter(bar, half), { w: 2, h: fit.big, em: 1, rev: 1 })] });
@@ -365,16 +370,16 @@ function flightTagRows(r, o, fit) {
   return out;
 }
 // Notes only when there are any; past the limit say so on paper.
-function tagObsRows(r, cols, max, A, B) {
+function tagObsRows(r, cols, max, A, B, rowLs) {
   var obs = String(r.obs || '').trim().toUpperCase();
   if (!obs) return [];
-  var ls = tagWrap('OBS: ' + obs, cols), out = ls.slice(0, max).map(function(l, i){ return { L: i === 0 ? [A('OBS:', { em: 1 }), A(l.slice(4))] : [A(l)] }; });
-  if (ls.length > max) out.push({ L: [B('>> MORE NOTES IN AIRVALET', { em: 1 })] });
+  var ls = tagWrap('OBS: ' + obs, cols), out = ls.slice(0, max).map(function(l, i){ return { L: i === 0 ? [A('OBS:', { em: 1 }), A(l.slice(4))] : [A(l)], ls: rowLs }; });
+  if (ls.length > max) out.push({ L: [B('>> MORE NOTES IN AIRVALET', { em: 1 })], ls: rowLs });
   return out;
 }
 // Biggest layout that fits the reading height; the last step is used anyway
 // (fits:false) — nothing is ever dropped.
-var KEY_COPY_FITS = [{ retH: 3, obs: 2 }, { retH: 2, obs: 2 }, { retH: 2, obs: 1 }, { retH: 2, obs: 1, dense: 1 }];
+var KEY_COPY_FITS = [{ retH: 3, big: 3, obs: 2 }, { retH: 3, big: 2, obs: 2 }, { retH: 2, big: 2, obs: 2 }, { retH: 2, big: 2, obs: 1 }, { retH: 2, big: 2, obs: 1, dense: 1 }];
 var FLIGHT_TAG_FITS = [{ big: 3, obs: 2 }, { big: 3, obs: 1 }, { big: 2, obs: 1 }, { big: 2, obs: 1, dense: 1 }];
 function tagLayout(kind, r, o) {
   var steps = kind === 'flight' ? FLIGHT_TAG_FITS : KEY_COPY_FITS, rows = null;
@@ -399,7 +404,7 @@ function tagPageXml(rows) {
         + (s.img ? tagBrandImageXml()
           : '<text font="font_' + s.font.toLowerCase() + '" width="' + s.w + '" height="' + s.h + '" em="' + s.em + '" reverse="' + s.rev + '">' + escapeHTML(s.t) + '</text>');
     });
-    y += Math.max(TAG_LS, maxH);
+    y += Math.max(l.ls || TAG_LS, maxH);
   });
   return x + '</page><cut type="feed"/></epos-print></s:Body></s:Envelope>';
 }

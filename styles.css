@@ -4029,45 +4029,61 @@ header{padding-top:max(14px,env(safe-area-inset-top));padding-left:max(24px,env(
 .tabs .tab-signout{margin-top:14px;border-top:1px solid var(--b);border-radius:0 0 10px 10px;padding-top:14px;}
 @media (max-width:600px){ .tabs{padding-bottom:calc(100px + env(safe-area-inset-bottom));} }   /* Sign Out never hides under the bottom bar */
 .sb-version{margin-top:10px;padding:6px 10px;font:500 11px Inter,sans-serif;color:var(--mu);letter-spacing:.02em;}
-/* Quick reprint (owner 2026-12-08): today's check-ins on top of the Dashboard / Kiosk, Key tag and
-   Dash tag in one tap (44 pt+). A row of cards that scrolls sideways; the search finds any car. */
-.qrp{margin:16px 16px 0;padding:12px 14px 14px;border:1px solid var(--b);border-radius:14px;background:var(--s)}
-#kvQrp .qrp{margin:0 0 14px}
-.qrp-h{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
-.qrp-h h2{margin:0;font:800 15px 'Sora',sans-serif;color:var(--navy)}
-.qrp-sub{font:500 12px 'Inter',sans-serif;color:var(--mu);margin-right:auto}
-.qrp-q{position:relative;display:flex;align-items:center;flex:0 1 260px;min-width:180px}
+/* Quick reprint (owner 2026-12-08): one slim line (64 px) on top of the Dashboard / Kiosk: check-ins of the
+   last 60 min, Key tag and Dash tag (44 px), search. iPhone: closed = newest car only; the chevron opens it. */
+.qrp{display:flex;align-items:center;gap:10px;margin:12px 16px 0;padding:6px 8px 6px 14px;min-height:64px;border:1px solid var(--b);border-radius:14px;background:var(--s)}
+.qrp-h{flex:0 0 auto;display:flex;flex-direction:column;line-height:1.15}
+.qrp-h h2{margin:0;font:800 14px 'Sora',sans-serif;color:var(--navy);white-space:nowrap}
+.qrp-sub{font:500 12px 'Inter',sans-serif;color:var(--mu);white-space:nowrap}
+.qrp-list{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.qrp-list::-webkit-scrollbar{display:none}
+.qrp-i{flex:0 0 auto;scroll-snap-align:start;display:flex;align-items:center;gap:6px;padding:3px 3px 3px 10px;border:1px solid var(--b);border-radius:12px;background:var(--s2)}
+.qrp-i.qrp-del{opacity:.6}
+.qrp-tx{display:flex;flex-direction:column;min-width:0;max-width:170px;margin-right:2px}
+.qrp-l1{display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
+.qrp-tk{font:800 17px/1.15 'Sora',sans-serif;color:var(--navy)}
+.qrp-nm{font:800 13px 'Inter',sans-serif;color:var(--tx);overflow:hidden;text-overflow:ellipsis}
+.qrp-asc{font:700 9px 'Inter',sans-serif;font-style:normal;letter-spacing:.5px;text-transform:uppercase;color:var(--blue-tx);background:var(--blue-bg);border-radius:4px;padding:2px 4px}
+.qrp-car{font:500 12px 'Inter',sans-serif;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrp-b{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;padding:0 10px;border-radius:10px;border:1px solid var(--navy);background:var(--navy);color:var(--bg);font:700 13px 'Inter',sans-serif;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.qrp-b+.qrp-b{background:var(--s);color:var(--navy)}
+.qrp-b svg{flex:0 0 auto;width:18px;height:18px}
+.qrp-b:active{transform:scale(.97)}
+.qrp-b:disabled{opacity:.55;cursor:default}
+.qrp-b:focus-visible,.qrp-tg:focus-visible{outline:2px solid var(--gold-line);outline-offset:2px}
+.qrp-b.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--tx-ok)}
+.qrp-b.wait{background:var(--warn-bg);border-color:var(--warn);color:var(--warn-tx)}
+.qrp-b.bad{background:var(--red-bg);border-color:var(--red);color:var(--red-tx)}
+.qrp-none{margin:0;font:500 13px 'Inter',sans-serif;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrp-q{position:relative;display:flex;align-items:center;flex:0 0 220px}
 .qrp-q>i{position:absolute;left:12px;color:var(--mu);font-size:13px;pointer-events:none}
 .qrp-q input{width:100%;min-height:44px;padding:0 40px 0 34px;border:1px solid var(--b);border-radius:11px;background:var(--s2);color:var(--tx);font:600 15px 'Inter',sans-serif;-webkit-appearance:none;appearance:none}
 .qrp-q input::-webkit-search-cancel-button{display:none}
 .qrp-q input:focus-visible{outline:2px solid var(--gold-line);outline-offset:1px}
 .qrp-clear{position:absolute;right:2px;width:40px;height:40px;border:0;background:transparent;color:var(--mu);font-size:15px;cursor:pointer}
-.qrp-list{display:flex;gap:10px;margin-top:10px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding-bottom:2px}
-.qrp-i{flex:0 0 250px;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px;padding:10px 10px 10px 12px;border:1px solid var(--b);border-radius:12px;background:var(--s2)}
-.qrp-i.qrp-del{opacity:.6}
-.qrp-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
-.qrp-tk{font:800 22px/1.1 'Sora',sans-serif;color:var(--navy);letter-spacing:.2px}
-.qrp-nm{font:500 14px 'Inter',sans-serif;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qrp-nm strong{font:800 16px 'Inter',sans-serif;color:var(--tx)}
-.qrp-asc{font:700 10px 'Inter',sans-serif;font-style:normal;letter-spacing:.6px;text-transform:uppercase;color:var(--blue-tx);background:var(--blue-bg);border-radius:5px;padding:2px 5px;margin-right:6px;vertical-align:2px}
-.qrp-car,.qrp-meta{font:500 13px 'Inter',sans-serif;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qrp-car{color:var(--tx)}
-.qrp-bt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
-.qrp-b{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 4px;white-space:nowrap;border-radius:11px;border:1px solid var(--navy);background:var(--navy);color:var(--bg);font:700 14px 'Inter',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.qrp-b+.qrp-b{background:var(--s);color:var(--navy)}
-.qrp-b svg{flex:0 0 auto}
-.qrp-b:active{transform:scale(.97)}
-.qrp-b:disabled{opacity:.55;cursor:default}
-.qrp-b:focus-visible{outline:2px solid var(--gold-line);outline-offset:2px}
-.qrp-b.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--tx-ok)}
-.qrp-b.wait{background:var(--warn-bg);border-color:var(--warn);color:var(--warn-tx)}
-.qrp-b.bad{background:var(--red-bg);border-color:var(--red);color:var(--red-tx)}
-.qrp-none{margin:10px 0 0;font:500 13px 'Inter',sans-serif;color:var(--mu)}
+.qrp-tg{display:none;flex:0 0 44px;height:44px;border:1px solid var(--b);border-radius:11px;background:var(--s2);color:var(--navy);font-size:14px;cursor:pointer}
+/* Kiosk (iPad + iPhone): the strip heads the Arrived column / tab: title + search, then the cars. */
+#kvColArrived .qrp{flex-wrap:wrap;margin:0 0 12px;padding:8px 8px 8px 12px;gap:8px}
+#kvColArrived .qrp-h{flex:0 0 auto}
+#kvColArrived .qrp-q{flex:1 1 140px}
+#kvColArrived .qrp-list{flex:1 1 100%;order:3}
+#kvColArrived .qrp-i{flex:0 0 100%;min-width:0;padding-left:10px}
+#kvColArrived .qrp-tx{flex:1 1 auto;max-width:none;overflow:hidden}
+/* Classic Dashboard on the iPhone: closed = newest car + Key tag + Dash tag; the chevron opens it. */
 @media (max-width:600px){
-  .qrp{margin:12px 10px 0;padding:12px}
-  body.av-kiosk #kvQrp .qrp{margin:0}
-  .qrp-q{flex:1 1 100%}
-  .qrp-i{flex-basis:78%}
+  #pane-day>.qrp{margin:10px 10px 0;padding:5px 5px 5px 10px;min-height:56px;flex-wrap:wrap;gap:8px}
+  #pane-day>.qrp .qrp-tg{display:block}
+  #pane-day>.qrp:not(.qrp-open) .qrp-list{flex:1 1 0;overflow:hidden}
+  #pane-day>.qrp:not(.qrp-open) .qrp-h,#pane-day>.qrp:not(.qrp-open) .qrp-q{display:none}
+  #pane-day>.qrp:not(.qrp-open) .qrp-i:not(:first-child){display:none}
+  #pane-day>.qrp:not(.qrp-open) .qrp-i{flex:1 1 auto;min-width:0;border:0;background:transparent;padding:0}
+  #pane-day>.qrp:not(.qrp-open) .qrp-tx{flex:1 1 auto;max-width:none}
+  #pane-day>.qrp.qrp-open .qrp-h{flex:1 1 auto}
+  #pane-day>.qrp.qrp-open .qrp-tg{order:2}
+  #pane-day>.qrp.qrp-open .qrp-tg i{transform:rotate(180deg)}
+  #pane-day>.qrp.qrp-open .qrp-q{order:3;flex:1 1 100%}
+  #pane-day>.qrp.qrp-open .qrp-list{order:4;flex:1 1 100%}
+  .qrp-b{padding:0 8px;gap:4px}
 }
 /* Car card: customer copy (welcome tag) and Print all 3 under More. */
 .dx .dx-more{grid-column:1/-1}
