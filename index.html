@@ -20598,7 +20598,7 @@ function slpRender(){
         '<span>' + x.cars + ' ' + (x.cars === 1 ? 'car' : 'cars') + (x.changed_at ? ' · changed ' + escapeHTML(slpAt(x.changed_at)) : '') + '</span></span></button>';
     }).join('') +
     '<p class="mf-note">' + (_slp.at ? 'Latest Makers reading ' + escapeHTML(slpAt(_slp.at)) + '. ' : '') + 'One slip per flight.</p>' +
-    '<button type="button" class="mf-btn mf-go" id="slpGo" onclick="slpPrint()"' + (n ? '' : ' disabled') + '>🖨 Print ' + n + ' slip' + (n === 1 ? '' : 's') + '</button>';
+    '<button type="button" class="mf-btn mf-go" id="slpGo" onclick="slpPrint()"' + (n ? '' : ' disabled') + '><i class="fa-solid fa-print" aria-hidden="true"></i> Print ' + n + ' slip' + (n === 1 ? '' : 's') + '</button>';
 }
 async function slpPrint(){
   if (_slp.busy) return;
@@ -21044,7 +21044,7 @@ function mfRenderResult(){
       '<button type="button" class="mf-link" onclick="mfCopyDepartures(this)">Copy as text instead</button></section>' : '') +
     ((r.inbound || []).length ? '<section class="mf-sec"><h3><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Arrivals at FXE <span>' + pax(r.inbound) + ' pax</span></h3><ul class="mf-fl">' + flights(r.inbound) + '</ul></section>' : '') +
     sec('Already delivered', 'mf-s-del', del, '') +
-    (r.robot ? '<button type="button" class="mf-btn slp-open" onclick="slpOpen()">🖨 Print pilot slips</button>' : '') +
+    (r.robot ? '<button type="button" class="mf-btn slp-open" onclick="slpOpen()"><i class="fa-solid fa-print" aria-hidden="true"></i> Print pilot slips</button>' : '') +
     (r.robot
       ? (mfRobotOwner() ? '<button type="button" class="mf-btn mf-go" onclick="mfUpdate()"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Update from Makers</button>' : '') + '<button type="button" class="mf-link" onclick="mfRenderPick()">No Makers access? Check with photos</button>'
       : '<button type="button" class="mf-btn" onclick="mfHome()">Back</button>');
