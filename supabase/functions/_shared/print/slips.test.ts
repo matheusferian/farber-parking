@@ -57,3 +57,11 @@ Deno.test('only Hangar 19 returns go on the slip', () => {
   if (JSON.stringify(names) !== JSON.stringify(['ANN HANGAR', 'NELL NULL'])) throw new Error(JSON.stringify(names));
   if (buildSlips(pax.slice(0, 2), [], () => true).length !== 0) throw new Error('customs-only flight should print nothing');
 });
+
+Deno.test('every slip starts with the small AirValet logo (owner 2026-12-08)', () => {
+  const s = buildSlips([{ id: 1, name: 'A B', return_flight: 'RV', departure_time: '11:00' }, { id: 2, name: 'C D', return_flight: 'WM', departure_time: '12:00' }], [], keepFor('am'));
+  const x = eposXml(s, 'Wed 12/09', 'Printed');
+  const imgs = x.match(/<image width="232" height="39" color="color_1" mode="mono">[A-Za-z0-9+/=]+<\/image>/g) || [];
+  if (imgs.length !== 2) throw new Error('expected one logo per slip, got ' + imgs.length);
+  if (x.indexOf('<image') > x.indexOf('RV')) throw new Error('logo must come before the flight');
+});

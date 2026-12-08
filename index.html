@@ -20478,6 +20478,75 @@ function mfOpen(){
   mfHome();
 }
 function mfClose(){ if (_mf.busy) return; var ov = document.getElementById('mfOv'); if (ov) ov.remove(); }
+// ── PRINT PILOT SLIPS AGAIN (owner 2026-12-08) ────────────────────
+// "caso precisamos reimprimir hoje, não temos essa opção": pick Today / Tomorrow, tick the flights, print
+// one slip per flight (same paper as the 8 AM / 2 PM automatic prints, newest Makers reading). The server
+// builds the paper; this device sends it to the hangar printer (or keeps it until it reaches the printer).
+var _slp = { day: 'tomorrow', rows: [], on: {}, busy: false, at: null, now: '' };
+function slpTime12(t){ var m = /^(\d{2}):(\d{2})$/.exec(t || ''); if (!m) return 'No time'; var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM'); }
+function slpAt(iso){ if (!iso) return ''; try { return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }); } catch(e) { return ''; } }
+function slpOpen(){
+  var old = document.getElementById('slpOv'); if (old) old.remove();
+  var ov = document.createElement('div'); ov.id = 'slpOv'; ov.className = 'mf-ov slp-ov';
+  ov.innerHTML = '<div class="mf-box" role="dialog" aria-modal="true" aria-labelledby="slpTitle">' +
+    '<div class="mf-head"><b id="slpTitle">Print pilot slips</b><button type="button" class="mf-x" aria-label="Close" onclick="slpClose()">✕</button></div>' +
+    '<div class="slp-seg" role="group" aria-label="Day"><button type="button" data-d="today" onclick="slpLoad(\'today\')">Today</button><button type="button" data-d="tomorrow" onclick="slpLoad(\'tomorrow\')">Tomorrow</button></div>' +
+    '<div id="slpBody"><p class="mf-note">Loading…</p></div></div>';
+  document.body.appendChild(ov);
+  slpLoad(_slp.day);
+}
+function slpClose(){ if (_slp.busy) return; var ov = document.getElementById('slpOv'); if (ov) ov.remove(); }
+async function slpLoad(day){
+  if (_slp.busy) return;
+  _slp.day = day; _slp.rows = []; _slp.on = {};
+  document.querySelectorAll('#slpOv .slp-seg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-d') === day); b.setAttribute('aria-pressed', b.getAttribute('data-d') === day ? 'true' : 'false'); });
+  var body = document.getElementById('slpBody'); if (!body) return;
+  body.innerHTML = '<p class="mf-note">Loading…</p>';
+  try {
+    var r = await smsApi('/functions/v1/printer-poll', { method: 'POST', body: JSON.stringify({ action: 'slips', day: day }) });
+    if (_slp.day !== day) return;
+    _slp.rows = (r && r.flights) || []; _slp.at = r && r.at; _slp.now = (r && r.now) || '';
+    // Tomorrow: the morning flights (same rule as the 2 PM print, up to 1 PM). Today: flights still to land (from 1 hour ago).
+    var from = (function(){ var m = /^(\d{2}):(\d{2})$/.exec(_slp.now); if (!m) return ''; var t = Math.max(0, +m[1] * 60 + +m[2] - 60); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); })();
+    _slp.rows.forEach(function(x){ _slp.on[x.key] = day === 'tomorrow' ? (!!x.time && x.time <= '13:00') : (!x.time || x.time >= from); });
+    slpRender();
+  } catch(e) {
+    console.warn('Pilot slips:', e);
+    if (_slp.day === day) body.innerHTML = '<p class="mf-note mf-warn">Could not load the flights. Check the internet and try again.</p><button type="button" class="mf-btn" onclick="slpLoad(\'' + day + '\')">Try again</button>';
+  }
+}
+function slpToggle(i){ var x = _slp.rows[i]; if (!x || _slp.busy) return; _slp.on[x.key] = !_slp.on[x.key]; slpRender(); }
+function slpRender(){
+  var body = document.getElementById('slpBody'); if (!body) return;
+  if (!_slp.rows.length) { body.innerHTML = '<p class="mf-note">No cars coming back ' + (_slp.day === 'today' ? 'today' : 'tomorrow') + ' on a Makers flight to Hangar 19.</p>'; return; }
+  var n = _slp.rows.filter(function(x){ return _slp.on[x.key]; }).length;
+  body.innerHTML = _slp.rows.map(function(x, i){
+      var on = !!_slp.on[x.key];
+      return '<button type="button" class="slp-fl' + (on ? ' on' : '') + '" role="checkbox" aria-checked="' + on + '" onclick="slpToggle(' + i + ')">' +
+        '<span class="slp-ck" aria-hidden="true">' + (on ? '✓' : '') + '</span><span class="slp-tx"><b>' + escapeHTML(slpTime12(x.time)) + ' · ' + escapeHTML(x.flight) + '</b>' +
+        '<span>' + x.cars + ' ' + (x.cars === 1 ? 'car' : 'cars') + (x.changed_at ? ' · changed ' + escapeHTML(slpAt(x.changed_at)) : '') + '</span></span></button>';
+    }).join('') +
+    '<p class="mf-note">' + (_slp.at ? 'Latest Makers reading ' + escapeHTML(slpAt(_slp.at)) + '. ' : '') + 'One slip per flight.</p>' +
+    '<button type="button" class="mf-btn mf-go" id="slpGo" onclick="slpPrint()"' + (n ? '' : ' disabled') + '>🖨 Print ' + n + ' slip' + (n === 1 ? '' : 's') + '</button>';
+}
+async function slpPrint(){
+  if (_slp.busy) return;
+  var keys = _slp.rows.filter(function(x){ return _slp.on[x.key]; }).map(function(x){ return x.key; });
+  if (!keys.length) return;
+  _slp.busy = true; var go = document.getElementById('slpGo'); if (go) { go.disabled = true; go.textContent = 'Printing…'; }
+  try {
+    var r = await smsApi('/functions/v1/printer-poll', { method: 'POST', body: JSON.stringify({ action: 'slips', day: _slp.day, print: keys }) });
+    if (!r || !r.soap) { showMsg('Those flights changed. Check the list and try again.', true); _slp.busy = false; return slpLoad(_slp.day); }
+    var res = await epsonSend(r.soap, 'Pilot slips', { kind: 'slips' });
+    _slp.busy = false;
+    if (res !== false) slpClose();
+  } catch(e) {
+    console.warn('Pilot slips print:', e);
+    showMsg('Could not get the slips. Check the internet and try again.', true);
+  } finally {
+    _slp.busy = false; var g = document.getElementById('slpGo'); if (g) { g.disabled = false; slpRender(); }
+  }
+}
 // ── CARS BY HANGAR (owner 2026-11-27) ─────────────────────────────
 // "quando eu clicar hangar 16 eu ver todos os carros que estão parados lá por foto": one tap on a hangar →
 // every parked car there as its check-in picture (rear first, it shows the plate). Tap a car → its normal card.
@@ -20904,6 +20973,7 @@ function mfRenderResult(){
       '<button type="button" class="mf-link" onclick="mfCopyDepartures(this)">Copy as text instead</button></section>' : '') +
     ((r.inbound || []).length ? '<section class="mf-sec"><h3>🛬 Arrivals at FXE <span>' + pax(r.inbound) + ' pax</span></h3><ul class="mf-fl">' + flights(r.inbound) + '</ul></section>' : '') +
     sec('Already delivered', 'mf-s-del', del, '') +
+    (r.robot ? '<button type="button" class="mf-btn slp-open" onclick="slpOpen()">🖨 Print pilot slips</button>' : '') +
     (r.robot
       ? (mfRobotOwner() ? '<button type="button" class="mf-btn mf-go" onclick="mfUpdate()">🔄 Update from Makers</button>' : '') + '<button type="button" class="mf-link" onclick="mfRenderPick()">No Makers access? Check with photos</button>'
       : '<button type="button" class="mf-btn" onclick="mfHome()">Back</button>');

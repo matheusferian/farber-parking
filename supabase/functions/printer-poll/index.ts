@@ -31,9 +31,9 @@ function sameKey(a: string, b: string) {
   let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0;
 }
 
-async function latestMatches(date: string): Promise<{ matches: Match[]; at: string | null }> {
+async function latestMatches(date: string, modes = ['makers_sync', 'makers_watch']): Promise<{ matches: Match[]; at: string | null }> {
   const { data } = await admin.from('airvalet_manifest_scans').select('created_at,result').eq('service_date', date)
-    .in('usage->>mode', ['makers_sync', 'makers_watch']).eq('usage->>ok', 'true').order('created_at', { ascending: false }).limit(10);
+    .in('usage->>mode', modes).eq('usage->>ok', 'true').order('created_at', { ascending: false }).limit(10);
   for (const r of data || []) { const m = r.result?.matches; if (Array.isArray(m) && m.length) return { matches: m, at: r.created_at }; }
   return { matches: [], at: null };
 }
@@ -92,7 +92,7 @@ async function pick(): Promise<Picked | null> {
     : (await admin.from('airvalet_print_jobs').upsert(claim, { onConflict: 'job_key', ignoreDuplicates: true }).select('job_key')).data;
   if (!won || !won.length) return null;
   const h12 = `${et.hour % 12 || 12}:${String(et.minute).padStart(2, '0')} ${et.hour < 12 ? 'AM' : 'PM'}`;
-  const stamp = `Printed ${et.date.slice(5, 7)}/${et.date.slice(8, 10)} ${h12} - Air Valet`;
+  const stamp = `Printed ${et.date.slice(5, 7)}/${et.date.slice(8, 10)} ${h12} - AirValet by Farber Parking`;
   console.log(JSON.stringify({ event: 'print_sent', job: job.key, attempts, flights: slips.length, cars: ids.length }));
   return { jobId: `${job.key}~${attempts}`, epos: eposXml(slips, dayLabel(job.date), stamp), flights: slips.length, cars: ids.length };
 }
@@ -132,6 +132,43 @@ async function markDone(jobId: string, ok: boolean, note: string) {
 
 const OPS = ['ADMIN', 'MANAGER', 'IPAD_OPS', 'IPHONE_OPS'];
 const jsonRes = (status: number, b: unknown) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } });
+// Owner 2026-12-08: "caso precisamos reimprimir hoje, não temos essa opção" — a button on the iPad lists
+// today's or tomorrow's flights (newest Makers reading, the 5-minute one included) and prints the ones
+// picked. Nothing is claimed or marked: the 8 AM / 2 PM automatic prints stay as they are.
+type SlipRow = { key: string; flight: string; time: string; cars: number; changed_at: string | null };
+async function reprint(day: string, only: string[] | null) {
+  const et = etParts();
+  const date = day === 'tomorrow' ? addDay(et.date, 1) : et.date;
+  const [{ matches, at }, { data: pax }, { data: scans }] = await Promise.all([
+    latestMatches(date, ['makers_sync', 'makers_watch', 'makers_live']),
+    admin.from('passengers').select('id,name,return_flight,departure_time,return_operator,delivery_at_customs,not_returning_with_makers_air').eq('ret', retOf(date)).eq('status', 'PENDING'),
+    admin.from('airvalet_manifest_scans').select('created_at,result->moves').eq('service_date', date).eq('usage->>ok', 'true')
+      .not('result->moves', 'is', null).order('created_at', { ascending: false }).limit(300),
+  ]);
+  const slips = buildSlips((pax || []) as Pax[], matches, keepFor('am'));
+  // Last time the robot saw this flight change (plane, time, guests moved), shown next to it.
+  const changed = new Map<string, string>();
+  for (const r of (scans || []) as { created_at: string; moves: unknown }[]) {
+    if (!Array.isArray(r.moves)) continue;
+    for (const m of r.moves as { flight?: string | number }[]) {
+      const f = String(m?.flight ?? '').trim(); if (f && !changed.has(f)) changed.set(f, r.created_at);
+    }
+  }
+  const rows: SlipRow[] = slips.map((s) => ({ key: `${s.time}|${s.flight}`, flight: s.flight, time: s.time, cars: s.names.length,
+    changed_at: changed.get((s.flight.split('#')[1] || '').trim()) || null }));
+  let soap: string | null = null;
+  if (only && only.length) {
+    const pick = slips.filter((s) => only.includes(`${s.time}|${s.flight}`));
+    if (pick.length) {
+      const h12 = `${et.hour % 12 || 12}:${String(et.minute).padStart(2, '0')} ${et.hour < 12 ? 'AM' : 'PM'}`;
+      const stamp = `Printed ${et.date.slice(5, 7)}/${et.date.slice(8, 10)} ${h12} - AirValet by Farber Parking`;
+      soap = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>' + eposXml(pick, dayLabel(date), stamp) + '</s:Body></s:Envelope>';
+      console.log(JSON.stringify({ event: 'slips_reprint', date, flights: pick.length, cars: pick.reduce((n, s) => n + s.names.length, 0) }));
+    }
+  }
+  return { ok: true, date, day_label: dayLabel(date), now: `${String(et.hour).padStart(2, '0')}:${String(et.minute).padStart(2, '0')}`, at, flights: rows, soap };
+}
+
 async function appRequest(req: Request): Promise<Response> {
   const authHeader = req.headers.get('Authorization') || '';
   if (!authHeader.startsWith('Bearer ')) return jsonRes(401, { ok: false, error: { code: 'UNAUTHENTICATED' } });
@@ -164,6 +201,11 @@ async function appRequest(req: Request): Promise<Response> {
     if (!p) return jsonRes(200, { ok: true, job: null });
     const soap = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>' + p.epos + '</s:Body></s:Envelope>';
     return jsonRes(200, { ok: true, job: p.jobId, soap, flights: p.flights, cars: p.cars });
+  }
+  if (body.action === 'slips') {
+    const day = body.day === 'tomorrow' ? 'tomorrow' : 'today';
+    const only = Array.isArray(body.print) ? (body.print as unknown[]).map(String).slice(0, 40) : null;
+    return jsonRes(200, await reprint(day, only));
   }
   if (body.action === 'done') {
     await markDone(String(body.job || ''), body.ok === true, `ipad ${u.user.email || u.user.id}: ${body.ok === true ? (body.queued ? 'queued on device' : 'printed') : 'printer refused'}`);

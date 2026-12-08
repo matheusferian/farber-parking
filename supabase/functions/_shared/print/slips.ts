@@ -46,12 +46,18 @@ export function buildSlips(pax: Pax[], matches: Match[], keep: (time: string) =>
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-// ePOS-Print XML: one cut per flight. `day` like "Fri 11/27", `stamp` like "Printed 11/27 8:00 AM - Air Valet".
+// Owner 2026-12-08: the AirValet logo on top of every slip, small ("pode ser pequenininho").
+// 1-bit raster of the approved lockup (Chave Alta), 232x39, row-major, MSB first, 1 = black.
+export const LOGO_W = 232, LOGO_H = 39;
+const LOGO_B64 = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAAAPgAAAAAAAAAAAH4AAAAAAAAAAAAAAAAAAAAAAAA+AAAAAAAAAAAA/4AAAAAAAgAAAAAA+AAB8AAAAD4AAAAAAAAAAAD/4AAAAAADAAAAAAD8AAHwAAAAPgAAAAAAAAQAAf/wAAAAAAcAAB4AAHwAA/AAAAA+AAAAAAAAD4AB8/AAAAAAB4AAPgAAfAAD4AAAAD4AAAAADgAP4AHh8AAAAAAPgAA+AAB+AAfgAAAAPgAAAAA+AB/8A+HwAAAAAA/AAD4AAD4AB8AAAAA+AAAAAD4AH/8D8+AAAAAAH8AAPgAAPwAHwAAAAD4AAAAAPgA//+P/4AAAAAAf4AAAAAAfAA+AAAAAPgAAAAA+AB//+//AAAAAAD/gAAAAAB8AD4AAAAA+AAAAAD4AB////8AAAAAAP/AAAAAAD4AfgAAAAD4AAAAAPgAB////gAAAAAB/8AAAAA4PgB8AA/AAPgAPwAB+AAA///+AAAAAAH34AD4ffg/APwAf/j4+AH/4A//4AA///wAAAAAA/PgAPh/+B8A+AD///j4B//4D//gAAf//wAAAAAD4/AA+H/wH4D4A///+PgP//wP/+AAAf//wAAAAAfh8AD4f+APgfgH/H/4+B/x/gf/4AAAP//4AAAAB8H4APh/gA/B8AfgD/j4P4A/APgAAAAf//4AAAAPwPgA+H8AB8PwD8AH+Pg+AB+A+AAAAB///8AAAA+A/AD4fgAHw+AfgAP4+H4AD4D4AAAAP7//8AAAH4B8APh8AAPj4B8AAfj4fAAPwPgAAAA/j//8AAAf//4A+HwAA+fAHwAB+Ph8AAfA+AAAAD8B//wAAD///gD4fAAD58AeAAD4+P///8D4AAAAfwB//AAAP///APh8AAH/wD4AAPj4////wPgAAAB+AA/4AAB///8A+HwAAf+APgAA+Pj////A+AAAAP4AA/gAAH4AH4D4fAAA/4AeAAH4+H///8D4AAAA/AAAeAAA/AAPgPh8AAD/AB8AAfj4fAAAAPgAADj8AAAQAAD4AA/A+HwAAP8AH4AD+Ph8AAAA+AAAP/wAAAAAAfgAB8D4fAAAfgAPgAP4+D4AHAD4AAB/+AAAAAAB8AAH4Ph8AAB+AA/AB/j4PwA/APgAAH/4AAAAAAPwAAPg+HwAAD4AB/Af+PgfwH8A+AAAP/4AAAAAA+AAA+D4fAAAPAAD///4+A///gD4AAAH/4AAAAAD4AAB8Ph8AAAcAAH///j4B//8APgAAAH/gAAAAAfAAAHw+HwAABgAAP/9+PgD//AA+AAAAH8AAAAAB8AAAPj4fAAAGAAAH/Dw+AD/wAD4AAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+const logoXml = () => `<text align="center"/><image width="${LOGO_W}" height="${LOGO_H}" color="color_1" mode="mono">${LOGO_B64}</image><feed line="1"/>`;
+
+// ePOS-Print XML: one cut per flight. `day` like "Fri 11/27", `stamp` like "Printed 11/27 8:00 AM - AirValet by Farber Parking".
 export function eposXml(slips: Slip[], day: string, stamp: string): string {
   const one = (s: Slip) => {
     const cars = `${s.names.length} ${s.names.length === 1 ? 'car' : 'cars'}`;
     const arr = s.time ? `Arrival time ${ampm(s.time)}` : 'Arrival time not set';
-    return '<text align="center"/><text dw="true" dh="true" em="true"/>' + `<text>${esc(s.flight)}&#10;</text>`
+    return logoXml() + '<text align="center"/><text dw="true" dh="true" em="true"/>' + `<text>${esc(s.flight)}&#10;</text>`
       + '<text dw="false" dh="false" em="true"/>' + `<text>${esc(day)}&#10;${esc(arr)}   -   ${cars}&#10;&#10;</text>`
       + '<text align="left"/><text em="false" linespc="40"/>' + s.names.map((n) => `<text>${esc(n)}&#10;</text>`).join('')
       + '<text>&#10;</text><text align="center"/><text font="font_b"/>' + `<text>${esc(stamp)}&#10;</text>`
