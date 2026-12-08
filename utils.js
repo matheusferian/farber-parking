@@ -261,7 +261,7 @@ function keyCopyRows(r, o, fit) {
   // fit.dense (last resort): single-height name, ticket and bars, tighter gaps.
   // The return-date bar stays big; nothing is dropped.
   var gap = function(n){ return { feed: fit.dense ? Math.round(n / 3) : n }; }, bigH = fit.dense ? 1 : 2;
-  out.push({ L: [B(o.ascend ? 'ASCEND · PRIVATE FLIGHT' : 'AIRVALET · FARBER PARKING', { em: 1 })] }, gap(8));
+  out.push({ L: [B(o.ascend ? 'ASCEND · PRIVATE FLIGHT' : 'AIRVALET BY FARBER PARKING', { em: 1 })] }, gap(8));
   var n = ((o.ascend ? '[A] ' : '') + String(r.name || '')).trim().toUpperCase();
   if (n.length <= half) out.push({ L: [A(n, { w: 2, h: bigH, em: 1 })] }); else out = out.concat(lines(n, { h: bigH, em: 1 }));
   out.push(gap(8));

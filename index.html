@@ -68,7 +68,7 @@
   <div class="hdr-r">
     <div class="hdr-status">
       <div class="hdr-date" id="hdrDate"></div>
-      <div id="netStatusIndicator" style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.4px;white-space:nowrap;padding:4px 10px;border-radius:20px;">—</div>
+      <div id="netStatusIndicator" style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.4px;white-space:nowrap;padding:4px 10px;border-radius:20px;color:rgba(255,255,255,.7);">—</div>
       <div id="syncStatus" style="display:none;font-family:'Inter',sans-serif;font-size:12px;font-weight:500;color:rgba(255,255,255,0.85);white-space:nowrap;">🟢 <span id="syncTime">—</span></div>
     </div>
     <div class="hdr-actions">
@@ -888,7 +888,7 @@
       <div style="display:flex;align-items:center;gap:8px;">
         <span style="font-size:16px;">&#128203;</span>
         <div>
-          <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:#63b3ed;">Activity Logs</div>
+          <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--blue-tx);">Activity Logs</div>
           <div style="font-size:10px;color:var(--mu)">Check-ins, deliveries and edits</div>
         </div>
       </div>
@@ -1025,7 +1025,7 @@
   </div>
   <!-- EPSON DIAGNOSTICS END -->
 
-  <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:#e86030;margin-bottom:4px">&#128295; Connection Diagnostics</div>
+  <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:var(--tx-sun);margin-bottom:4px">&#128295; Connection Diagnostics</div>
   <div style="font-size:11px;color:var(--mu);margin-bottom:16px">Use this tab to test if the Google Apps Script is responding correctly.</div>
   <button onclick="runDiagnostic()" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:10px;padding:12px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:12px;">&#9654; Run Connection Test</button>
   <button onclick="runTestAppend()" style="background:linear-gradient(135deg,var(--tx-ok),var(--ok));color:#fff;border:none;border-radius:10px;padding:12px 20px;font-family:'Sora',sans-serif;font-weight:700;font-size:13px;cursor:pointer;margin-bottom:12px;margin-left:8px;">&#128196; Test Append (writes TEST row)</button>
@@ -1074,7 +1074,7 @@
           <div class="cst-meta">JOHN SMITH <span style="color:var(--mu);font-weight:400">(passenger #123)</span></div>
           <div class="cst-eta">Ticket: 0804-1 · TESLA MODEL 3 · Makers Air</div>
           <div class="mock-sms-row"><span class="mock-sms-lbl">Template</span><span class="mock-sms-val">CUSTOMS_GRATUITY</span></div>
-          <div class="mock-sms-msgbox">Farber Parking, valet at FXE: thank you for choosing us.
+          <div class="mock-sms-msgbox">Farber Parking: Thank you for choosing us.
 
 We truly appreciate your business.
 
@@ -1087,13 +1087,13 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
         <div class="sms-demo-card">
           <div class="sms-demo-card-title">Individual message states</div>
           <div class="sms-demo-thread">
-            <div class="sms-demo-bubble out">Farber Parking, valet at FXE: welcome! Your vehicle has been successfully checked in. Ticket #: 0804-1
+            <div class="sms-demo-bubble out">Farber Parking, valet at FXE: Welcome! Your vehicle has been successfully checked in. Ticket #: 0804-1
               <div class="sms-demo-meta"><span class="mock-sms-status mock-sms-status-pending">Queued</span> 9:02 AM</div>
             </div>
             <div class="sms-demo-bubble out">Farber Parking: Welcome back! Your vehicle is ready at Customs. An Ascend team member will personally hand you your key when you arrive.
               <div class="sms-demo-meta"><span class="mock-sms-status mock-sms-status-ok">Delivered</span> 4:15 PM</div>
             </div>
-            <div class="sms-demo-bubble out">Farber Parking, valet at FXE: thank you for choosing us. We truly appreciate your business...
+            <div class="sms-demo-bubble out">Farber Parking: Thank you for choosing us. We appreciate your business...
               <div class="sms-demo-meta"><span class="mock-sms-status mock-sms-status-bad">Failed — 30003 Unreachable handset</span> 4:16 PM</div>
             </div>
           </div>
@@ -1102,7 +1102,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
         <div class="sms-demo-card">
           <div class="sms-demo-card-title">Inbound + free-form reply — full conversation example</div>
           <div class="sms-demo-thread">
-            <div class="sms-demo-bubble out">Welcome to Ascend Valet! Your vehicle has been successfully checked in. Ticket #: A-0804-1
+            <div class="sms-demo-bubble out">Farber Parking, valet at FXE: Welcome! Your vehicle has been successfully checked in. Ticket #: A-0804-1
               <div class="sms-demo-meta"><span class="mock-sms-status mock-sms-status-ok">Delivered</span> 9:02 AM</div>
             </div>
             <div class="sms-demo-bubble in">Can I push my return to Thursday instead?
@@ -1240,7 +1240,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
      themselves, same as every other guarded RPC in this project). -->
 <div class="pane" id="pane-useraccess" style="padding:16px 20px 100px">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:4px">
-    <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:#e86030;">👤 User Access</div>
+    <div style="font-family:'Sora',sans-serif;font-size:16px;font-weight:800;color:var(--tx-sun);">👤 User Access</div>
     <button onclick="openCreateUserModal()" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:8px;padding:8px 16px;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;cursor:pointer;">＋ Create User</button>
   </div>
   <div style="font-size:11px;color:var(--mu);margin-bottom:16px">AirValet accounts and their fixed roles. Internal login identities (usernames only) — no email is shown here.</div>
@@ -2544,8 +2544,8 @@ function buildCustomerTicketXml(r) {
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
     // ── Header ──────────────────────────────────────────────────
-    + '<text align="center" em="true">AIRVALET · BY FARBER PARKING&#10;</text>'
-    + '<text align="left" font="font_a">------------------------------------------&#10;</text>'
+    + '<text align="center" em="true">AIRVALET BY FARBER PARKING&#10;</text>'
+    + '<text align="left" font="font_a" em="false">------------------------------------------&#10;</text>'
     + '<text align="center">PARKING CLAIM CHECK&#10;</text>'
     + '<text align="left">------------------------------------------&#10;</text>'
     // ── Ticket number + Return Date ──────────────────────────────
@@ -2587,7 +2587,9 @@ function buildCustomerTicketXml(r) {
         + '<text align="center" em="true" height="2" width="1">your vehicle.&#10;</text>'
       : '')
     + '<text align="center" height="2" width="1">Thank you for parking with us.&#10;</text>'
-    + '<text align="left" height="1" width="1">&#10;</text>'
+    + '<text align="center" font="font_b" em="false" height="1" width="1">Valet only - we don\'t handle flights or reservations.&#10;</text>'
+    + '<text align="center" font="font_b">Flights: Makers Air (954) 771-0330&#10;</text>'
+    + '<text align="left" font="font_a" height="1" width="1">&#10;</text>'
     + '<feed line="3"/>'
     + '<cut type="feed"/>'
     + '</epos-print>'
@@ -2658,9 +2660,9 @@ function buildDashboardTicketXml(r) {
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
     // ── Header ──────────────────────────────────────────────────
-    + '<text align="center" em="true">'+(isAscend(r)?'ASCEND':'AIRVALET · BY FARBER PARKING')+'&#10;</text>'
+    + '<text align="center" em="true">'+(isAscend(r)?'ASCEND':'AIRVALET BY FARBER PARKING')+'&#10;</text>'
     + (isAscend(r)?'<text align="center" em="false" font="font_b">by Farber Parking&#10;</text>':'')
-    + '<text align="left" font="font_a">----------------&#10;</text>'
+    + '<text align="left" font="font_a" em="false">----------------&#10;</text>'
     + '<text align="center">DASHBOARD COPY&#10;</text>'
     + (isAscend(r)?'<text align="center" em="true">PRIVATE FLIGHT&#10;</text>':'')
     + '<text align="left">----------------&#10;</text>'
@@ -2892,7 +2894,7 @@ async function buildDashboardTicketXmlV2(r){
   var ret = d ? d.label + (d.year !== new Date().getFullYear() ? ' ' + d.year : '') : 'NO DATE';
   return '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
-    + '<text align="center" font="font_b" width="1" height="1" em="false" reverse="false">' + (isAscend(r) ? 'ASCEND · PRIVATE FLIGHT' : 'AIRVALET · BY FARBER PARKING') + '&#10;</text>'
+    + '<text align="center" font="font_b" width="1" height="1" em="false" reverse="false">' + (isAscend(r) ? 'ASCEND · PRIVATE FLIGHT' : 'AIRVALET BY FARBER PARKING') + '&#10;</text>'
     + '<feed unit="8"/>' + dashTicketImage(String(r.ticket || '—'), 150, false)
     + '<feed unit="10"/><text align="center" font="font_b" width="1" height="1">RETURN&#10;</text>'
     + dashTicketImage(ret, 62, true)
@@ -3409,7 +3411,7 @@ function renderTable() {
         (rm?'<span class="tag t-tmrw">TMR</span>':'')+
         (ro&&r.status!=='DELIVERED'?'<span class="tag t-late">LATE</span>':'')+
         (isApproxRecord(r)?'<span class="tag" style="background:var(--warn-bg);color:var(--warn-tx)">~APPROX</span>':'')+
-        (isAscend(r)?'<span class="tag" style="background:rgba(99,179,237,0.15);color:#63b3ed">✈ ASCEND</span>':'')+
+        (isAscend(r)?'<span class="tag" style="background:var(--blue-bg);color:var(--blue-tx)">✈ ASCEND</span>':'')+
         (r.key_with_guest&&r.status!=='DELIVERED'&&isDayTripRow(r)?'<span class="tag" style="background:var(--gold-bg);color:var(--tx-gold)" title="Day trip: the passenger already has the key">🔑 KEY WITH PASSENGER</span>':'')+
         (notReturning?OTHER_BOAT_DASH_ICON_HTML:'')+
         (r.isOfflinePending?'<span class="tag" style="background:var(--warn-bg);color:var(--warn-tx);font-weight:800" title="Saved locally, not yet on the server">🟠 PENDING SYNC</span>':'');
@@ -3649,7 +3651,7 @@ function renderDay() {
       return '<div class="dcard '+cls+(isApprox?' approx-card':'')+(r.status==='DELIVERED'&&showDeliver?' delivered-today-card':'')+(ftaOn?' fta-card':'')+'" onclick="showDet('+r.id+')">'+
         '<div class="dc-top">'+thumbHtml(r)+
           '<div class="dc-body">'+
-            '<div class="dc-n">'+(r.status==='DELIVERED'&&showDeliver?'<span style="text-decoration:line-through;opacity:0.6">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+'</span>':(isAscend(r)?'[A] ':'')+escapeHTML(r.name))+(isApprox?' <span style="font-size:9px;background:var(--warn-bg);color:var(--warn-tx);border-radius:4px;padding:2px 5px;margin-left:4px">~APPROX</span>':'')+(isAscend(r)?'<span style="font-size:9px;background:rgba(99,179,237,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-family:\'JetBrains Mono\',monospace">✈ ASCEND</span>':'')+(r.not_returning_with_makers_air?' '+OTHER_BOAT_DASH_ICON_HTML:'')+(r.isOfflinePending?'<span style="font-size:9px;background:rgba(232,160,48,.22);color:var(--gold);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace" title="Saved locally, not yet on the server">🟠 PENDING SYNC</span>':'')+(showCarwashBadge?carwashBadgeHtml(r):'')+(ftaOn?'<span class="fta-chip">NEW TAG</span>':'')+'</div>'+
+            '<div class="dc-n">'+(r.status==='DELIVERED'&&showDeliver?'<span style="text-decoration:line-through;opacity:0.6">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+'</span>':(isAscend(r)?'[A] ':'')+escapeHTML(r.name))+(isApprox?' <span style="font-size:9px;background:var(--warn-bg);color:var(--warn-tx);border-radius:4px;padding:2px 5px;margin-left:4px">~APPROX</span>':'')+(isAscend(r)?'<span style="font-size:9px;background:rgba(99,179,237,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-family:\'JetBrains Mono\',monospace">✈ ASCEND</span>':'')+(r.not_returning_with_makers_air?' '+OTHER_BOAT_DASH_ICON_HTML:'')+(r.isOfflinePending?'<span style="font-size:11px;background:var(--warn-bg);color:var(--warn-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace" title="Saved locally, not yet on the server">🟠 PENDING SYNC</span>':'')+(showCarwashBadge?carwashBadgeHtml(r):'')+(ftaOn?'<span class="fta-chip">NEW TAG</span>':'')+'</div>'+
             '<div class="dc-c">'+escapeHTML(r.car)+' · '+escapeHTML(fmtP(r.phone))+'</div>'+
             // Day trip (owner 2026-11-06): say it on the card, and whether the guest already has the key.
             (isDayTripRow(r)&&r.status!=='DELIVERED'&&r.status!=='ARCHIVED'?'<div class="dc-dt"><span class="dc-dt-chip">✈ DAY TRIP</span>'+(r.key_with_guest?'<span class="dc-dt-chip key">🔑 KEY WITH PASSENGER</span>':'')+'</div>':'')+
@@ -6867,7 +6869,7 @@ async function continueFreeformCompose(){
 // ── WELCOME SMS ────────────────────────────────────────────────
 function buildWelcomeSms(r) {
   var brand = 'Farber Parking, valet at FXE'; // one identity for every SMS (Ascend included); Twilio 11/20: start with the registered brand
-  var body = brand + ': welcome!\n\nYour vehicle has been successfully checked in.\n\nTicket #: ' + r.ticket + '\n\nPlease keep this ticket number for reference.';
+  var body = brand + ': Welcome!\n\nYour vehicle has been successfully checked in.\n\nTicket #: ' + r.ticket + '\n\nPlease keep this ticket number for reference.';
   if (returnOperator(r) === 'OTHER') {
     body += '\n\nNOTE:\n\nYou informed us that you will not be returning with Makers Air.\n\nIf this information changes, please reply to this message.';
   }
@@ -7076,8 +7078,9 @@ function buildCustomsWelcomeSms(r){
   return 'Farber Parking: Welcome back! As arranged, your vehicle will be at Customs. When you arrive, reply here or call (954) 352-1010 for your key.';
 }
 function buildCustomsGratuitySms(r){
-  var brand='Farber Parking, valet at FXE'; // every SMS starts with the registered brand (Twilio)
-  return brand+': thank you for choosing us.\n\nWe truly appreciate your business.\n\nIf we exceeded your expectations, here is our discretionary valet team gratuity link:\n\nhttps://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00';
+  // Already over 160 on origin/main: short prefix so it never grows (round 2, B9). Still starts with the registered brand.
+  var brand='Farber Parking';
+  return brand+': Thank you for choosing us.\n\nWe appreciate your business.\n\nIf we exceeded your expectations, here is our discretionary valet team gratuity link:\n\nhttps://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00';
 }
 
 // ── Feature activation cutoff ────────────────────────────────────
@@ -11288,11 +11291,12 @@ function customsPhotoPrompt(r){
 
 // ── TIP STATUS SMS (Normal / Lockbox deliveries only) ───────────
 function buildTipSms(r, tipReceived){
-  var brand = 'Farber Parking, valet at FXE'; // every SMS starts with the registered brand (Twilio)
+  // Already over 160 on origin/main: short prefix so it never grows (round 2, B9). Still starts with the registered brand.
+  var brand = 'Farber Parking';
   if(tipReceived){
-    return brand+': your vehicle has been delivered successfully. Thank you for choosing us. We truly appreciate your business and your generosity. It was our pleasure assisting you, and we look forward to welcoming you again on your next trip. Have a wonderful day!';
+    return brand+': Your vehicle has been delivered. Thank you for choosing us. We truly appreciate your business and your generosity. It was our pleasure assisting you, and we look forward to welcoming you again on your next trip. Have a wonderful day!';
   }
-  return brand+': your vehicle has been delivered successfully. Thank you for choosing us. If you were happy with our service and would still like to leave a gratuity, you can do so securely using the link below. Your support is greatly appreciated and helps our team continue providing exceptional service.\n\nhttps://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00';
+  return brand+': Your vehicle has been delivered. Thank you for choosing us. If you were happy with our service and would still like to leave a gratuity, you can do so securely using the link below. Your support is greatly appreciated and helps our team continue providing exceptional service.\n\nhttps://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00';
 }
 function openTipSms(id, tipReceived){
   var r=data.find(function(x){return x.id===id;});
@@ -11318,7 +11322,7 @@ function openTipSms(id, tipReceived){
 function deliveryMethodHtml(type){
   var t=String(type||'NORMAL').toUpperCase();
   if(t==='LOCKBOX') return '<span class="cr-badge" style="background:var(--gold-bg);color:var(--tx-gold);border:1px solid rgba(138,113,56,0.4);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">🔐 LOCKBOX</span>';
-  if(t==='CUSTOMS') return '<span class="cr-badge" style="background:var(--pur-bg);color:var(--tx-pur);border:1px solid rgba(106,82,163,0.35);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">📦 CUSTOMS</span>';
+  if(t==='CUSTOMS') return '<span class="cr-badge" style="background:var(--blue-bg);color:var(--blue-tx);border:1px solid rgba(27,102,253,0.35);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">📦 CUSTOMS</span>';
   return '<span class="cr-badge cr-normal" style="border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">📋 NORMAL</span>';
 }
 // Tip status display — uses strict true/false/else checks throughout so a
@@ -13174,14 +13178,14 @@ function ensureLeavingTomorrowExportStyle(){
     '#leavingTomorrowExport .pdf-summary{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px}'+
     '#leavingTomorrowExport .pdf-kpi{background:#fff;border:1px solid #E6E1D6;border-radius:8px;padding:7px 10px}'+
     '#leavingTomorrowExport .pdf-kpi .num{font-size:18px;font-weight:800;color:#0E0E0D;line-height:1}'+
-    '#leavingTomorrowExport .pdf-kpi .lbl{font-size:9px;color:#888;margin-top:1px;text-transform:uppercase;letter-spacing:.4px}'+
+    '#leavingTomorrowExport .pdf-kpi .lbl{font-size:9px;color:#6B665C;margin-top:1px;text-transform:uppercase;letter-spacing:.4px}'+
     '#leavingTomorrowExport .pdf-kpi.warn .num{color:#c0392b}#leavingTomorrowExport .pdf-kpi.warn{border-color:rgba(192,57,43,.25)}'+
     '#leavingTomorrowExport .pdf-kpi.asc .num{color:#2a7ab5}'+
     '#leavingTomorrowExport .pdf-kpi.time .num{font-size:12px;color:#6E5A2C}'+
     '#leavingTomorrowExport .pdf-kpi.cust .num{color:#1550C8}'+
     '#leavingTomorrowExport .pdf-customs-note{font-size:10.5px;font-weight:700;color:#1550C8;margin-top:2px}'+
     '#leavingTomorrowExport .pdf-alert-midday{background:#fff0f0;border:1.5px solid #e74c3c;border-radius:8px;padding:7px 10px;margin-bottom:8px;font-size:11.5px;font-weight:700;color:#c0392b}'+
-    '#leavingTomorrowExport .pdf-section-lbl{font-size:9px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.6px;margin:8px 0 4px;padding-bottom:2px;border-bottom:1px solid #E6E1D6}'+
+    '#leavingTomorrowExport .pdf-section-lbl{font-size:9px;font-weight:700;color:#6B665C;text-transform:uppercase;letter-spacing:.6px;margin:8px 0 4px;padding-bottom:2px;border-bottom:1px solid #E6E1D6}'+
     '#leavingTomorrowExport .pdf-rush-lbl{font-size:10.5px;font-weight:700;color:#c0392b;background:rgba(192,57,43,.07);border:1px solid rgba(192,57,43,.2);border-radius:6px;padding:3px 8px;margin:4px 0 3px;display:inline-block}'+
     '#leavingTomorrowExport .pdf-passenger-card{background:#fff;border:1px solid #E6E1D6;border-radius:6px;padding:7px 9px;margin-bottom:5px}'+
     '#leavingTomorrowExport .pdf-passenger-card.rush{border-color:rgba(192,57,43,.35);border-left:3px solid #e74c3c}'+
@@ -13192,13 +13196,13 @@ function ensureLeavingTomorrowExportStyle(){
     '#leavingTomorrowExport .pdf-tail-badge.pdf-tail-noinfo{background:#6F6A60}'+
     '#leavingTomorrowExport .pdf-tail-badge.pdf-tail-ops{background:#c2410c;font-size:8.5px;padding:3px 7px;min-width:0}'+
     '#leavingTomorrowExport .pdf-return-time{display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;background:#EDEAE3;color:#0E0E0D;font-size:9.5px;font-weight:800;white-space:nowrap;line-height:1.1}'+
-    '#leavingTomorrowExport .pdf-return-time.none{background:rgba(0,0,0,.04);color:#bbb;font-weight:400;font-size:8.5px}'+
+    '#leavingTomorrowExport .pdf-return-time.none{background:#FBEEDA;color:#8A5A00;font-weight:700;font-size:8.5px}'+
     '#leavingTomorrowExport .pdf-ticket-location,#leavingTomorrowExport .pdf-vehicle-info,#leavingTomorrowExport .pdf-phone{font-size:11px;line-height:1.3;margin-top:2px;color:#666}'+
     '#leavingTomorrowExport .pdf-ticket-num{font-family:monospace;color:#6E5A2C}'+
     '#leavingTomorrowExport .pdf-no-loc{color:#c0392b;font-weight:700}'+
-    '#leavingTomorrowExport .pdf-obs{font-size:8.5px;color:#aaa;margin-top:2px;font-style:italic}'+
+    '#leavingTomorrowExport .pdf-obs{font-size:8.5px;color:#6B665C;margin-top:2px;font-style:italic}'+
     '#leavingTomorrowExport .pdf-asc-badge{font-size:8px;font-weight:800;background:rgba(42,122,181,.12);color:#1a5c8a;border-radius:3px;padding:1px 5px;display:inline-block;margin-left:4px;vertical-align:middle}'+
-    '#leavingTomorrowExport .pdf-footer{text-align:center;color:#bbb;font-size:9px;margin-top:10px;padding-top:6px;border-top:1px solid #E6E1D6}';
+    '#leavingTomorrowExport .pdf-footer{text-align:center;color:#6B665C;font-size:9px;margin-top:10px;padding-top:6px;border-top:1px solid #E6E1D6}';
   var tag=document.createElement('style');
   tag.id='ltExportStyle';
   tag.textContent=css;
@@ -13748,7 +13752,7 @@ async function generateOperationsReport(){
 
     '<div class="staff-block">'+
 
-    '<div class="section"><h2>&var(--tx-ok); Farber Staffing Analysis — '+monthLabel+'<\/h2>'+
+    '<div class="section"><h2>Farber Staffing Analysis — '+monthLabel+'<\/h2>'+
       '<div class="staff-kpi-grid">'+
         '<div class="kpi gold">'+
           '<div class="num">'+totalCI+'<\/div>'+
@@ -14284,7 +14288,7 @@ function renderTasks() {
       '<div class="task-header"><div style="width:100%">'+
         '<div class="task-name">' + escapeHTML(r.name) +
           (isDone ? ' <span class="task-sent-badge">&#10003; CONFIRMED</span>' : '') +
-          (isSent&&!isDone ? ' <span class="task-sent-badge">&var(--tx-ok); TEXT SENT</span>' : '') +
+          (isSent&&!isDone ? ' <span class="task-sent-badge"><i class="fa-solid fa-comment-sms" aria-hidden="true"></i> TEXT SENT</span>' : '') +
         '</div>'+
         '<div class="task-info">Ticket: <strong style="color:var(--gold2)">' + escapeHTML(r.ticket) + '</strong>' +
           ' &nbsp;&middot;&nbsp; Est. Return: <strong style="color:var(--tx-gold)">' + escapeHTML(r.ret ? fmtD(r.ret) : 'No date') + '</strong>' +
@@ -14298,8 +14302,8 @@ function renderTasks() {
           '</div>' : '') +
       '</div></div>'+
       '<div class="task-actions">'+
-        (r.phone&&!isDone ? '<button type="button" class="task-btn text" onclick="sendTaskConfirmationSms('+r.id+')">&var(--tx-ok); Send Text</button>' : '') +
-        (!isDone ? '<button class="task-btn" onclick="showDet('+r.id+')">&var(--tx-ok); View</button>' : '') +
+        (r.phone&&!isDone ? '<button type="button" class="task-btn text" onclick="sendTaskConfirmationSms('+r.id+')"><i class="fa-solid fa-comment-sms" aria-hidden="true"></i> Send Text</button>' : '') +
+        (!isDone ? '<button class="task-btn" onclick="showDet('+r.id+')"><i class="fa-solid fa-eye" aria-hidden="true"></i> View</button>' : '') +
         (isDone ? '<button class="task-btn" onclick="undoTask('+r.id+')">&#8634; Undo</button>' : '') +
       '</div>'+
     '</div>';
@@ -16866,7 +16870,7 @@ function crBuildExportMarkup(report){
   }
   // Leaving tomorrow is no longer here (owner 2026-11-12): the cars go in the "Coming back" picture,
   // shared together with the Departures picture from the Makers screen. The Closing photo = tips and team.
-  h+='<div style="text-align:center;'+I+'font-size:11px;color:rgba(255,255,255,.35)">Generated'+(closedTime?' at '+escapeHTML(closedTime):'')+' · AirValet</div>';
+  h+='<div style="text-align:center;'+I+'font-size:11px;color:rgba(255,255,255,.6)">Generated'+(closedTime?' at '+escapeHTML(closedTime):'')+' · AirValet</div>';
   h+='</div>';
   return h;
 }
@@ -19907,7 +19911,7 @@ function tvBuildTomorrowPagesV3(vm){
   var pageBodyBox = tvRealPageBodyBox();
   function titleHtmlFor(pageCount, p){
     return '<div class="tv-page-title">'+
-      '<span>&var(--blue-tx); Leaving Tomorrow</span>'+
+      '<span><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Leaving Tomorrow</span>'+
       '<span class="tv-count-pill">'+vm.leavingTomorrow.length+'</span>'+
       (pageCount>1?'<span class="tv-page-continuation">TOMORROW '+(p+1)+'/'+pageCount+'</span>':'')+
       '<span class="tv-prep-badge"><span class="tv-dot"></span>PREP FOR TOMORROW</span>'+
