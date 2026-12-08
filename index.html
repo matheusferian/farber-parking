@@ -1775,7 +1775,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
        elements here; the first render creates whatever the current data
        actually needs, down to a single quiet-day page each. -->
   <div class="tv-pages" id="tvPages">
-    <div class="tv-dwell-bar" id="tvDwellBar"><span class="tv-dwell-plane" aria-hidden="true"><img src="assets/makers-caravan-3d.webp" alt=""></span></div>
+    <div class="tv-dwell-bar" id="tvDwellBar"><span class="tv-dwell-line"></span><span class="tv-dwell-run"><span class="tv-dwell-plane" aria-hidden="true"><img src="assets/makers-caravan-3d.webp" alt=""></span></span></div>
     <div class="tv-page-dots tv-hidden" id="tvPageDots"></div>
   </div>
 
@@ -4113,7 +4113,7 @@ function iBarSync(){
   });
   document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){ setTimeout(iBarSync, 0); }); });
   window.addEventListener('resize', iBarSync);
-  setInterval(iBarSync, 5000);
+  setInterval(function(){ if(!document.body.classList.contains('tv-active')) iBarSync(); }, 5000);
 })();
 
 // ── TABS & FILTERS ─────────────────────────────────────────────
@@ -16902,7 +16902,7 @@ function tvHandleViewportChange(){
   if(!document.body.classList.contains('tv-active')) return;
   if(_tv.resizeDebounceTimer) clearTimeout(_tv.resizeDebounceTimer);
   _tv.resizeDebounceTimer = setTimeout(function(){
-    _tv.resizeDebounceTimer = null;
+    _tv.resizeDebounceTimer = null; tvFitMemoClear();
     if(document.body.classList.contains('tv-active')) tvDoRender();
   }, TV_RESIZE_DEBOUNCE_MS);
 }
@@ -16953,7 +16953,7 @@ function updateTvClock(){
   var now = new Date();
   var dateEl = document.getElementById('tvDate');
   var clockEl = document.getElementById('tvClock');
-  if(dateEl) dateEl.textContent = now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  if(dateEl && dateEl.getAttribute('data-d') !== String(now.getDate())){ dateEl.textContent = now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}); dateEl.setAttribute('data-d', String(now.getDate())); }
   // TV v5 (owner 2026-11-06): clock as split-flap tiles, flipping the digits that change each minute.
   if(clockEl){
     var h12 = (now.getHours() + 11) % 12 + 1, txt = h12 + ':' + ('0' + now.getMinutes()).slice(-2), ap = now.getHours() < 12 ? 'AM' : 'PM';
@@ -16973,7 +16973,9 @@ function updateTvClock(){
     _tv.dateKey = key;
     renderTvDashboard(); // re-resolve Today/Tomorrow immediately, then reconcile with the server
     refreshTvData();
-  } else if(now.getSeconds()===0){
+  } else if(_tv.minuteKey !== now.getHours() * 60 + now.getMinutes()){
+    _tv.minuteKey = now.getHours() * 60 + now.getMinutes();
+    tvMaybeNightlyReload(now);
     // Once-a-minute re-render against already-loaded data (no network
     // call) so the Welcome Back reminder's amber/red state transitions
     // on its own, at the same cadence as the Dashboard's own
@@ -16983,6 +16985,14 @@ function updateTvClock(){
   }
 }
 
+// Owner 2026-12-08 ("sempre atualizado"): a TV that runs for weeks reloads itself once a night at 3:30 —
+// only when online and the last update worked (the app itself comes from the device cache, so it is quick).
+function tvMaybeNightlyReload(now){
+  if(now.getHours() !== 3 || now.getMinutes() !== 30 || !navigator.onLine) return;
+  if(!_tv.lastSuccessAt || Date.now() - _tv.lastSuccessAt > 5 * 60000) return;
+  try { var k = 'airvalet_tv_nightly_reload', d = tvLocalDateKey(now); if(sessionStorage.getItem(k) === d) return; sessionStorage.setItem(k, d); } catch(e) { return; }
+  location.reload();
+}
 // ── CONNECTION STATE ─────────────────────────────────────────────────
 function setTvConnectionState(state){
   _tv.connectionState = state;
@@ -17419,21 +17429,25 @@ function tvDelayedBadge(r){
 // with up to ~60s latency). If the `passengers` table has not been added
 // to a Supabase Realtime publication, this channel simply never fires —
 // the reconciliation poll and watchdog still keep the board correct.
+// Owner 2026-12-08 ("RECONNECTING all the time"): closing the old channel fired CLOSED again, which scheduled
+// another reconnect that closed the new channel — a loop. Now only the CURRENT channel's status counts, there is
+// one reconnect timer, and the badge stays LIVE while the 60 s data update keeps working (realtime is a bonus).
 function subscribeTvRealtime(){
   if(_tv.realtimeChannel) return; // never create a duplicate subscription
   try{
-    _tv.realtimeChannel = _supaClient
-      .channel('tv-mode-passengers')
-      .on('postgres_changes', {event:'*', schema:'public', table:'passengers'}, function(){
+    var ch = _supaClient.channel('tv-mode-passengers-' + Date.now());
+    _tv.realtimeChannel = ch;
+    ch.on('postgres_changes', {event:'*', schema:'public', table:'passengers'}, function(){
         if(_tv.realtimeDebounceTimer) clearTimeout(_tv.realtimeDebounceTimer);
         _tv.realtimeDebounceTimer = setTimeout(function(){ refreshTvData(); }, TV_DEBOUNCE_MS);
       })
       .subscribe(function(status){
+        if(_tv.realtimeChannel !== ch) return;   // a channel we already replaced — ignore it
         if(status==='SUBSCRIBED'){
           _tv.reconnectAttempts = 0;
           if(_tv.lastSuccessAt) setTvConnectionState('live');
         } else if(status==='CHANNEL_ERROR' || status==='TIMED_OUT' || status==='CLOSED'){
-          setTvConnectionState('reconnecting');
+          if(!tvDataFresh()) setTvConnectionState('reconnecting');
           tvScheduleRealtimeReconnect();
         }
       });
@@ -17441,14 +17455,15 @@ function subscribeTvRealtime(){
     console.warn('TV realtime unavailable, relying on polling:', e);
   }
 }
+function tvDataFresh(){ return !!_tv.lastSuccessAt && Date.now() - _tv.lastSuccessAt < 2.5 * 60000; }
 function tvScheduleRealtimeReconnect(){
+  if(_tv.realtimeReconnectTimer) return;   // one at a time
   _tv.reconnectAttempts++;
   var delay = Math.min(TV_RECONNECT_BASE_MS * Math.pow(2, _tv.reconnectAttempts-1), TV_RECONNECT_MAX_MS);
-  setTimeout(function(){
-    if(_tv.realtimeChannel){
-      try{ _supaClient.removeChannel(_tv.realtimeChannel); }catch(e){}
-      _tv.realtimeChannel = null;
-    }
+  _tv.realtimeReconnectTimer = setTimeout(function(){
+    _tv.realtimeReconnectTimer = null;
+    var old = _tv.realtimeChannel; _tv.realtimeChannel = null;   // cleared BEFORE removing, so its CLOSED is ignored
+    if(old){ try{ _supaClient.removeChannel(old); }catch(e){} }
     subscribeTvRealtime();
   }, delay);
 }
@@ -17460,7 +17475,7 @@ function tvBindLifecycleListeners(){
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState==='visible') refreshTvData();
   });
-  window.addEventListener('online', function(){ refreshTvData(); subscribeTvRealtime(); });
+  window.addEventListener('online', function(){ refreshTvData(); if(!_tv.realtimeChannel) subscribeTvRealtime(); });
   window.addEventListener('offline', function(){ setTvConnectionState('offline'); });
 }
 
@@ -18397,7 +18412,7 @@ function tvMakersFitTags(root){
   Array.prototype.forEach.call(root.querySelectorAll('.mk-dtags'), function(el){
     el.style.transform = '';
     var avail = el.parentNode ? el.parentNode.clientWidth : 0, need = el.scrollWidth;
-    if(avail > 0 && need > avail + 1) el.style.transform = 'scale(' + Math.max(.55, avail / need).toFixed(3) + ')';
+    if(avail > 0 && need > avail + 1) el.style.transform = 'scale(' + Math.max(.45, avail / need).toFixed(3) + ')';
   });
 }
 function tvMakersRowHtml(f, dayKey, nextKey, withStatus, grp){
@@ -18525,10 +18540,13 @@ function tvBuildMakersPages(vm){
   return [{kind:'makers', sub:0, of:1, fitTier:'v4', dwell: Math.min(50, Math.max(30, 12 + 1 * (nT + nM))) * 1000, render:function(bodyEl){   // owner: at least 30 s
     bodyEl.className = 'tv-page-body tv-density-normal tv4-dep';
     bodyEl.style.flexDirection = ''; bodyEl.style.gap = '';
-    bodyEl.innerHTML = titleHtml + '<div class="mk-board">'+
+    tvBodyHtml(bodyEl, titleHtml + '<div class="mk-board">'+
       tvMakersColumnHtml('Today', todayKey, rowH, maxRows, true)+
-      tvMakersColumnHtml('Tomorrow', tomorrowKey, rowH, maxRows, false)+'</div>';
+      tvMakersColumnHtml('Tomorrow', tomorrowKey, rowH, maxRows, false)+'</div>');
     tvFlapChanged(bodyEl);
+    // Owner 2026-12-08 (photo: tags over PAX/STATUS): the minute update rebuilt the board AFTER the page was shown,
+    // so the tags came back full size. Fit them again right after every rebuild (a hidden page is fitted when shown).
+    if(!bodyEl.__tvSame) tvMakersFitTags(bodyEl);
   }}];
 }
 // Split-flap motion. Each tile flips through a few characters and lands on its own, left to
@@ -18993,7 +19011,17 @@ function tv4TomorrowCard(r){
 // Owner 2026-12-01: on a smaller TV (≈1366 wide) 3 narrow columns cut every name — a column is never narrower than
 // 470 px at 100% (cards scale with --s), so a small screen gets 1–2 wide columns instead.
 var TV4_MIN_COL_W = 470;
+var _tvFitMemo = {};
+function tvFitMemoClear(){ _tvFitMemo = {}; }
 function tv4Fit(html, w, h, minS, maxScale, minCols){
+  var mk = 'f|' + Math.floor(w) + '|' + Math.floor(h) + '|' + minS + '|' + maxScale + '|' + minCols + '|' + html;
+  if(_tvFitMemo[mk]) return _tvFitMemo[mk];
+  var res = tv4FitMeasure(html, w, h, minS, maxScale, minCols);
+  if(Object.keys(_tvFitMemo).length > 60) _tvFitMemo = {};
+  if(w > 0 && h > 0) _tvFitMemo[mk] = res;
+  return res;
+}
+function tv4FitMeasure(html, w, h, minS, maxScale, minCols){
   var probe = document.getElementById('tvMeasureProbe');
   if(!probe || w <= 0 || h <= 0) return {cols:1, s:1};
   probe.innerHTML = '<div class="tv4-fitbox" style="width:'+Math.floor(w)+'px"><div class="tv4-fit-in">'+html+'</div></div>';
@@ -19031,6 +19059,13 @@ function tv4FitWrap(html, fit, empty){
   if(!html) return '<div class="tv-empty">'+empty+'</div>';
   return '<div class="tv4-fit-in'+(fit.cols > 1 ? ' tv4-multi' : '')+'" style="--cols:'+fit.cols+';--s:'+fit.s.toFixed(3)+'">'+html+'</div>';
 }
+// Owner 2026-12-08 ("deixar o mais leve possível"): rewrite a page only when its content really changed —
+// the same HTML again (most minutes) costs no DOM rebuild, no layout and no re-fit.
+function tvBodyHtml(el, html){
+  var sig = el.className + '|' + el.style.flexDirection + '|' + el.style.gap + '|' + html;
+  if(el.__tvSig === sig){ el.__tvSame = true; return; }
+  el.__tvSig = sig; el.__tvSame = false; el.innerHTML = html;
+}
 function tvBuildTodayPages(vm){
   // TV v4 (owner 2026-11-06): Leaving Today + the aircraft panel; Checked In Today has its own page.
   var box = tvRealPageBodyBox(), gap = 22;
@@ -19048,15 +19083,15 @@ function tvBuildTodayPages(vm){
     render:function(bodyEl){
       bodyEl.className = 'tv-page-body tv-density-normal tv4-today';
       bodyEl.style.flexDirection = 'row'; bodyEl.style.gap = gap+'px';
-      bodyEl.innerHTML =
-        '<div class="tv4-col" style="flex:0 0 '+leftW+'px">'+titleL+'<div class="tv4-fitbox">'+tv4FitWrap(lHtml, lFit, 'All vehicles delivered.')+'</div></div>'+
-        (air ? '<div class="tv4-col tv4-aircol" style="flex:0 0 '+rightW+'px">'+air+'</div>' : '');
+      tvBodyHtml(bodyEl, '<div class="tv4-col" style="flex:0 0 '+leftW+'px">'+titleL+'<div class="tv4-fitbox">'+tv4FitWrap(lHtml, lFit, 'All vehicles delivered.')+'</div></div>'+
+        (air ? '<div class="tv4-col tv4-aircol" style="flex:0 0 '+rightW+'px">'+air+'</div>' : ''));
       tv4AirFit(bodyEl);
     }}];
 }
 // Owner 2026-11-07: many planes in the air — every one must show. Shrink the cards step by step until
 // the panel fits (smaller plane → no route line → one short fact), never cut a plane off silently.
 function tv4AirFit(root){
+  if(root && root.__tvSame && !root.__tvRefit) return;   // unchanged page keeps the fit it already has
   var air = root && root.querySelector('.tv4-aircol .tv4-air'); if(!air) return;
   var steps = ['tv4-air-c1', 'tv4-air-c2', 'tv4-air-c3'];
   air.classList.remove.apply(air.classList, steps);
@@ -19073,7 +19108,7 @@ function tvBuildCheckinPages(vm){
     render:function(bodyEl){
       bodyEl.className = 'tv-page-body tv-density-normal tv4-checkin';
       bodyEl.style.flexDirection = ''; bodyEl.style.gap = '';
-      bodyEl.innerHTML = title + '<div class="tv4-fitbox">'+tv4FitWrap(html, fit, 'No check-ins yet today.')+'</div>';
+      tvBodyHtml(bodyEl, title + '<div class="tv4-fitbox">'+tv4FitWrap(html, fit, 'No check-ins yet today.')+'</div>');
     }}];
 }
 function tvBuildTomorrowPages(vm){
@@ -19087,7 +19122,7 @@ function tvBuildTomorrowPages(vm){
     render:function(bodyEl){
       bodyEl.className = 'tv-page-body tv-density-normal tv4-tomorrow';
       bodyEl.style.flexDirection = ''; bodyEl.style.gap = '';
-      bodyEl.innerHTML = title + '<div class="tv4-fitbox">'+tv4FitWrap(html, fit, 'No vehicles scheduled to leave tomorrow.')+'</div>';
+      tvBodyHtml(bodyEl, title + '<div class="tv4-fitbox">'+tv4FitWrap(html, fit, 'No vehicles scheduled to leave tomorrow.')+'</div>');
     }}];
 }
 
@@ -19261,7 +19296,7 @@ function tvDoRender(){
   tvShowPage(_tv.currentPage);
   pages.forEach(function(pg, i){
     var bodyEl = document.getElementById('tvPageBody'+i);
-    if(bodyEl){ pg.render(bodyEl); if(i === _tv.currentPage) tv4PostFit(bodyEl); }
+    if(bodyEl){ pg.render(bodyEl); if(i === _tv.currentPage && !bodyEl.__tvSame) tv4PostFit(bodyEl); }
   });
   tvVerifyNoOverflow();
 }
@@ -19323,6 +19358,8 @@ function tvReconcilePageDom(pages){
 var TV_DIAG_SNAPSHOT_KEY = 'airvalet_tv_diag_snapshot';
 function tvPersistDiagSnapshot(fitCheck){
   try{
+    var same = JSON.stringify([window.innerWidth, window.innerHeight, _tv.currentPage, _tv.pageCount, _tv.pageFitTiers, fitCheck]);
+    if(same === _tv.lastDiagSaved) return; _tv.lastDiagSaved = same;
     localStorage.setItem(TV_DIAG_SNAPSHOT_KEY, JSON.stringify({
       savedAt: Date.now(),
       innerWidth: window.innerWidth, innerHeight: window.innerHeight, dpr: window.devicePixelRatio,
@@ -19333,6 +19370,9 @@ function tvPersistDiagSnapshot(fitCheck){
 }
 function tvVerifyNoOverflow(){
   var page = document.querySelector('.tv-page.tv-page-active');
+  var vb = page && page.querySelector('.tv-page-body'), vk = page ? page.id + '|' + (vb && vb.__tvSig ? vb.__tvSig.length + ':' + vb.__tvSig.slice(-80) : '') : '';
+  if(vk && vk === _tv.lastFitKey && Date.now() - (_tv.lastFitAt || 0) < 5 * 60000) return;
+  _tv.lastFitKey = vk; _tv.lastFitAt = Date.now();
   var result = {ok:true, issues:[]};
   if(!page){ _tv.lastFitCheck = result; tvPersistDiagSnapshot(result); return; }
   var body = page.querySelector('.tv-page-body');
@@ -19556,8 +19596,7 @@ function tvBuildTodayPagesV3(vm){
       render:function(bodyEl){
         bodyEl.style.flexDirection='row'; bodyEl.style.gap='22px';
         var contHtml = pageCount>1 ? ' <span class="tv-page-continuation">PAGE '+(p+1)+'/'+pageCount+'</span>' : '';
-        bodyEl.innerHTML =
-          '<div class="tv-today-col">'+
+        tvBodyHtml(bodyEl, '<div class="tv-today-col">'+
             '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#128276; Leaving Today <span class="tv-count-pill">'+vm.leavingTodayRemaining.length+'</span>'+contHtml+'</div>'+
             '<div class="tv-list tv-density-'+leavingFit.tier+'">'+
               (leavingSlice.length
@@ -19573,7 +19612,7 @@ function tvBuildTodayPagesV3(vm){
                 ? checkedSlice.map(function(r){ return tvTodayRowHtml(r,'checked'); }).join('')
                 : (p===0 ? '<div class="tv-empty">No check-ins yet today.</div>' : '')) +
             '</div>'+
-          '</div>';
+          '</div>');
       }
     });
   };
@@ -19602,7 +19641,7 @@ function tvBuildTomorrowPagesV3(vm){
     return [{kind:'tomorrow', sub:0, of:1, fitTier:'normal', render:function(bodyEl){
       bodyEl.className = 'tv-page-body tv-density-normal';
       bodyEl.style.flexDirection = ''; bodyEl.style.gap = ''; // clear any row-direction inline style a prior Today/Ops render left on this bodyEl index
-      bodyEl.innerHTML = titleHtmlFor(1,0)+'<div class="tv-empty">No vehicles scheduled to leave tomorrow.</div>';
+      tvBodyHtml(bodyEl, titleHtmlFor(1,0)+'<div class="tv-empty">No vehicles scheduled to leave tomorrow.</div>');
     }}];
   }
   var titleHeight = tvMeasureElementOuterHeight(titleHtmlFor(1,0));
@@ -19652,8 +19691,8 @@ function tvBuildTomorrowPagesV3(vm){
         // offscreen probe, which is unaffected by this).
         bodyEl.style.flexDirection = ''; bodyEl.style.gap = '';
         var titleHtml = titleHtmlFor(pageCount, p);
-        if(!slice.length){ bodyEl.innerHTML = titleHtml+'<div class="tv-empty">No vehicles scheduled to leave tomorrow.</div>'; return; }
-        bodyEl.innerHTML = titleHtml + '<div class="tv-card-grid">'+cardsHtmlFor(slice)+'</div>';
+        if(!slice.length){ tvBodyHtml(bodyEl, titleHtml+'<div class="tv-empty">No vehicles scheduled to leave tomorrow.</div>'); return; }
+        tvBodyHtml(bodyEl, titleHtml + '<div class="tv-card-grid">'+cardsHtmlFor(slice)+'</div>');
       }
     });
   };
@@ -19669,6 +19708,13 @@ function tvBuildTomorrowPagesV3(vm){
 // a loop, never touching the visible page. See PROJECT.md, TV Mode —
 // Operations Layout (2026-08-25) for the full audit that motivated this.
 function tvMeasureElementOuterHeight(html){
+  var mk = 'h|' + html;
+  if(_tvFitMemo[mk] != null) return _tvFitMemo[mk];
+  var h0 = tvMeasureElementOuterHeightRaw(html);
+  if(h0 > 0) _tvFitMemo[mk] = h0;
+  return h0;
+}
+function tvMeasureElementOuterHeightRaw(html){
   var probe = document.getElementById('tvMeasureProbe');
   if(!probe) return 0;
   probe.innerHTML = html;
@@ -19931,8 +19977,7 @@ function tvBuildOpsPages(vm){
   function pushAlertsCustomsPage(alertsSlice, acSlice, showHangar){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
-      bodyEl.innerHTML =
-        '<div class="tv-ops-col tv-ops-col-alerts">'+
+      tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-alerts">'+
           '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9888; Special Handling &amp; Alerts <span class="tv-count-pill">'+alerts.length+'</span>'+contHtml+'</div>'+
           '<div class="tv-list tv-density-'+alertsTier+'">'+alertsColHtml(alertsSlice)+'</div>'+
         '</div>'+
@@ -19943,37 +19988,34 @@ function tvBuildOpsPages(vm){
         (showHangar ? '<div class="tv-ops-col tv-ops-col-hangars">'+
           '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#127968; Active Vehicles by Location</div>'+
           '<div class="tv-hangar-grid">'+hangarGridHtml()+'</div>'+
-        '</div>' : '');
+        '</div>' : ''));
     }});
   }
   function pushHangarOnlyPage(){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
-      bodyEl.innerHTML =
-        '<div class="tv-ops-col tv-ops-col-hangars" style="flex:1;">'+
+      tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-hangars" style="flex:1;">'+
           '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#127968; Active Vehicles by Location'+contHtml+'</div>'+
           '<div class="tv-hangar-grid">'+hangarGridHtml()+'</div>'+
-        '</div>';
+        '</div>');
     }});
   }
   function pushAlertsOnlyPage(slice){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
-      bodyEl.innerHTML =
-        '<div class="tv-ops-col tv-ops-col-alerts" style="flex:1;">'+
+      tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-alerts" style="flex:1;">'+
           '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9888; Special Handling &amp; Alerts <span class="tv-count-pill">'+alerts.length+'</span>'+contHtml+'</div>'+
           '<div class="tv-list tv-density-'+alertsTier+'">'+alertsColHtml(slice)+'</div>'+
-        '</div>';
+        '</div>');
     }});
   }
   function pushCustomsOnlyPage(slice){
     groupA.push({kind:'ops', render:function(bodyEl, contHtml){
       bodyEl.style.flexDirection='row'; bodyEl.style.gap=TV_OPS_GROUPA_GAP+'px';
-      bodyEl.innerHTML =
-        '<div class="tv-ops-col tv-ops-col-customs" style="flex:1;">'+
+      tvBodyHtml(bodyEl, '<div class="tv-ops-col tv-ops-col-customs" style="flex:1;">'+
           '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9992; Customs / '+TV_ASC_LOGO+' <span class="tv-count-pill">'+ascendCustomsCombined.length+'</span>'+contHtml+'</div>'+
           '<div class="tv-list tv-density-'+acTier+'">'+ascendCustomsColHtml(slice)+'</div>'+
-        '</div>';
+        '</div>');
     }});
   }
 
@@ -20025,7 +20067,7 @@ function tvBuildOpsPages(vm){
         } else {
           colsHtml = '<div class="tv-list tv-density-'+fuTier+'" style="flex:1;">'+slice.map(followUpRowHtml).join('')+'</div>';
         }
-        bodyEl.innerHTML = '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9888; Return Date Follow-Up <span class="tv-count-pill">'+vm.followUp.length+'</span>'+contHtml+'</div>'+fuStrip+colsHtml;
+        tvBodyHtml(bodyEl, '<div class="tv-page-title" style="font-size:16px;margin-bottom:8px;">&#9888; Return Date Follow-Up <span class="tv-count-pill">'+vm.followUp.length+'</span>'+contHtml+'</div>'+fuStrip+colsHtml);
       }});
     });
   }
@@ -20056,7 +20098,9 @@ function rotateTvPages(){
   var dwell = (_tv.pageDwells && _tv.pageDwells[_tv.currentPage]) || (kind==='today' ? TV_ROTATE_PAGE1_MS : TV_ROTATE_MS);
   var dbar = document.getElementById('tvDwellBar');   // thin gold bar: how long this page stays
   // Owner 2026-11-07: a tiny Caravan flies at the tip of the bar — the bar grows in width so the plane rides its end.
-  if(dbar){ dbar.style.animation = 'none'; void dbar.offsetWidth; dbar.style.animation = _tv.rotationPaused ? 'none' : 'tvDwellW '+dwell+'ms linear forwards';
+  if(dbar){ var dl = dbar.querySelector('.tv-dwell-line'), dr = dbar.querySelector('.tv-dwell-run');
+    [dl, dr].forEach(function(x){ if(x) x.style.animation = 'none'; }); void dbar.offsetWidth;
+    if(!_tv.rotationPaused){ if(dl) dl.style.animation = 'tvDwellLine '+dwell+'ms linear forwards'; if(dr) dr.style.animation = 'tvDwellRun '+dwell+'ms linear forwards'; }
     dbar.classList.toggle('tv-dwell-paused', !!_tv.rotationPaused); }
   _tv.rotationTimer = setTimeout(function(){
     if(!_tv.rotationPaused) _tv.currentPage = (_tv.currentPage+1) % _tv.pageCount;
@@ -20068,7 +20112,7 @@ function tvShowPage(idx){
     var p = document.getElementById('tvPage'+i);
     if(p) p.classList.toggle('tv-page-active', i===idx);
   }
-  try { tv4PostFit(document.getElementById('tvPageBody'+idx)); } catch(e) {}
+  try { var _pb = document.getElementById('tvPageBody'+idx); if(_pb){ _pb.__tvRefit = true; tv4PostFit(_pb); _pb.__tvRefit = false; } } catch(e) {}
   try { tvMakersFitTags(document.getElementById('tvPageBody'+idx)); } catch(e) {}
   var TV5_NAMES = {today:'TODAY', makers:'DEPARTURES', tomorrow:'TOMORROW', checkin:'CHECK-IN', ops:'OPERATIONS'};
   var tkp = document.getElementById('tvTickerPage');
@@ -20082,10 +20126,9 @@ function tvShowPage(idx){
   var dots = document.getElementById('tvPageDots');
   if(dots){
     dots.classList.remove('tv-hidden');
-    dots.innerHTML = '';
-    for(var j=0;j<_tv.pageCount;j++){
-      dots.innerHTML += '<div class="tv-page-dot'+(j===idx?' tv-page-dot-active':'')+'"></div>';
-    }
+    var dh = '';
+    for(var j=0;j<_tv.pageCount;j++){ dh += '<div class="tv-page-dot'+(j===idx?' tv-page-dot-active':'')+'"></div>'; }
+    if(dots.getAttribute('data-v') !== dh){ dots.innerHTML = dh; dots.setAttribute('data-v', dh); }
   }
   // Re-checks whichever page just became visible — over one full
   // rotation cycle this naturally verifies every page, not just the one

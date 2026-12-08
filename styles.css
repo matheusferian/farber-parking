@@ -3819,3 +3819,15 @@ body.has-ibar .fab{display:none!important;}
 .mk-ready .mk-status{color:#2FD07A;animation:mkBlink 1.2s ease-in-out infinite;}
 .mk-ready .mk-dot{background:#2FD07A;box-shadow:0 0 8px #2FD07A;}
 @media (prefers-reduced-motion: reduce){ .mk-ready .mk-status{animation:none;} }
+
+/* Owner 2026-12-08 (TV light): page-time bar drawn by the GPU — the gold line scales and the Caravan slides on a
+   full-width track (same look as the old width animation, without a re-layout every frame). */
+#tvDwellBar{right:32px;width:auto;background:none;transform:none;overflow:visible;animation:none;}
+#tvDwellBar .tv-dwell-line{position:absolute;inset:0;background:#C9A84C;border-radius:2px;transform-origin:left;transform:scaleX(0);will-change:transform;}
+#tvDwellBar .tv-dwell-run{position:absolute;inset:0;transform:translateX(-100%);pointer-events:none;will-change:transform;}
+@keyframes tvDwellLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes tvDwellRun{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+.tv-dwell-paused .tv-dwell-run{display:none;}
+
+/* Owner 2026-12-08: the destination never spills over PAX / STATUS (safety net under tvMakersFitTags). */
+.mk-dest{overflow:hidden;}
