@@ -4063,12 +4063,17 @@ header{padding-top:max(14px,env(safe-area-inset-top));padding-left:max(24px,env(
 .qrp-clear{position:absolute;right:2px;width:40px;height:40px;border:0;background:transparent;color:var(--mu);font-size:15px;cursor:pointer}
 .qrp-tg{display:none;flex:0 0 44px;height:44px;border:1px solid var(--b);border-radius:11px;background:var(--s2);color:var(--navy);font-size:14px;cursor:pointer}
 /* Kiosk (iPad + iPhone): the strip heads the Arrived column / tab: title + search, then the cars. */
-#kvColArrived .qrp{flex-wrap:wrap;margin:0 0 12px;padding:8px 8px 8px 12px;gap:8px}
+#kvColArrived .qrp{flex-wrap:wrap;margin:0 0 12px;padding:8px;gap:8px}
 #kvColArrived .qrp-h{flex:0 0 auto}
 #kvColArrived .qrp-q{flex:1 1 140px}
 #kvColArrived .qrp-list{flex:1 1 100%;order:3}
-#kvColArrived .qrp-i{flex:0 0 100%;min-width:0;padding-left:10px}
-#kvColArrived .qrp-tx{flex:1 1 auto;max-width:none;overflow:hidden}
+/* 2 lines: ticket, name, car and "x min ago" whole on top; Key tag + Dash tag below, on the left, so they
+   never sit under the fixed New Entry button (right edge of the screen). */
+#kvColArrived .qrp-i{flex:0 0 100%;min-width:0;flex-wrap:wrap;align-items:flex-start;gap:6px;padding:8px 8px 8px 6px}
+#kvColArrived .qrp-b{padding:0 7px;gap:4px}
+#kvColArrived .qrp-tx{flex:1 1 100%;max-width:none;margin:0}
+#kvColArrived .qrp-l1,#kvColArrived .qrp-car{white-space:normal;overflow:visible;text-overflow:clip}
+#kvColArrived .qrp-l1{flex-wrap:wrap;row-gap:0}
 /* Classic Dashboard on the iPhone: closed = newest car + Key tag + Dash tag; the chevron opens it. */
 @media (max-width:600px){
   #pane-day>.qrp{margin:10px 10px 0;padding:5px 5px 5px 10px;min-height:56px;flex-wrap:wrap;gap:8px}
