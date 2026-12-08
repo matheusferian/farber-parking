@@ -83,7 +83,7 @@
 <div id="offlineUpdateBanner" style="display:none;align-items:center;justify-content:space-between;gap:12px;background:var(--navy2);color:#fff;padding:8px 16px;font-family:'Inter',sans-serif;font-size:12.5px;">
   <span>🔄 A new version of AirValet is available.</span>
   <span style="display:flex;gap:8px;">
-    <button onclick="offlineApplyUpdate()" style="background:var(--gold);color:var(--navy2);border:none;border-radius:8px;padding:5px 12px;font-weight:700;font-size:11.5px;cursor:pointer;">Reload Now</button>
+    <button onclick="offlineApplyUpdate()" style="background:var(--warn);color:var(--navy);border:none;border-radius:8px;padding:5px 12px;font-weight:700;font-size:11.5px;cursor:pointer;">Reload Now</button>
     <button onclick="offlineDismissUpdateBanner()" style="background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:5px 12px;font-size:11.5px;cursor:pointer;">Later</button>
   </span>
 </div>
@@ -248,7 +248,7 @@
 <div class="pane" id="pane-tasks">
   <div class="dsec">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-      <div class="dtitle" style="color:var(--gold)">&#128203; Pending Confirmations</div>
+      <div class="dtitle" style="color:var(--warn-tx)">&#128203; Pending Confirmations</div>
       <button onclick="refreshTasks()" style="background:none;border:1px solid var(--b);border-radius:8px;padding:6px 12px;color:var(--mu);font-size:11px;cursor:pointer;">&#8635; Refresh</button>
     </div>
     <div class="dsub">Passengers with approximate return dates that need text confirmation</div>
@@ -394,7 +394,7 @@
     <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--b);">
       <div style="font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;">Daily Contact Sync</div>
 
-      <div id="syncSchemaWarning" style="display:none;background:var(--s2);border:1px solid var(--gold);border-radius:10px;padding:12px 14px;font-size:12px;color:var(--tx);margin-bottom:10px;overflow-wrap:break-word;word-break:break-word;">
+      <div id="syncSchemaWarning" style="display:none;background:var(--s2);border:1px solid var(--warn);border-radius:10px;padding:12px 14px;font-size:12px;color:var(--tx);margin-bottom:10px;overflow-wrap:break-word;word-break:break-word;">
         ⚠️ Daily Contact Sync requires a one-time database update that has not been applied yet. Ask an administrator to run <code>migrations/20260714_create_contact_sync_tables.sql</code> in the Supabase SQL Editor. The Passenger Contacts Export above still works normally.
       </div>
 
@@ -410,7 +410,7 @@
           <div>Invalid records excluded: <span id="syncInvalidCountText" style="color:var(--tx)">0</span></div>
         </div>
 
-        <div id="syncUnconfirmedWrap" style="display:none;background:rgba(201,168,76,0.12);border:1px solid var(--gold);border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:12px;">
+        <div id="syncUnconfirmedWrap" style="display:none;background:var(--warn-bg);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:12px;">
           <div id="syncUnconfirmedText" style="margin-bottom:8px;color:var(--tx)"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button onclick="redownloadCurrentBatch()" style="background:var(--s);border:1px solid var(--b);border-radius:8px;padding:7px 12px;font-size:11px;cursor:pointer;font-family:'Sora',sans-serif;font-weight:700;">↻ Re-download</button>
@@ -566,7 +566,7 @@
     </div>
     <div class="fr full" id="approxRow" style="display:none">
       <div class="fg">
-        <label style="color:var(--gold)">📅 Estimated Return Date <span style="color:var(--mu);font-weight:400">(optional)</span></label>
+        <label style="color:var(--tx-gold)">📅 Estimated Return Date <span style="color:var(--mu);font-weight:400">(optional)</span></label>
         <input type="date" id="fEstDate" style="background:var(--s);border:1px solid var(--b);border-radius:8px;padding:10px 12px;color:var(--tx);font-size:16px;outline:none;width:100%;">
       </div>
     </div>
@@ -604,7 +604,7 @@
     </div><!-- end #ciLegacy -->
     </div><!-- end #passengerFields -->
     <div id="rentalFields" style="display:none">
-      <div style="background:rgba(232,197,106,0.07);border:1px solid rgba(232,197,106,0.25);border-radius:10px;padding:9px 13px;margin-bottom:10px;font-size:11px;color:var(--gold);display:flex;align-items:center;gap:7px;">
+      <div style="background:var(--gold-bg);border:1px solid rgba(138,113,56,0.3);border-radius:10px;padding:9px 13px;margin-bottom:10px;font-size:11px;color:var(--tx-gold);display:flex;align-items:center;gap:7px;">
         &#128273; Internal record only — no valet delivery created
       </div>
       <div class="fr full">
@@ -651,7 +651,7 @@
       </div>
       <div class="mact">
         <button class="btnc" onclick="tryCloseAdd()">Cancel</button>
-        <button class="btnp" onclick="saveRentalLog(true)" style="background:linear-gradient(135deg,#7a4e00,#c47a00);border-color:var(--gold);">&#128273; Save + Print</button>
+        <button class="btnp" onclick="saveRentalLog(true)" style="background:var(--tx-gold);border-color:var(--tx-gold);">&#128273; Save + Print</button>
         <button class="btnp" onclick="saveRentalLog(false)">Save Only</button>
       </div>
     </div><!-- end #rentalFields -->
@@ -686,7 +686,7 @@
   </div>
 </div>
 <div class="ov" id="vsClockOutOv" onclick="if(event.target===this)vsCloseClockOut()">
-  <div class="modal" style="max-width:380px;border-top-color:var(--gold)">
+  <div class="modal" style="max-width:380px;border-top-color:var(--gold-line)">
     <h2 style="font-size:18px">Clock Out</h2>
     <p class="msub">Record departure time</p>
     <div style="font:800 16px 'Sora',sans-serif;color:var(--navy);margin-bottom:12px" id="vsClockOutName"></div>
@@ -941,7 +941,7 @@
       <div style="display:flex;align-items:center;gap:8px;">
         <span style="font-size:16px;">&#128273;</span>
         <div>
-          <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--gold);">Rental Logs</div>
+          <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--tx-gold);">Rental Logs</div>
           <div style="font-size:10px;color:var(--mu)">Internal rental car records — search to load</div>
         </div>
       </div>
@@ -1032,7 +1032,7 @@
   <div id="diagLog" style="background:var(--navy);border:1px solid var(--b);border-radius:10px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#6fc898;min-height:120px;white-space:pre-wrap;word-break:break-all;"></div>
   <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--b);">
     <div style="font-family:'Sora',sans-serif;font-size:13px;font-weight:800;color:var(--mu);margin-bottom:8px;">🗄 Data Management</div>
-    <button onclick="openArchiveModal('2025')" style="background:rgba(107,114,128,0.08);border:1px solid rgba(107,114,128,0.25);color:#4B5563;border-radius:8px;padding:10px 16px;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;cursor:pointer;">📦 Archive All Pending Records From 2025</button>
+    <button onclick="openArchiveModal('2025')" style="background:var(--s2);border:1px solid var(--b);color:var(--mu);border-radius:8px;padding:10px 16px;font-family:'Sora',sans-serif;font-weight:700;font-size:12px;cursor:pointer;">📦 Archive All Pending Records From 2025</button>
   </div>
 
   <!-- SMS PROVIDER — DEVELOPMENT / TESTING ONLY (Fase 1+2). Default is
@@ -1503,7 +1503,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
       <div class="cr-kpi-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="cr-kpi-card"><div class="cr-kpi-sublabel">CHECK-INS</div><div class="cr-kpi-val" id="crCheckins">—</div></div>
         <div class="cr-kpi-card"><div class="cr-kpi-sublabel">DELIVERED</div><div class="cr-kpi-val" id="crDelivered">—</div></div>
-        <div class="cr-kpi-card" style="border-color:var(--gold)"><div class="cr-kpi-sublabel" style="color:var(--navy)">IN CUSTODY</div><div class="cr-kpi-val" id="crInCustody" style="color:var(--navy)">—</div></div>
+        <div class="cr-kpi-card" style="border-color:var(--gold-line)"><div class="cr-kpi-sublabel" style="color:var(--navy)">IN CUSTODY</div><div class="cr-kpi-val" id="crInCustody" style="color:var(--navy)">—</div></div>
       </div>
     </div>
 
@@ -1573,7 +1573,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
   <!-- Screen 4: Already exists -->
   <div id="crExistsScreen" class="cr-content" style="display:none">
     <div class="cr-ready-wrap">
-      <div class="cr-ready-icon" style="background:rgba(201,172,84,.12);color:var(--tx-gold)"><i class="fa-solid fa-file-circle-check"></i></div>
+      <div class="cr-ready-icon" style="background:var(--gold-bg);color:var(--tx-gold)"><i class="fa-solid fa-file-circle-check"></i></div>
       <div class="cr-ready-title">Report Already Created</div>
       <div class="cr-ready-sub" id="crExistsSub">A closing report for this date already exists.</div>
       <div class="cr-ready-thumb" id="crExistsThumb"></div>
@@ -3285,14 +3285,14 @@ function renderStats() {
   var sb=document.getElementById('statsBar');
   if(sb) sb.innerHTML=
     '<div class="chip" onclick="setFilter(&apos;all&apos;)"><div class="dot" style="background:var(--navy)"></div><div><div class="num">'+total+'</div><div class="lbl">Total</div></div></div>'+
-    '<div class="chip" onclick="setFilter(&apos;PENDING&apos;)"><div class="dot" style="background:var(--acc)"></div><div><div class="num" style="color:var(--acc)">'+pend+'</div><div class="lbl">Pending</div></div></div>'+
+    '<div class="chip" onclick="setFilter(&apos;PENDING&apos;)"><div class="dot" style="background:var(--acc)"></div><div><div class="num" style="color:var(--warn-tx)">'+pend+'</div><div class="lbl">Pending</div></div></div>'+
     '<div class="chip" onclick="setFilter(&apos;NO DATE&apos;)"><div class="dot" style="background:var(--pur)"></div><div><div class="num" style="color:var(--pur)">'+nd+'</div><div class="lbl">No Date</div></div></div>'+
     '<div class="chip" onclick="setFilter(&apos;DELIVERED&apos;)"><div class="dot" style="background:var(--ok)"></div><div><div class="num" style="color:var(--ok)">'+del+'</div><div class="lbl">Delivered</div></div></div>'+
-    '<div class="chip" onclick="setFilter(&apos;today&apos;)"><div class="dot" style="background:var(--acc)"></div><div><div class="num" style="color:var(--acc)">'+outToday+'</div><div class="lbl">Out Today</div></div></div>'+
+    '<div class="chip" onclick="setFilter(&apos;today&apos;)"><div class="dot" style="background:var(--acc)"></div><div><div class="num" style="color:var(--warn-tx)">'+outToday+'</div><div class="lbl">Out Today</div></div></div>'+
     '<div class="chip" onclick="setFilter(&apos;tomorrow&apos;)"><div class="dot" style="background:var(--pur)"></div><div><div class="num" style="color:var(--pur)">'+outTmrw+'</div><div class="lbl">Out Tomorrow</div></div></div>'+
     (outSun?'<div class="chip" onclick="setFilter(&apos;sunday&apos;)"><div class="dot" style="background:#e86030"></div><div><div class="num" style="color:#e86030">'+outSun+'</div><div class="lbl">Next Sunday</div></div></div>':'')+
     (late?'<div class="chip" onclick="setFilter(&apos;overdue&apos;)"><div class="dot" style="background:var(--red)"></div><div><div class="num" style="color:var(--red)">'+late+'</div><div class="lbl">Overdue</div></div></div>':'')+
-    (arch?'<div class="chip" onclick="setFilter(&apos;ARCHIVED&apos;)"><div class="dot" style="background:#6B7280"></div><div><div class="num" style="color:#6B7280">'+arch+'</div><div class="lbl">Archived</div></div></div>':'');
+    (arch?'<div class="chip" onclick="setFilter(&apos;ARCHIVED&apos;)"><div class="dot" style="background:#6F6A60"></div><div><div class="num" style="color:#6F6A60">'+arch+'</div><div class="lbl">Archived</div></div></div>':'');
   var ball=document.getElementById('ball'); if(ball) ball.textContent=total;
   var bday=document.getElementById('bday');
   var todayCount=data.filter(function(r){return isToday(r.ret)&&r.status!=='DELIVERED';}).length;
@@ -3409,11 +3409,11 @@ function renderTable() {
         (rt?'<span class="tag t-today">TODAY</span>':'')+
         (rm?'<span class="tag t-tmrw">TMR</span>':'')+
         (ro&&r.status!=='DELIVERED'?'<span class="tag t-late">LATE</span>':'')+
-        (isApproxRecord(r)?'<span class="tag" style="background:rgba(201,168,76,0.15);color:var(--gold)">~APPROX</span>':'')+
+        (isApproxRecord(r)?'<span class="tag" style="background:var(--warn-bg);color:var(--warn-tx)">~APPROX</span>':'')+
         (isAscend(r)?'<span class="tag" style="background:rgba(99,179,237,0.15);color:#63b3ed">✈ ASCEND</span>':'')+
-        (r.key_with_guest&&r.status!=='DELIVERED'&&isDayTripRow(r)?'<span class="tag" style="background:rgba(201,168,76,0.15);color:var(--gold)" title="Day trip: the passenger already has the key">🔑 KEY WITH PASSENGER</span>':'')+
+        (r.key_with_guest&&r.status!=='DELIVERED'&&isDayTripRow(r)?'<span class="tag" style="background:var(--gold-bg);color:var(--tx-gold)" title="Day trip: the passenger already has the key">🔑 KEY WITH PASSENGER</span>':'')+
         (notReturning?OTHER_BOAT_DASH_ICON_HTML:'')+
-        (r.isOfflinePending?'<span class="tag" style="background:rgba(232,160,48,.18);color:var(--gold);font-weight:800" title="Saved locally, not yet on the server">🟠 PENDING SYNC</span>':'');
+        (r.isOfflinePending?'<span class="tag" style="background:var(--warn-bg);color:var(--warn-tx);font-weight:800" title="Saved locally, not yet on the server">🟠 PENDING SYNC</span>':'');
     // Authorized pickup: a tag in the table row, its own line on the phone card.
     var authOn=hasPickupAuth(r)&&r.status!=='DELIVERED';
     var authTag=authOn?'<span class="tag t-authpk" title="Authorized pickup: '+escapeHTML(r.pickup_auth_name)+'">AUTHORIZED PICKUP</span>':'';
@@ -3423,7 +3423,7 @@ function renderTable() {
       '<td class="cbtd" onclick="event.stopPropagation()"><input type="checkbox" data-id="'+r.id+'" '+(sel?'checked':'')+' onchange="rowChk(this)"></td>'+
       '<td style="font-weight:500">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+nameTags+authTag+'</td>'+
       '<td style="font-family:monospace;font-size:12px;color:var(--mu)">'+escapeHTML(fmtP(r.phone))+'</td>'+
-      '<td style="font-family:monospace;font-size:12px;color:var(--gold)">'+escapeHTML(r.ticket)+'</td>'+
+      '<td style="font-family:monospace;font-size:12px;color:var(--tx-gold)">'+escapeHTML(r.ticket)+'</td>'+
       '<td style="font-size:12px;color:var(--mu)">'+escapeHTML(r.car)+'</td>'+
       '<td style="font-size:12px;color:var(--mu)">'+escapeHTML(r.color||'')+'</td>'+
       '<td style="font-size:12px;color:var(--mu)">'+escapeHTML(r.loc||'-')+'</td>'+
@@ -3650,7 +3650,7 @@ function renderDay() {
       return '<div class="dcard '+cls+(isApprox?' approx-card':'')+(r.status==='DELIVERED'&&showDeliver?' delivered-today-card':'')+(ftaOn?' fta-card':'')+'" onclick="showDet('+r.id+')">'+
         '<div class="dc-top">'+thumbHtml(r)+
           '<div class="dc-body">'+
-            '<div class="dc-n">'+(r.status==='DELIVERED'&&showDeliver?'<span style="text-decoration:line-through;opacity:0.6">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+'</span>':(isAscend(r)?'[A] ':'')+escapeHTML(r.name))+(isApprox?' <span style="font-size:9px;background:rgba(201,168,76,0.2);color:var(--tx-gold);border-radius:4px;padding:2px 5px;margin-left:4px">~APPROX</span>':'')+(isAscend(r)?'<span style="font-size:9px;background:rgba(99,179,237,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-family:\'JetBrains Mono\',monospace">✈ ASCEND</span>':'')+(r.not_returning_with_makers_air?' '+OTHER_BOAT_DASH_ICON_HTML:'')+(r.isOfflinePending?'<span style="font-size:9px;background:rgba(232,160,48,.22);color:var(--gold);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace" title="Saved locally, not yet on the server">🟠 PENDING SYNC</span>':'')+(showCarwashBadge?carwashBadgeHtml(r):'')+(ftaOn?'<span class="fta-chip">NEW TAG</span>':'')+'</div>'+
+            '<div class="dc-n">'+(r.status==='DELIVERED'&&showDeliver?'<span style="text-decoration:line-through;opacity:0.6">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+'</span>':(isAscend(r)?'[A] ':'')+escapeHTML(r.name))+(isApprox?' <span style="font-size:9px;background:var(--warn-bg);color:var(--warn-tx);border-radius:4px;padding:2px 5px;margin-left:4px">~APPROX</span>':'')+(isAscend(r)?'<span style="font-size:9px;background:rgba(99,179,237,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-family:\'JetBrains Mono\',monospace">✈ ASCEND</span>':'')+(r.not_returning_with_makers_air?' '+OTHER_BOAT_DASH_ICON_HTML:'')+(r.isOfflinePending?'<span style="font-size:9px;background:rgba(232,160,48,.22);color:var(--gold);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace" title="Saved locally, not yet on the server">🟠 PENDING SYNC</span>':'')+(showCarwashBadge?carwashBadgeHtml(r):'')+(ftaOn?'<span class="fta-chip">NEW TAG</span>':'')+'</div>'+
             '<div class="dc-c">'+escapeHTML(r.car)+' · '+escapeHTML(fmtP(r.phone))+'</div>'+
             // Day trip (owner 2026-11-06): say it on the card, and whether the guest already has the key.
             (isDayTripRow(r)&&r.status!=='DELIVERED'&&r.status!=='ARCHIVED'?'<div class="dc-dt"><span class="dc-dt-chip">✈ DAY TRIP</span>'+(r.key_with_guest?'<span class="dc-dt-chip key">🔑 KEY WITH PASSENGER</span>':'')+'</div>':'')+
@@ -4011,8 +4011,8 @@ function showArchiveStep1_2025(){
     '<h2>&#128230; Archive 2025 Records</h2>'+
     '<p class="msub">Step 1 of 3</p>'+
     (c>0?
-      '<div style="background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.3);border-radius:10px;padding:16px;margin-bottom:20px;text-align:center;">'+
-        '<div style="font-size:32px;font-weight:800;color:var(--gold);font-family:\'Sora\',sans-serif">'+c+'</div>'+
+      '<div style="background:var(--warn-bg);border:1px solid rgba(184,121,10,0.35);border-radius:10px;padding:16px;margin-bottom:20px;text-align:center;">'+
+        '<div style="font-size:32px;font-weight:800;color:var(--warn-tx);font-family:\'Sora\',sans-serif">'+c+'</div>'+
         '<div style="font-size:12px;color:var(--mu)">pending records from 2025 found</div>'+
       '</div>'+
       '<div class="mact">'+
@@ -4049,7 +4049,7 @@ function showArchiveConfirm(){
   document.getElementById('archiveModalContent').innerHTML=
     '<h2>&#128230; Archive Records</h2>'+
     '<p class="msub" style="margin-bottom:16px">Archive '+c+' record'+(c===1?'':'s')+'?</p>'+
-    '<div style="background:rgba(107,114,128,0.08);border:1px solid rgba(107,114,128,0.2);border-radius:10px;padding:14px;margin-bottom:20px;">'+
+    '<div style="background:rgba(111,106,96,0.08);border:1px solid rgba(111,106,96,0.2);border-radius:10px;padding:14px;margin-bottom:20px;">'+
       '<div style="font-size:10px;color:var(--mu);margin-bottom:4px;font-family:\'JetBrains Mono\',monospace;text-transform:uppercase;letter-spacing:.5px">Archived By</div>'+
       '<div style="font-size:16px;font-weight:800;color:var(--tx);font-family:\'Sora\',sans-serif;">'+escapeHTML(_pendingArchivedBy)+'</div>'+
     '</div>'+
@@ -4306,7 +4306,7 @@ function isAscend(r){return !!(r&&String(r.ticket||'').match(/^A-/));}
 function carwashBadgeHtml(r){
   if(r.carwash_status==='CARWASH') return '<span style="font-size:9px;background:rgba(52,152,219,0.18);color:var(--blue-tx);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace">&#128704; CAR WASH</span>';
   if(r.carwash_status==='SEND_PRICE') return '<span style="font-size:9px;background:rgba(140,82,255,0.18);color:#7C4DFF;border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:800;font-family:\'JetBrains Mono\',monospace">&#128172; SEND PRICE</span>';
-  if(r.carwash_status==='WASHED') return '<span style="font-size:9px;background:rgba(107,114,128,0.15);color:var(--mu);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:600;font-family:\'JetBrains Mono\',monospace">&#10003; WASHED</span>';
+  if(r.carwash_status==='WASHED') return '<span style="font-size:9px;background:rgba(111,106,96,0.15);color:var(--mu);border-radius:4px;padding:2px 5px;margin-left:4px;font-weight:600;font-family:\'JetBrains Mono\',monospace">&#10003; WASHED</span>';
   return '';
 }
 function getNextAscendTicket(){
@@ -9786,7 +9786,7 @@ function showDet(id){
   var rt=isToday(r.ret),rm=isTmrw(r.ret),ro=isLate(r.ret);
   var retDisp=r.ret?fmtD(r.ret):'No date';
   if(rt)retDisp='TODAY';if(rm)retDisp='TOMORROW';if(ro)retDisp=fmtD(r.ret)+' (LATE)';
-  var retC=rt?'color:var(--acc)':ro?'color:var(--red)':rm?'color:var(--pur)':'';
+  var retC=rt?'color:var(--warn-tx)':ro?'color:var(--red)':rm?'color:var(--pur)':'';
   var hangCounts=computeHangarCounts();
   var hangH=VEHICLE_LOCATIONS.map(function(h){return '<div class="ho'+(r.loc===h?' on':'')+' ho-item" data-rid="'+r.id+'" data-h="'+h+'">'+h+' <span class="lb-count">('+(hangCounts[h]||0)+')</span></div>';}).join('');
   var histH='';
@@ -9849,7 +9849,7 @@ function showDet(id){
     '<div class="dx-secs">'+
     sec('dxEd','Details','Edit',
       '<div class="dgrid">'+
-      '<div class="di editable" data-field="ticket"><div class="di-l">Ticket ✎</div><div class="di-v" style="color:var(--acc)">'+escapeHTML(r.ticket||'—')+'</div></div>'+
+      '<div class="di editable" data-field="ticket"><div class="di-l">Ticket ✎</div><div class="di-v" style="color:var(--tx-gold)">'+escapeHTML(r.ticket||'—')+'</div></div>'+
       '<div class="di editable" data-field="status"><div class="di-l">Status ✎</div><div class="di-v">'+escapeHTML(r.status||'—')+'</div></div>'+
       '<div class="di editable" data-field="ret" data-raw="'+escapeHTML(tsToDateInput(r.ret))+'"><div class="di-l">Return ✎</div><div class="di-v" style="font-size:12px;'+retC+'">'+escapeHTML(retDisp)+'</div></div>'+
       '<div class="di editable" data-field="ts" data-raw="'+escapeHTML(tsToDateInput(r.ts))+'"><div class="di-l">Arrived ✎</div><div class="di-v" style="font-size:12px">'+escapeHTML(fmtA(r.ts))+'</div></div>'+
@@ -11275,12 +11275,12 @@ function customsPhotoPrompt(r){
   var old = document.getElementById('cpPrompt'); if (old) old.remove();
   var el = document.createElement('div'); el.id = 'cpPrompt';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Photo for the valet pass');
-  el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9000;background:#fff;border:1px solid #CDD6E4;border-radius:14px;box-shadow:0 12px 30px -12px rgba(6,20,51,.45);padding:14px 16px;max-width:520px;margin:0 auto;font-family:Inter,sans-serif';
+  el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9000;background:#fff;border:1px solid #D6D0C3;border-radius:14px;box-shadow:0 12px 30px -12px rgba(14,14,13,.45);padding:14px 16px;max-width:520px;margin:0 auto;font-family:Inter,sans-serif';
   el.innerHTML = '<div style="font-weight:800;color:var(--navy);font-size:15px">📷 Photo of the car at Customs?</div>' +
     '<div style="color:var(--mu);font-size:13px;margin:4px 0 10px">' + escapeHTML(r.name || '') + ' sees it on the valet pass. Take a photo or pick one from the library.</div>' +
     '<div style="display:flex;gap:8px"><label style="flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:var(--navy);color:#fff;font-weight:800;cursor:pointer">Add photo' +
     '<input type="file" accept="image/*" style="display:none"></label>' +
-    '<button type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid #CDD6E4;background:#fff;font-weight:700;color:var(--navy)">Skip</button></div>';
+    '<button type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid #D6D0C3;background:#fff;font-weight:700;color:var(--navy)">Skip</button></div>';
   document.body.appendChild(el);
   el.querySelector('button').onclick = function(){ el.remove(); };
   el.querySelector('input').onchange = function(){ var inp = this; vpPhotoPick(r.id, inp).finally(function(){ el.remove(); }); };
@@ -11317,8 +11317,8 @@ function openTipSms(id, tipReceived){
 
 function deliveryMethodHtml(type){
   var t=String(type||'NORMAL').toUpperCase();
-  if(t==='LOCKBOX') return '<span class="cr-badge" style="background:rgba(201,168,76,0.2);color:var(--gold);border:1px solid rgba(201,168,76,0.4);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">🔐 LOCKBOX</span>';
-  if(t==='CUSTOMS') return '<span class="cr-badge" style="background:rgba(100,120,220,0.15);color:var(--pur);border:1px solid rgba(100,120,220,0.35);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">📦 CUSTOMS</span>';
+  if(t==='LOCKBOX') return '<span class="cr-badge" style="background:var(--gold-bg);color:var(--tx-gold);border:1px solid rgba(138,113,56,0.4);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">🔐 LOCKBOX</span>';
+  if(t==='CUSTOMS') return '<span class="cr-badge" style="background:var(--pur-bg);color:var(--tx-pur);border:1px solid rgba(106,82,163,0.35);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">📦 CUSTOMS</span>';
   return '<span class="cr-badge cr-normal" style="border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700">📋 NORMAL</span>';
 }
 // Tip status display — uses strict true/false/else checks throughout so a
@@ -11899,7 +11899,7 @@ function updateReportPreview(){
   var late=data.filter(function(r){return isLate(r.ret)&&r.status!=='DELIVERED';}).length;
   var statsEl=document.getElementById('reportStatsBar');
   if(statsEl) statsEl.innerHTML=
-    '<div class="rstat"><div class="rstat-num" style="color:var(--acc)">'+pend+'</div><div class="rstat-lbl">Pending</div></div>'+
+    '<div class="rstat"><div class="rstat-num" style="color:var(--warn-tx)">'+pend+'</div><div class="rstat-lbl">Pending</div></div>'+
     '<div class="rstat"><div class="rstat-num" style="color:var(--pur)">'+nd+'</div><div class="rstat-lbl">No Date</div></div>'+
     '<div class="rstat"><div class="rstat-num" style="color:var(--ok)">'+del+'</div><div class="rstat-lbl">Delivered</div></div>'+
     '<div class="rstat"><div class="rstat-num" style="color:var(--red)">'+late+'</div><div class="rstat-lbl">Overdue</div></div>';
@@ -11926,7 +11926,7 @@ function updateReportPreview(){
   rows.slice(0,50).forEach(function(r){
     h+='<tr style="border-bottom:1px solid var(--s2)">'+
       '<td style="padding:8px">'+escapeHTML(r.name)+'</td>'+
-      '<td style="padding:8px;color:var(--gold);font-family:monospace">'+escapeHTML(r.ticket)+'</td>'+
+      '<td style="padding:8px;color:var(--tx-gold);font-family:monospace">'+escapeHTML(r.ticket)+'</td>'+
       '<td style="padding:8px;color:var(--mu)">'+escapeHTML(r.car)+'</td>'+
       '<td style="padding:8px;font-size:11px">'+escapeHTML(fmtD(r.ret))+'</td>'+
       '<td style="padding:8px"><span class="badge '+(r.status==='PENDING'?'bp':r.status==='DELIVERED'?'bd':'bn')+'">'+escapeHTML(r.status)+'</span></td>'+
@@ -13966,7 +13966,7 @@ function renderPassengerChangeHistory(rows){
       : '';
     return '<div style="padding:10px 0;border-bottom:1px solid var(--s2)">'
       + '<div style="font-size:10px;color:var(--mu);font-family:\'JetBrains Mono\',monospace">' + escapeHTML(String(ts)) + '</div>'
-      + '<div style="font-size:12px;font-weight:800;color:var(--gold);font-family:\'Sora\',sans-serif;letter-spacing:.4px;margin-top:2px">' + escapeHTML(String(fieldLabel)) + '</div>'
+      + '<div style="font-size:12px;font-weight:800;color:var(--tx-gold);font-family:\'Sora\',sans-serif;letter-spacing:.4px;margin-top:2px">' + escapeHTML(String(fieldLabel)) + '</div>'
       + diffHtml
       + reasonHtml
       + '<div style="font-size:11px;color:var(--mu);margin-top:4px">Changed by: ' + changedBy + '</div>'
@@ -14047,10 +14047,10 @@ function _renderActivityLogs(logs, container, label) {
   if (overLimit) logs = logs.slice(0, LIMIT);
   var actionColors = {
     'CHECK-IN':'var(--ok)','DELIVERED':'var(--ok)','LATE DELIVER':'var(--red)',
-    'EARLY RETURN':'var(--pur)','EDITED':'var(--acc)','DELETED':'var(--red)','ARCHIVED':'#6B7280'
+    'EARLY RETURN':'var(--pur)','EDITED':'var(--warn)','DELETED':'var(--red)','ARCHIVED':'#6F6A60'
   };
   var warn = overLimit
-    ? '<div style="padding:8px 0 4px;font-size:12px;color:var(--acc);">&#9888; More than 500 results found. Narrow your search.</div>'
+    ? '<div style="padding:8px 0 4px;font-size:12px;color:var(--warn-tx);">&#9888; More than 500 results found. Narrow your search.</div>'
     : '';
   var html = logs.map(function(log) {
     var color = actionColors[log.action] || 'var(--mu)';
@@ -14059,7 +14059,7 @@ function _renderActivityLogs(logs, container, label) {
       + '<div style="min-width:88px;"><span style="background:'+color+';color:#fff;border-radius:4px;padding:2px 6px;font-size:10px;font-family:monospace;font-weight:700">' + escapeHTML(log.action||'') + '</span></div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div style="font-weight:600;font-size:13px">' + escapeHTML(log.passenger||'') + '</div>'
-      + '<div style="font-size:11px;color:var(--mu)">Ticket: <span style="color:var(--gold)">' + escapeHTML(log.ticket||'') + '</span>'
+      + '<div style="font-size:11px;color:var(--mu)">Ticket: <span style="color:var(--tx-gold)">' + escapeHTML(log.ticket||'') + '</span>'
       + (log.location ? ' · ' + escapeHTML(log.location) : '')
       + (log.detail   ? ' · ' + escapeHTML(log.detail)   : '')
       + '</div></div></div>';
@@ -14072,7 +14072,7 @@ function _renderRentalLogs(rows, container) {
   var overLimit = rows.length > LIMIT;
   if (overLimit) rows = rows.slice(0, LIMIT);
   var warn = overLimit
-    ? '<div style="padding:8px 0 4px;font-size:12px;color:var(--acc);">&#9888; More than 500 results found. Narrow your search.</div>'
+    ? '<div style="padding:8px 0 4px;font-size:12px;color:var(--warn-tx);">&#9888; More than 500 results found. Narrow your search.</div>'
     : '';
   var cards = rows.map(function(r) {
     var dt = r.logged_at ? new Date(r.logged_at) : null;
@@ -14084,11 +14084,11 @@ function _renderRentalLogs(rows, container) {
       name: r.passenger_name, company: r.rental_company,
       flight_date: r.flight_date, vehicle: r.vehicle, color: r.color
     }));
-    return '<div style="background:var(--s);border:1px solid var(--b);border-left:3px solid var(--gold);border-radius:10px;padding:12px 14px;margin-bottom:10px;">'
+    return '<div style="background:var(--s);border:1px solid var(--b);border-left:3px solid var(--gold-line);border-radius:10px;padding:12px 14px;margin-bottom:10px;">'
       + '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">'
       + '<div><div style="font-size:14px;font-weight:700;color:var(--tx)">' + escapeHTML(r.passenger_name) + '</div>'
-      + '<div style="font-size:11px;color:var(--gold);font-weight:600;margin-top:2px">' + escapeHTML(r.rental_company) + '</div></div>'
-      + '<span style="font-size:10px;background:rgba(232,197,106,0.12);color:var(--gold);border:1px solid rgba(232,197,106,0.3);border-radius:4px;padding:2px 7px;">rental log</span>'
+      + '<div style="font-size:11px;color:var(--tx-gold);font-weight:600;margin-top:2px">' + escapeHTML(r.rental_company) + '</div></div>'
+      + '<span style="font-size:10px;background:var(--gold-bg);color:var(--tx-gold);border:1px solid rgba(138,113,56,0.3);border-radius:4px;padding:2px 7px;">rental log</span>'
       + '</div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-bottom:10px;">'
       + _rlField('Flight Date', fd)
@@ -14099,7 +14099,7 @@ function _renderRentalLogs(rows, container) {
       + '<div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--b);">'
       + '<div style="font-size:10px;color:var(--mu)">Logged: ' + escapeHTML(dtStr) + '</div>'
       + '<button onclick="reprintRentalLog(this)" data-r=\'' + dataAttr + '\' '
-      + 'style="font-size:11px;font-weight:700;padding:5px 12px;border-radius:7px;background:rgba(232,197,106,0.1);border:1px solid rgba(232,197,106,0.35);color:var(--gold);cursor:pointer;">&#128438; Reprint</button>'
+      + 'style="font-size:11px;font-weight:700;padding:5px 12px;border-radius:7px;background:var(--gold-bg);border:1px solid rgba(138,113,56,0.35);color:var(--tx-gold);cursor:pointer;">&#128438; Reprint</button>'
       + '</div></div>';
   }).join('');
   container.innerHTML = '<div style="padding:10px 0 4px;"></div>' + warn + cards;
@@ -14375,12 +14375,12 @@ function suggestFlightTag(r){
     el = document.createElement('div');
     el.id = 'flightTagOffer';
     el.setAttribute('role', 'status');
-    el.style.cssText = 'position:fixed;left:12px;right:12px;margin:0 auto;width:fit-content;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9997;display:none;align-items:center;gap:10px;flex-wrap:wrap;background:var(--navy);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;box-shadow:0 6px 24px rgba(1,21,50,.35);font-family:Sora,sans-serif;font-size:13px;';
+    el.style.cssText = 'position:fixed;left:12px;right:12px;margin:0 auto;width:fit-content;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9997;display:none;align-items:center;gap:10px;flex-wrap:wrap;background:var(--navy);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;box-shadow:0 6px 24px rgba(14,14,13,.35);font-family:Sora,sans-serif;font-size:13px;';
     document.body.appendChild(el);
   }
   el.setAttribute('data-id', String(Number(r.id)));
   el.innerHTML = '<span>Print flight tag for <b>' + escapeHTML(getShortPassengerName(r.name)) + '</b> · ' + escapeHTML(tail) + ' ' + escapeHTML(time) + '?</span>' +
-    '<button type="button" onclick="flightTagOfferPrint(' + Number(r.id) + ')" style="background:var(--gold);color:var(--navy);border:none;border-radius:8px;padding:8px 14px;font-weight:700;font-family:Sora,sans-serif;font-size:13px;cursor:pointer;">🖨 Print</button>' +
+    '<button type="button" onclick="flightTagOfferPrint(' + Number(r.id) + ')" style="background:var(--navy);color:#fff;border:1px solid var(--gold);border-radius:8px;padding:8px 14px;font-weight:700;font-family:Sora,sans-serif;font-size:13px;cursor:pointer;">🖨 Print</button>' +
     '<button type="button" onclick="flightTagOfferClose()" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:8px 12px;font-family:Sora,sans-serif;font-size:13px;cursor:pointer;">Not now</button>';
   el.hidden = false;
   el.style.display = 'flex';
@@ -15411,7 +15411,7 @@ function closeSyncHistoryModal() { document.getElementById('syncHistoryOv').clas
 function renderSyncHistoryRows(rows) {
   if (!rows.length) return '<div style="padding:16px;text-align:center;color:var(--mu)">No sync batches yet.</div>';
   return rows.map(function(b) {
-    var statusColor = b.status === 'CONFIRMED' ? 'var(--ok)' : b.status === 'CANCELLED' ? 'var(--red)' : 'var(--gold)';
+    var statusColor = b.status === 'CONFIRMED' ? 'var(--ok)' : b.status === 'CANCELLED' ? 'var(--red)' : 'var(--warn-tx)';
     return '<div style="padding:12px 14px;border-bottom:1px solid var(--b)">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">' +
         '<span style="font-family:\'Sora\',sans-serif;font-weight:700;font-size:13px">' + escapeHTML(b.batch_type) + '</span>' +
@@ -16650,7 +16650,7 @@ function crBuildPreviewHTML(){
     +'<div class="cr-pv-kpi-row" style="grid-template-columns:1fr 1fr 1fr">'
     +'<div class="cr-pv-kpi"><div class="pk-label">CHECK-INS</div><div class="pk-val">'+_crCheckins+'</div></div>'
     +'<div class="cr-pv-kpi"><div class="pk-label">DELIVERED</div><div class="pk-val">'+_crDelivered+'</div></div>'
-    +'<div class="cr-pv-kpi" style="border-color:var(--gold)"><div class="pk-label" style="color:var(--navy)">IN CUSTODY</div><div class="pk-val" style="color:var(--navy)">'+_crInCustody+'</div></div>'
+    +'<div class="cr-pv-kpi" style="border-color:var(--gold-line)"><div class="pk-label" style="color:var(--navy)">IN CUSTODY</div><div class="pk-val" style="color:var(--navy)">'+_crInCustody+'</div></div>'
     +'</div></div>';
   var cash=crCashCalc();
   var pvRow=function(l,v,strong){ return '<div class="cr-pv-tip-row"><span style="font:'+(strong?'700':'500')+' 12px \'Inter\',sans-serif;color:'+(strong?'var(--navy)':'var(--mu)')+'">'+l+'</span><span style="font:700 13px \'JetBrains Mono\',monospace;color:var(--navy)">'+v+'</span></div>'; };
@@ -16818,7 +16818,7 @@ function crBuildExportMarkup(report){
   var S="font-family:'Sora',sans-serif;", I="font-family:'Inter','Segoe UI',Arial,sans-serif;";
   var mu='rgba(255,255,255,.62)', line='1px solid rgba(255,255,255,.10)';
   var tile=function(n,l,gold){
-    return '<div style="background:'+(gold?'rgba(255,197,71,.12)':'rgba(255,255,255,.06)')+';border:1px solid '+(gold?'rgba(255,197,71,.45)':'rgba(255,255,255,.08)')+';border-radius:14px;padding:14px 12px">'
+    return '<div style="background:'+(gold?'rgba(214,196,154,.12)':'rgba(255,255,255,.06)')+';border:1px solid '+(gold?'rgba(214,196,154,.45)':'rgba(255,255,255,.08)')+';border-radius:14px;padding:14px 12px">'
       +'<div style="'+S+'font-weight:800;font-size:44px;line-height:1;color:'+(gold?'var(--gold)':'#fff')+'">'+n+'</div>'
       +'<div style="'+I+'font-weight:600;font-size:14px;color:'+mu+';margin-top:6px">'+l+'</div></div>';
   };
@@ -16828,7 +16828,7 @@ function crBuildExportMarkup(report){
   // Header: who, which day, when it was closed.
   h+='<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">';
   h+='<img src="assets/logo-icon.png" style="height:34px">';
-  h+='<div style="flex:1;min-width:0"><div style="'+I+'font-weight:600;font-size:13px;color:var(--blue)">Closing report · Makers Air</div>';
+  h+='<div style="flex:1;min-width:0"><div style="'+I+'font-weight:600;font-size:13px;color:var(--gold)">Closing report · AirValet by Farber Parking</div>';
   h+='<div style="'+S+'font-weight:800;font-size:22px;line-height:1.15">'+escapeHTML(dateLabel)+'</div></div>';
   if(closedTime) h+='<div style="text-align:right;'+I+'font-size:12px;color:'+mu+';line-height:1.3">Closed<br><b style="color:#fff;font-size:14px">'+escapeHTML(closedTime)+'</b></div>';
   h+='</div>';
@@ -21460,7 +21460,7 @@ function offlineUpdateNetIndicator(){
     el.style.background = 'rgba(204,51,51,.16)'; el.style.color = '#ffb3b4';
   } else if(_offlineNet.supabaseReachable === false){
     el.textContent = '🟡 NETWORK — NO SERVER';
-    el.style.background = 'rgba(245,166,35,.16)'; el.style.color = 'var(--gold)';
+    el.style.background = 'rgba(255,178,36,.16)'; el.style.color = '#FFB224';
   } else {
     el.textContent = '🟢 ONLINE';
     el.style.background = 'rgba(34,197,94,.14)'; el.style.color = '#8CF0B8';
@@ -21494,7 +21494,7 @@ function updateOfflineModeBanner(){
       return;
     }
     el.style.display='flex';
-    el.style.background='var(--tx-gold)';
+    el.style.background='var(--warn-tx)';
     el.textContent='🟠 OFFLINE MODE — New check-ins are saved on this device and upload when the connection is back.'+(pendingCount?(' '+pendingCount+' waiting.'):'');
     return;
   }
@@ -21523,7 +21523,7 @@ function updateOfflineModeBanner(){
       el.style.background= errs ? 'var(--red-tx)' : 'var(--tx-ok)';
       var wait = st.nextAt && st.nextAt>Date.now() ? Math.ceil((st.nextAt-Date.now())/1000) : 0;
       var legacyN = offlinePendingRecordsInData().filter(function(r){ return r.offlineLegacy; }).length;
-      if(legacyN && legacyN===pendingCount){ el.style.background='var(--tx-gold)'; el.textContent='🟠 '+legacyN+' older offline check-in'+(legacyN>1?'s':'')+' on this device — review in Debug → Pending Sync, then tap Sync now.'; return; }
+      if(legacyN && legacyN===pendingCount){ el.style.background='var(--warn-tx)'; el.textContent='🟠 '+legacyN+' older offline check-in'+(legacyN>1?'s':'')+' on this device — review in Debug → Pending Sync, then tap Sync now.'; return; }
       el.textContent= (errs ? ('🔴 '+errs+' offline check-in'+(errs>1?'s':'')+' could not be uploaded — open Debug → Pending Sync. ') : '🟠 ')+
         pendingCount+' offline check-in'+(pendingCount>1?'s':'')+' waiting to upload'+(wait?(' · retry in '+wait+' s'):'')+'.';
     }
