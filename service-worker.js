@@ -144,7 +144,8 @@
 // v261: new AirValet logo "Chave Alta" — icons, favicons, maskable, TV lockup, guest ticket header 'AIRVALET · BY FARBER PARKING' (owner 12/08).
 // v262: full rebrand "AirValet by Farber Parking" — Preto Farber palette (app, TV, PDFs, pictures), status amber split from brand (owner 12/08).
 // v263: rebrand round 2 — build ships every shell file, dark-only Return colours, icons instead of emoji, 44 pt targets, one filled button per card, safe areas (owner 12/08).
-var CACHE_VERSION = 'v263';
+// v264: rebrand round 3 — icons work offline (Font Awesome kept in its own cache), ticket logo, safe areas, finish (owner 12/08).
+var CACHE_VERSION = 'v264';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [
@@ -194,7 +195,27 @@ var SHELL_FILES = [
   './assets/make-ferrari.png'
 ];
 
+// Icon font (owner 12/08, round 3): the app shows Font Awesome icons; without them some buttons
+// are blank offline. The two CDN files live in their OWN cache, kept across versions and filled
+// without ever failing the install (a CDN hiccup must not block an app update).
+var ICON_CACHE = 'airvalet-icons-fa-6.5.2';
+var ICON_FILES = [
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css',
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/webfonts/fa-solid-900.woff2'
+];
+function cacheIconFiles(){
+  return caches.open(ICON_CACHE).then(function(cache){
+    return Promise.all(ICON_FILES.map(function(url){
+      return cache.match(url).then(function(hit){
+        if(hit) return;
+        return fetch(url, {mode:'cors'}).then(function(r){ if(r && r.ok) return cache.put(url, r); }).catch(function(){});
+      });
+    }));
+  }).catch(function(){});
+}
+
 self.addEventListener('install', function(event){
+  event.waitUntil(cacheIconFiles());
   // cache.addAll(SHELL_FILES) alone does not reliably bypass this host's
   // own HTTP cache (GitHub Pages: Cache-Control max-age=600) — found
   // 2026-09-21: two deploys inside that 10-minute window let a NEWER
@@ -234,6 +255,19 @@ self.addEventListener('fetch', function(event){
   if(event.request.method !== 'GET') return;
 
   var url = new URL(event.request.url);
+  if(ICON_FILES.indexOf(event.request.url) !== -1){
+    // Cache first: the icons must show with no internet (hangar Wi-Fi).
+    event.respondWith(caches.open(ICON_CACHE).then(function(cache){
+      return cache.match(event.request.url).then(function(hit){
+        if(hit) return hit;
+        return fetch(event.request.url, {mode:'cors'}).then(function(r){
+          if(r && r.ok) cache.put(event.request.url, r.clone());
+          return r;
+        }).catch(function(){ return fetch(event.request); });
+      });
+    }));
+    return;
+  }
   if(url.origin !== self.location.origin) return;
 
   var scopePath = self.registration.scope;

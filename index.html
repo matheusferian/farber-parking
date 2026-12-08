@@ -2587,7 +2587,8 @@ function buildCustomerTicketXml(r) {
       : '')
     + '<text align="center" height="2" width="1">Thank you for parking with us.&#10;</text>'
     + '<text align="center" font="font_b" em="false" height="1" width="1">Valet only - we don\'t handle flights or reservations.&#10;</text>'
-    + '<text align="center" font="font_b">Flights: Makers Air (954) 771-0330&#10;</text>'
+    // Makers phone only for a Makers return; Ascend / Other passengers fly with someone else.
+    + ((typeof returnOperator === 'function' && returnOperator(r) === 'MAKERS') ? '<text align="center" font="font_b">Flights: Makers Air (954) 771-0330&#10;</text>' : '')
     + '<text align="left" font="font_a" height="1" width="1">&#10;</text>'
     + '<feed line="3"/>'
     + '<cut type="feed"/>'
@@ -3027,16 +3028,32 @@ var _msgTimer = null;
 var AV_EMOJI_ICON = {'✅':'fa-circle-check','❌':'fa-circle-xmark','⚠':'fa-triangle-exclamation','🖨':'fa-print','🔒':'fa-lock',
   '🔌':'fa-plug','🔁':'fa-rotate','🔄':'fa-rotate','⚡':'fa-bolt','📶':'fa-wifi','🧾':'fa-receipt','📅':'fa-calendar','📱':'fa-mobile-screen',
   '💬':'fa-comment','⏰':'fa-clock','⏳':'fa-hourglass-half','🟢':'fa-circle av-dot','🟠':'fa-circle av-dot','🔴':'fa-circle av-dot',
-  '🟡':'fa-circle av-dot','📷':'fa-camera','📦':'fa-box-archive','🔑':'fa-key','✈':'fa-plane','📲':'fa-share-from-square','🗑':'fa-trash-can'};
+  '🟡':'fa-circle av-dot','📷':'fa-camera','📦':'fa-box-archive','🔑':'fa-key','✈':'fa-plane','📲':'fa-share-from-square','🗑':'fa-trash-can',
+  '✓':'fa-check','✔':'fa-check','✕':'fa-xmark','✗':'fa-xmark'};
 var AV_EMOJI_RE = /^((?:[☀-➿⏩-⏺]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF])️?)\s*/;
 function avIcText(el, txt){
   if(!el) return;
   txt = String(txt == null ? '' : txt);
   var m = txt.match(AV_EMOJI_RE), ic = m && AV_EMOJI_ICON[m[1].replace('️','')];
-  el.textContent = m ? txt.slice(m[0].length) : txt;
+  el.textContent = (m && ic) ? txt.slice(m[0].length) : txt;   // a symbol with no icon stays as typed
   if(ic){ var i = document.createElement('i'); i.className = 'fa-solid ' + ic; i.setAttribute('aria-hidden','true');
     el.insertBefore(document.createTextNode(' '), el.firstChild); el.insertBefore(i, el.firstChild); }
 }
+
+// Round 3: if the icon font is missing (offline before it was ever cached), the 4 icon-only
+// buttons show their short word (data-fa-fallback) instead of an empty box.
+function avCheckIconFont(){
+  try {
+    var p = document.createElement('i'); p.className = 'fa-solid fa-check'; p.style.cssText = 'position:absolute;left:-99px;top:0';
+    document.body.appendChild(p);
+    var fam = getComputedStyle(p).fontFamily || ''; p.remove();
+    var no = function(){ document.documentElement.classList.add('no-fa'); };
+    var yes = function(){ document.documentElement.classList.remove('no-fa'); };
+    if (fam.indexOf('Font Awesome') === -1) { no(); return; }
+    if (document.fonts && document.fonts.load) document.fonts.load('900 16px "Font Awesome 6 Free"').then(function(l){ (l && l.length) ? yes() : no(); }, no);
+  } catch(e) {}
+}
+window.addEventListener('load', function(){ avCheckIconFont(); setTimeout(avCheckIconFont, 4000); });
 
 function showMsg(txt,err) {
   var el=document.getElementById('msg');
@@ -3639,7 +3656,7 @@ function renderDay() {
             (showCustoms?'<button class="qd-btn customs" onclick="quickDeliver('+r.id+',\'CUSTOMS\')">Customs</button>':'')+
             '<button class="qd-btn lockbox" onclick="quickDeliver('+r.id+',\'LOCKBOX\')"><i class="fa-solid fa-lock" aria-hidden="true"></i> Lockbox</button>'+
             h19Btn+
-            (showFlightPrint?'<button class="qd-btn fbprint" title="Print flight tag" onclick="printFlightBagOne('+r.id+')"><i class="fa-solid fa-print" aria-hidden="true"></i></button>':'')+
+            (showFlightPrint?'<button class="qd-btn fbprint" title="Print flight tag" aria-label="Print" data-fa-fallback="Tag" onclick="printFlightBagOne('+r.id+')"><i class="fa-solid fa-print" aria-hidden="true"></i></button>':'')+
             (showWelcomeBack?welcomeBackButtonHtml(r):'')+
           '</div>';
       }
@@ -3744,8 +3761,8 @@ function renderDay() {
   titleTomorrowEl.innerHTML='<span><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Coming back tomorrow <span class="tbadge" style="background:var(--pur);color:#fff">'+lm.length+'</span></span>'+
     (lm.length?'<span style="display:flex;gap:4px;align-items:center;flex-wrap:nowrap">'+
       '<button class="fb-print-all-btn lt-toolbar-btn" onclick="event.stopPropagation();printFlightBagAll(\'tomorrow\')"><i class="fa-solid fa-print" aria-hidden="true"></i> All</button>'+
-      '<button id="ltShareImageBtn" class="fb-print-all-btn lt-toolbar-btn-icon" title="Share Image" aria-label="Share Image" style="background:rgba(37,211,102,0.12);border-color:rgba(37,211,102,0.45);color:#25d366" onclick="event.stopPropagation();shareLeavingTomorrowImage()"><i class="fa-solid fa-share-from-square" aria-hidden="true"></i></button>'+
-      '<button id="ltSavePdfBtn" class="fb-print-all-btn lt-toolbar-btn-icon" title="Save PDF" aria-label="Save PDF" style="background:rgba(220,120,40,0.12);border-color:rgba(220,120,40,0.45);color:#d4780a" onclick="event.stopPropagation();saveLeavingTomorrowPdf()"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></button>'+
+      '<button id="ltShareImageBtn" class="fb-print-all-btn lt-toolbar-btn-icon" title="Share Image" aria-label="Share Image" data-fa-fallback="Share" style="background:rgba(37,211,102,0.12);border-color:rgba(37,211,102,0.45);color:#25d366" onclick="event.stopPropagation();shareLeavingTomorrowImage()"><i class="fa-solid fa-share-from-square" aria-hidden="true"></i></button>'+
+      '<button id="ltSavePdfBtn" class="fb-print-all-btn lt-toolbar-btn-icon" title="Save PDF" aria-label="Save PDF" data-fa-fallback="PDF" style="background:rgba(220,120,40,0.12);border-color:rgba(220,120,40,0.45);color:#d4780a" onclick="event.stopPropagation();saveLeavingTomorrowPdf()"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></button>'+
     '</span>':'');
   var sunLabel=sun.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
   var sunCount=ls.length;
@@ -5956,7 +5973,7 @@ function renderPassRequests(){
       '</details>' +
       '<div class="vpq-a"><button type="button" class="vpq-ok" onclick="vpDecide(\'' + q.id + '\',\'APPROVE\')">Approve</button>' +
       '<button type="button" onclick="vpDecide(\'' + q.id + '\',\'DECLINE\')">Decline</button>' +
-      '<button type="button" class="vpq-ic" aria-label="Text passenger" title="Text passenger" onclick="openInboxThread(' + Number(q.passenger_id) + ')"><i class="fa-solid fa-comment" aria-hidden="true"></i></button></div></div>';
+      '<button type="button" class="vpq-ic" aria-label="Text passenger" title="Text passenger" data-fa-fallback="Text" onclick="openInboxThread(' + Number(q.passenger_id) + ')"><i class="fa-solid fa-comment" aria-hidden="true"></i></button></div></div>';
   };
   el.innerHTML = '<div class="ibx-sec-t">Passenger requests' + (pend.length ? ' <span class="vpq-badge">' + pend.length + '</span>' : '') + '</div>' +
     pend.map(card).join('');
