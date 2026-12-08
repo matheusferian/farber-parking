@@ -9786,6 +9786,7 @@ function showDet(id){
   var retDisp=r.ret?fmtD(r.ret):'No date';
   if(rt)retDisp='TODAY';if(rm)retDisp='TOMORROW';if(ro)retDisp=fmtD(r.ret)+' (LATE)';
   var retC=rt?'color:var(--warn-tx)':ro?'color:var(--red)':rm?'color:var(--pur)':'';
+  var retCDark=rt?'color:var(--dk-today)':ro?'color:var(--dk-late)':rm?'color:var(--dk-tmrw)':'color:var(--dk-neutral)'; // dark .dx-head only
   var hangCounts=computeHangarCounts();
   var hangH=VEHICLE_LOCATIONS.map(function(h){return '<div class="ho'+(r.loc===h?' on':'')+' ho-item" data-rid="'+r.id+'" data-h="'+h+'">'+h+' <span class="lb-count">('+(hangCounts[h]||0)+')</span></div>';}).join('');
   var histH='';
@@ -9825,7 +9826,7 @@ function showDet(id){
         '<div class="dx-meta"><button type="button" class="dx-hg dx-tap" onclick="dxPickHangar('+r.id+')">'+escapeHTML(r.loc||'Add hangar')+'<i aria-hidden="true">▾</i></button>'+
           '<button type="button" class="dx-ret dx-tap" onclick="dxPickRet('+r.id+')"><small>Return</small> <b>'+escapeHTML(r.ret?retLine:'No date')+'</b><i aria-hidden="true">▾</i></button></div>'
       :'<div class="dx-meta"><span class="dx-hg">'+escapeHTML(r.loc||'No location')+'</span>'+
-        '<span class="dx-ret"><small>Return</small> <b style="'+retC+'">'+escapeHTML(retLine)+'</b></span></div>')+
+        '<span class="dx-ret"><small>Return</small> <b style="'+retCDark+'">'+escapeHTML(retLine)+'</b></span></div>')+
     '</div>'+
     (fresh?dxFreshHtml(r):'')+
     // Just arrived and not leaving today: no Deliver / Customs / Lockbox on the card (owner 11/21: "o cara acabou de chegar").

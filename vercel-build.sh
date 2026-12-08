@@ -9,7 +9,7 @@ mkdir -p dist/assets dist/vendor
 
 cp index.html styles.css utils.js offline-auth.js offline-db.js sso-client.js service-worker.js \
    manifest.webmanifest logo.PNG apple-touch-icon.png icon-192.png icon-512.png \
-   favicon-32x32.png dist/
+   favicon-32x32.png favicon-16x16.png favicon.ico icon-maskable-192.png icon-maskable-512.png dist/
 cp assets/*.png dist/assets/
 cp assets/*.webp dist/assets/
 cp vendor/supabase.js dist/vendor/
