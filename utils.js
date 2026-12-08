@@ -32,16 +32,32 @@ function pd(s) {
   return null;
 }
 function sd(a,b) { return a&&b&&a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
-function isToday(s)  { return sd(pd(s), getToday()); }
-function isTmrw(s)   { return sd(pd(s), getTomorrow()); }
-function isLate(s)   { var t=getToday(); var d=pd(s); return d&&d<t&&!sd(d,t); }
+// Owner 2026-12-08 (stress test iPad / iPhone): the list asks these for every car several times per redraw.
+// The answer only depends on the text and on today's date, so it is remembered per day (cleared at midnight
+// and when it grows past 20,000 answers). Same answers as before, just not recomputed.
+var _dayMemo = { key: '', at: 0, m: {} };
+function dayMemo(kind, s, fn){
+  var now = Date.now();
+  if (now - _dayMemo.at > 1000) {
+    _dayMemo.at = now; var t = new Date(), k = t.getFullYear() + '-' + t.getMonth() + '-' + t.getDate();
+    if (k !== _dayMemo.key) { _dayMemo.key = k; _dayMemo.m = {}; _dayMemo.n = 0; }
+  }
+  var key = kind + '|' + s, v = _dayMemo.m[key];
+  if (v !== undefined) return v;
+  if ((_dayMemo.n = (_dayMemo.n || 0) + 1) > 20000) { _dayMemo.m = {}; _dayMemo.n = 1; }
+  return (_dayMemo.m[key] = fn(s));
+}
+function isToday(s)  { return dayMemo('t', s, function(x){ return !!sd(pd(x), getToday()); }); }
+function isTmrw(s)   { return dayMemo('m', s, function(x){ return !!sd(pd(x), getTomorrow()); }); }
+function isLate(s)   { return dayMemo('l', s, function(x){ var t=getToday(); var d=pd(x); return !!(d&&d<t&&!sd(d,t)); }); }
 var isLate2 = isLate;
 function nextSunday() {
   var d=getToday(); var day=d.getDay(); var diff=day===0?7:7-day;
   d.setDate(d.getDate()+diff); return d;
 }
-function isSunday(s) { return sd(pd(s), nextSunday()); }
-function isArrToday(ts) {
+function isSunday(s) { return dayMemo('s', s, function(x){ return !!sd(pd(x), nextSunday()); }); }
+function isArrToday(ts) { return dayMemo('a', ts, isArrTodayRaw); }
+function isArrTodayRaw(ts) {
   if (!ts) return false;
   var t=getToday();
   var s = String(ts).trim(), p = s.split('/');
@@ -50,7 +66,8 @@ function isArrToday(ts) {
 }
 
 // ── FORMATTERS ─────────────────────────────────────────────────
-function fmtD(s) {
+function fmtD(s) { return dayMemo('f', s, fmtDRaw); }
+function fmtDRaw(s) {
   if (!s) return '-';
   var d=pd(s); if(!d) return s;
   return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});

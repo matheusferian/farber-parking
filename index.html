@@ -3142,6 +3142,12 @@ async function loadData() {
     var rows = await sbGet();
     var pendingRows = await loadPendingOfflineRows();
     data = rows.map(mapPassengerRow).concat(pendingRows);
+    // Owner 2026-12-08: this full load is also the base the light 30 s refresh builds on (liveRefreshData).
+    if(typeof _liveData !== 'undefined'){
+      var L = _liveData; L.rows = data.slice(0, rows.length); L.idx = {}; L.raw = {}; L.active = null; L.fullAt = Date.now();
+      L.rows.forEach(function(r, i){ L.idx[r.id] = i; }); rows.forEach(function(r){ L.raw[r.id] = JSON.stringify(r); });
+      L.pendSig = JSON.stringify(pendingRows || []);
+    }
     // Snapshot reflects true server state only — never includes local
     // pending rows (those live in offline_checkins and are re-merged on
     // every load; the snapshot is just the ticket-math/cold-launch
@@ -12234,18 +12240,73 @@ async function confirmPrintUpdatedKeyCopy(id){
 // when the app comes back to the foreground. Silent on purpose — no spinner,
 // no toast; a failure just waits for the next tick (loadData() keeps the
 // offline snapshot fallback). The TV keeps its own refresh path.
-var _liveData = { seq: 0, inFlight: false, debounce: null, channel: null, started: false };
+var _liveData = { seq: 0, inFlight: false, debounce: null, channel: null, started: false,
+  rows: null, idx: null, raw: null, active: null, fullAt: 0, activeOff: 0, pendSig: '' };
+// Owner 2026-12-08 (stress test iPad / iPhone: each open device downloaded the WHOLE table, ~4.8 MB, every 30 s
+// and on every change). Now the whole table comes when the app opens and every 10 min; the 30 s / realtime
+// refresh asks only the cars that can still change (get_ops_passengers_active, ~180 rows), cars that left that
+// set are read again by id, and the screen is redrawn (and the offline copy written) only when something changed.
+// If the light call fails (function missing / refused), the full table is used for the next 10 min.
+async function sbGetActive(){
+  var res = await fetch(SUPABASE_URL + '/rest/v1/rpc/get_ops_passengers_active?order=id.asc', { headers: sbHeaders() });
+  if (!res.ok) { var e = new Error('Load failed: ' + res.status); e.status = res.status; throw e; }
+  return res.json();
+}
+async function sbGetByIds(ids){
+  var out = [];
+  for (var i = 0; i < ids.length; i += 100) {
+    var res = await fetch(SUPABASE_URL + '/rest/v1/' + TABLE + '?id=in.(' + ids.slice(i, i + 100).join(',') + ')', { headers: sbHeaders() });
+    if (!res.ok) throw new Error('Load failed: ' + res.status);
+    out = out.concat(await res.json());
+  }
+  return out;
+}
 async function liveRefreshData(){
   if(!_authToken || isTvMode() || _liveData.inFlight || document.visibilityState === 'hidden') return;
   if(typeof navigator !== 'undefined' && navigator.onLine === false) return;
   _liveData.inFlight = true;
-  var seq = _liveData.seq;
+  var seq = _liveData.seq, L = _liveData, now = Date.now();
   try{
-    var rows = await sbGet();
+    var full = !L.rows || now - L.fullAt > 600000 || now - L.activeOff < 600000, changed = false, raw;
+    if(!full){
+      try { raw = await sbGetActive(); }
+      catch(e){ if(e && (e.status === 400 || e.status === 403 || e.status === 404)){ L.activeOff = Date.now(); full = true; } else throw e; }
+    }
+    if(full){
+      raw = await sbGet();
+      if(seq !== _liveData.seq) return;
+      var oldRaw = L.raw || {}, nextRaw = {}, rows = [], idx = {};
+      changed = !L.raw || Object.keys(oldRaw).length !== raw.length;
+      raw.forEach(function(r){ var j = JSON.stringify(r); nextRaw[r.id] = j; if(!changed && oldRaw[r.id] !== j) changed = true; });
+      if(changed){ rows = raw.map(mapPassengerRow); rows.forEach(function(r, i){ idx[r.id] = i; }); L.rows = rows; L.idx = idx; }
+      L.raw = nextRaw; L.fullAt = Date.now(); L.active = null;
+    } else {
+      var ids = {}; raw.forEach(function(r){ ids[r.id] = true; });
+      // Cars that were in the light set and are not any more (e.g. archived): read them again by id.
+      var gone = L.active ? Object.keys(L.active).filter(function(id){ return !ids[id]; }).map(Number) : [];
+      if(gone.length){
+        var back = await sbGetByIds(gone), got = {};
+        back.forEach(function(r){ got[r.id] = true; raw.push(r); });
+        gone.forEach(function(id){ if(!got[id] && L.idx[id] != null){ L.rows.splice(L.idx[id], 1); delete L.raw[id]; changed = true; L.idx = {}; L.rows.forEach(function(r, i){ L.idx[r.id] = i; }); } });
+      }
+      if(seq !== _liveData.seq) return;
+      var added = false;
+      raw.forEach(function(r){
+        var j = JSON.stringify(r); if(L.raw[r.id] === j) return;
+        L.raw[r.id] = j; changed = true;
+        var m = mapPassengerRow(r);
+        if(L.idx[r.id] != null) L.rows[L.idx[r.id]] = m; else { L.rows.push(m); added = true; }
+      });
+      if(added){ L.rows.sort(function(a, b){ return a.id - b.id; }); L.idx = {}; L.rows.forEach(function(r, i){ L.idx[r.id] = i; }); }
+      L.active = ids;
+    }
     var pendingRows = await loadPendingOfflineRows();
     if(seq !== _liveData.seq) return; // a full loadData() started meanwhile: its result wins
-    data = rows.map(mapPassengerRow).concat(pendingRows);
-    if(typeof offlineSnapshotSave === 'function') offlineSnapshotSave(rows.map(mapPassengerRow)).catch(function(){});
+    var pendSig = JSON.stringify(pendingRows || []);
+    if(!changed && pendSig === L.pendSig) return;   // nothing new: no redraw, no offline write
+    L.pendSig = pendSig;
+    data = L.rows.slice().concat(pendingRows);
+    if(changed && typeof offlineSnapshotSave === 'function') offlineSnapshotSave(L.rows).catch(function(){});
     render();
     updateSyncStatus();
     if(typeof updateOfflinePendingPanel==='function') updateOfflinePendingPanel();
