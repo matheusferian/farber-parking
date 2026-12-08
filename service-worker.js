@@ -142,7 +142,8 @@
 // v248: WhatsApp button on the car sheet when Notes contain WHATSAPP (owner 12/02).
 // v249: TV Makers board LIVE — robot every 5 min (today + tomorrow), LIVE pulse, +/− PAX per flight, guest flight changes in the ticker (owner 12/05).
 // v261: new AirValet logo "Chave Alta" — icons, favicons, maskable, TV lockup, guest ticket header 'AIRVALET · BY FARBER PARKING' (owner 12/08).
-var CACHE_VERSION = 'v261';
+// v262: full rebrand "AirValet by Farber Parking" — Preto Farber palette (app, TV, PDFs, pictures), status amber split from brand (owner 12/08).
+var CACHE_VERSION = 'v262';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [
