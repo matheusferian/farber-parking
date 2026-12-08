@@ -36,15 +36,20 @@
 <body>
 <div id="loginOv">
   <div id="loginBox">
-    <img class="login-logo" src="assets/logo-icon.png" alt="AirValet">
-    <div class="login-brand-name">AirValet</div>
-    <div class="login-tagline">Professional Valet Management System</div>
-    <div class="login-sub">MAKERS AIR &middot; SECURE ACCESS</div>
-    <input class="login-inp" type="text" id="loginEmail" placeholder="Username" autocomplete="username" />
-    <input class="login-inp" type="password" id="loginPwd" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()" />
-    <button id="loginBtn" onclick="doLogin()">Sign In</button>
-    <button id="ssoBtn" type="button" onclick="startFarberosSso()" style="display:none">Continue with FarberOS</button>
-    <div class="login-err" id="loginErr"></div>
+    <div class="login-hero">
+      <img class="login-logo" src="assets/airvalet-lockup-white.png" width="1200" height="396" alt="AirValet by Farber Parking">
+    </div>
+    <div class="login-panel">
+      <h1 class="login-title">Staff access</h1>
+      <p class="login-sub">Farber Parking team sign in</p>
+      <label class="login-lbl" for="loginEmail">Username</label>
+      <input class="login-inp" type="text" id="loginEmail" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" />
+      <label class="login-lbl" for="loginPwd">Password</label>
+      <input class="login-inp" type="password" id="loginPwd" placeholder="Password" autocomplete="current-password" enterkeyhint="go" onkeydown="if(event.key==='Enter')doLogin()" />
+      <div class="login-err" id="loginErr" role="alert"></div>
+      <button id="loginBtn" onclick="doLogin()">Sign In</button>
+      <button id="ssoBtn" type="button" onclick="startFarberosSso()" style="display:none">Continue with FarberOS</button>
+    </div>
     <div class="login-dev">Developed by Matt Solutions</div>
   </div>
 </div>
