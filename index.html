@@ -18310,8 +18310,16 @@ function tvMakersHere(f, dayKey){
   var b = _tv.bags; if(!b || !Array.isArray(b.flights) || dayKey !== tvDayKeyOffset(0) || b.day !== dayKey) return null;
   var at = Date.parse(b.updated_at || ''); if(!isFinite(at) || Date.now() - at > TV_BAGS_FRESH_MIN * 60000) return null;
   var fl = String(f.flight || '').replace(/\D/g, ''); if(!fl) return null;
+  var tm = String(f.time || '').slice(0, 5);
   var same = b.flights.filter(function(x){ return String(x.flight) === fl; });
-  if(same.length > 1){ var tm = String(f.time || '').slice(0, 5); same = same.filter(function(x){ return x.time === tm; }); }
+  if(same.length > 1) same = same.filter(function(x){ return x.time === tm; });
+  // Owner 2026-12-08 (Makers Suite 634, sheet typed 635): number not on the sheet -> match by departure time,
+  // only when exactly ONE sheet flight has that time and its number is not another Makers flight of the day.
+  if(!same.length && tm){
+    var board = tvMakersFlights(tvMakersDay(dayKey)).map(function(y){ return String(y.flight || '').replace(/\D/g, ''); });
+    same = b.flights.filter(function(x){ return x.time === tm && board.indexOf(String(x.flight)) < 0; });
+    if(b.flights.filter(function(x){ return x.time === tm; }).length !== 1) same = [];
+  }
   return same.length === 1 ? (Number(same[0].arrived) || 0) : null;
 }
 // Owner 2026-12-06: "quando todos os passageiros estiverem aqui colocar READY (piscando) e depois segue os status
