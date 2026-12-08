@@ -165,6 +165,7 @@ var SHELL_FILES = [
   './icon-maskable-192.png',
   './icon-maskable-512.png',
   './assets/airvalet-lockup-white.png',
+  './assets/airvalet-ticket-lockup.png',
   './vendor/supabase.js',
   './offline-auth.js',
   './offline-db.js',

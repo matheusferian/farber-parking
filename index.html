@@ -211,13 +211,13 @@
     <div class="dsub">Registered today</div>
     <div class="dcards" id="dArrived"></div>
     <div class="dtitle" style="color:var(--warn-tx)" id="titleToday"><i class="fa-solid fa-plane-arrival" aria-hidden="true"></i> Coming back today <span class="tbadge" style="background:var(--acc);color:#000">0</span></div>
-    <div class="dsub">Return Date = today</div>
+    <div class="dsub">Returning today</div>
     <div class="dcards" id="dToday"></div>
     <div class="dtitle" style="color:var(--tx-pur)" id="titleTomorrow"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> Coming back tomorrow <span class="tbadge" style="background:var(--pur);color:#fff">0</span></div>
-    <div class="dsub">Return Date = tomorrow</div>
+    <div class="dsub">Returning tomorrow</div>
     <div class="dcards" id="dTomorrow"></div>
     <div class="dtitle" style="color:var(--tx-sun)" id="titleSunday"><i class="fa-solid fa-calendar" aria-hidden="true"></i> Returning Sunday <span class="tbadge" style="background:#e86030;color:#fff">0</span></div>
-    <div class="dsub" id="subSunday">Return Date = next Sunday</div>
+    <div class="dsub" id="subSunday">Returning next Sunday</div>
     <div class="dcards" id="dSunday"></div>
   </div>
   <div class="dsec" id="forgotSection" style="display:none">
@@ -2543,7 +2543,8 @@ function buildCustomerTicketXml(r) {
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
     // ── Header ──────────────────────────────────────────────────
-    + '<text align="center" em="true">AIRVALET BY FARBER PARKING&#10;</text>'
+    // Logo as a raster image when it was loaded before printing; otherwise the text line.
+    + ((typeof _ctLogoXml === 'string' && _ctLogoXml) ? _ctLogoXml + '<feed unit="8"/><text align="center" em="true">by Farber Parking&#10;</text>' : '<text align="center" em="true">AIRVALET BY FARBER PARKING&#10;</text>')
     + '<text align="left" font="font_a" em="false">------------------------------------------&#10;</text>'
     + '<text align="center">PARKING CLAIM CHECK&#10;</text>'
     + '<text align="left">------------------------------------------&#10;</text>'
@@ -2821,7 +2822,35 @@ async function printCustomerCopyForRecord(r){
 }
 
 async function printCustomerTicket(r) {
+  // Never let the logo hold the print: wait at most 1.5 s, then print with whatever is ready.
+  try { await Promise.race([customerTicketLogoXml(), new Promise(function(res){ setTimeout(res, 1500); })]); } catch (e) {}
   return epsonSend(buildCustomerTicketXml(r), 'Customer');
+}
+// Customer ticket logo: assets/airvalet-ticket-lockup.png → ePOS raster <image>, 576 dots wide
+// (same format as dashTicketImage). Built once and kept; null if the image does not load.
+var _ctLogoXml = null;
+async function customerTicketLogoXml(){
+  if (_ctLogoXml) return _ctLogoXml;
+  var img = await new Promise(function(res){
+    var i = new Image();
+    i.onload = function(){ res(i); }; i.onerror = function(){ res(null); };
+    i.src = 'assets/airvalet-ticket-lockup.png';
+  });
+  if (!img || !img.naturalWidth) return null;
+  var W = 576, s = Math.min(1, 556 / img.naturalWidth);
+  var w = Math.round(img.naturalWidth * s), H = Math.round(img.naturalHeight * s);
+  var c = document.createElement('canvas'); c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.drawImage(img, Math.round((W - w) / 2), 0, w, H);
+  var d = g.getImageData(0, 0, W, H).data, bytes = new Uint8Array(W / 8 * H);
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+    var i = (y * W + x) * 4;
+    if (d[i] + d[i + 1] + d[i + 2] < 384) bytes[y * (W / 8) + (x >> 3)] |= (0x80 >> (x & 7));
+  }
+  var bin = ''; for (var k = 0; k < bytes.length; k++) bin += String.fromCharCode(bytes[k]);
+  _ctLogoXml = '<image width="' + W + '" height="' + H + '" color="color_1" mode="mono">' + btoa(bin) + '</image>';
+  return _ctLogoXml;
 }
 
 // Key Copy + Flight Tag V2 (portrait, utils.js tagLayout). A device with
@@ -3770,7 +3799,7 @@ function renderDay() {
   // Show/hide sunday section based on count
   var sunSection=document.getElementById('dSunday');
   if(sunSection) sunSection.parentElement.style.opacity=sunCount>0?'1':'0.5';
-  document.getElementById('subSunday').textContent='Return Date = '+sunLabel;
+  document.getElementById('subSunday').textContent='Returning '+sunLabel;
   var _td=getToday(); var yst=new Date(_td.getFullYear(),_td.getMonth(),_td.getDate()-1);
   // Every return date that has passed (not only yesterday): a car still here
   // after its date must stay on screen until it is delivered or the date is
@@ -6858,7 +6887,7 @@ function sendGenericTextSms(id){
   }
   var gOpts={
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
     templateKey:'GENERIC', messageType:SMS_MESSAGE_TYPES.FREEFORM,
     body:'', metadata:{trigger:'Detail panel — generic Text button'}
   };
@@ -6873,7 +6902,7 @@ function openFreeformComposeModal(r){
   _freeformPendingRecord=r;
   document.getElementById('freeformComposeMeta').innerHTML=
     '<div class="cst-meta">'+escapeHTML(r.name||'—')+'</div>'+
-    '<div class="cst-eta">Ticket: '+escapeHTML(r.ticket||'—')+' · '+escapeHTML(isAscend(r)?'Ascend':'Makers Air')+'</div>'+
+    '<div class="cst-eta">Ticket: '+escapeHTML(r.ticket||'—')+' · '+escapeHTML(isAscend(r)?'Ascend':'Farber Parking, valet at FXE')+'</div>'+
     '<div style="font-size:11px;color:var(--mu);margin-top:6px">This is never auto-generated — type exactly what should be sent, then Continue to review and simulate.</div>';
   var ta=document.getElementById('freeformComposeText');
   ta.value='';
@@ -6892,7 +6921,7 @@ async function continueFreeformCompose(){
   _freeformPendingRecord=null;
   await sendPassengerSms({
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
     templateKey:'GENERIC', messageType:SMS_MESSAGE_TYPES.FREEFORM,
     body:body, metadata:{trigger:'Detail panel — generic Text button (freeform compose)'}
   });
@@ -6930,7 +6959,7 @@ function sendWelcomeSms(id) {
   if (!r || !r.phone) return;
   sendPassengerSms({
     passengerId: r.id, passengerName: r.name, phone: r.phone, ticket: r.ticket,
-    vehicle: formatVehicleLine(r), brand: isAscend(r)?'Ascend':'Makers Air',
+    vehicle: formatVehicleLine(r), brand: isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
     templateKey: 'WELCOME', messageType: welcomeSmsMessageType(r),
     body: buildWelcomeSms(r), metadata: {trigger:'Detail panel — Welcome button'}
   });
@@ -6948,7 +6977,7 @@ function sendReturnDateConfirmationSms(id){
   if(!r || !r.phone) return;
   sendPassengerSms({
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
     templateKey:'RETURN_CONFIRMATION', messageType:SMS_MESSAGE_TYPES.RETURN_CONFIRMATION,
     body:buildReturnDateConfirmationSms(r), metadata:{trigger:'Detail panel — approximate-date confirmation'}
   });
@@ -7011,7 +7040,7 @@ async function sendWelcomeBackSms(id){
   var smsBody = isCustomsDest ? buildCustomsWelcomeSms(r) : buildWelcomeBackSms();
   var sendOpts = {
     passengerId: r.id, passengerName: r.name, phone: r.phone, ticket: r.ticket,
-    vehicle: formatVehicleLine(r), brand: 'Makers Air',
+    vehicle: formatVehicleLine(r), brand: 'Farber Parking, valet at FXE',
     templateKey: isCustomsDest ? 'CUSTOMS_EXCEPTION' : 'HANGAR19_WELCOME_BACK',
     messageType: isCustomsDest ? SMS_MESSAGE_TYPES.CUSTOMS_WELCOME_MAKERS : SMS_MESSAGE_TYPES.HANGAR19_WELCOME_BACK,
     body: smsBody, metadata: {trigger:'Dashboard — Welcome Back button'}
@@ -7293,7 +7322,7 @@ async function sendCustomsWelcomeSms(id){
   var smsBody=buildCustomsWelcomeSms(r);
   var sendOpts={
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
     templateKey:returnOperator(r)==='ASCEND'?'CUSTOMS_WELCOME':'CUSTOMS_EXCEPTION',
     messageType:returnOperator(r)==='ASCEND'?SMS_MESSAGE_TYPES.CUSTOMS_WELCOME_ASCEND:SMS_MESSAGE_TYPES.CUSTOMS_WELCOME_MAKERS,
     body:smsBody, metadata:{trigger:'Customs Communication modal — Send Welcome Back'}
@@ -7356,7 +7385,7 @@ async function sendCustomsGratuitySms(id){
   var viaServer=smsRouteFor(r.id)==='server';
   var sendOpts={
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
     templateKey:viaServer?'TIP_NO':'CUSTOMS_GRATUITY', messageType:viaServer?SMS_MESSAGE_TYPES.TIP_NO:SMS_MESSAGE_TYPES.CUSTOMS_GRATUITY,
     body:smsBody, metadata:{trigger:'Customs Communication modal — Send Gratuity'}
   };
@@ -7700,7 +7729,7 @@ async function saveEntry(sendSms, printMode, opts){
         var smsBody=buildWelcomeSms(welcomeRec);
         openNewEntrySmsPreview({
           passengerId:_newId, passengerName:nameUpper, phone:phoneFull, ticket:ticket,
-          vehicle:formatVehicleLine({car:carVal,color:colorVal}), brand:isAscend(welcomeRec)?'Ascend':'Makers Air',
+          vehicle:formatVehicleLine({car:carVal,color:colorVal}), brand:isAscend(welcomeRec)?'Ascend':'Farber Parking, valet at FXE',
           templateKey:'WELCOME', messageType:welcomeSmsMessageType(welcomeRec),
           body:smsBody, consent:_smsConsent, metadata:{trigger:'Check-in — Save + Review SMS / Save + Print + Review SMS'}
         });
@@ -9461,7 +9490,7 @@ async function sendUpdatedPickupMessage(id){
   var body=pk==='HANGAR_19'?buildWelcomeBackSms():buildCustomsWelcomeSms(r);
   var res=await sendPassengerSms({
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:'Makers Air',
+    vehicle:formatVehicleLine(r), brand:'Farber Parking, valet at FXE',
     templateKey:pk==='HANGAR_19'?'HANGAR19_WELCOME_BACK':(returnOperator(r)==='ASCEND'?'CUSTOMS_WELCOME':'CUSTOMS_EXCEPTION'),
     messageType:pk==='HANGAR_19'?SMS_MESSAGE_TYPES.HANGAR19_WELCOME_BACK:SMS_MESSAGE_TYPES.CUSTOMS_WELCOME_MAKERS,
     body:body, metadata:{trigger:'Needs Review — updated pickup message'}
@@ -11340,7 +11369,7 @@ function openTipSms(id, tipReceived){
   }
   var tipOpts={
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
     templateKey:tipReceived?'TIP_YES':'TIP_NO',
     messageType:tipReceived?SMS_MESSAGE_TYPES.TIP_YES:SMS_MESSAGE_TYPES.TIP_NO,
     body:buildTipSms(r,tipReceived), metadata:{trigger:'Post-delivery tip SMS (Normal/Lockbox only)'}
@@ -13200,7 +13229,7 @@ function ensureLeavingTomorrowExportStyle(){
     '#leavingTomorrowExport{width:'+LT_EXPORT_HOST_WIDTH+'px;box-sizing:border-box;font-family:"Segoe UI",Arial,sans-serif;background:#fff;color:#0E0E0D;font-size:12.5px;padding:10px 8px}'+
     '#leavingTomorrowExport *{box-sizing:border-box}'+
     '#leavingTomorrowExport .pdf-hdr{background:#0E0E0D;border-bottom:3px solid #D6C49A;color:#fff;border-radius:10px;padding:12px 14px;margin-bottom:9px;display:flex;align-items:center;gap:10px}'+
-    '#leavingTomorrowExport .pdf-hdr-logo{width:36px;height:36px;flex-shrink:0;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.18)}'+
+    '#leavingTomorrowExport .pdf-hdr-logo{width:36px;height:36px;flex-shrink:0;border-radius:9px;background:none;display:flex;align-items:center;justify-content:center;box-shadow:none}'+
     '#leavingTomorrowExport .pdf-hdr-logo img{width:24px;height:auto;display:block}'+
     '#leavingTomorrowExport .pdf-hdr-text{flex:1;min-width:0}'+
     '#leavingTomorrowExport .pdf-hdr h1{font-size:15px;font-weight:800;letter-spacing:.4px;margin-bottom:2px}'+
@@ -14353,7 +14382,7 @@ async function sendTaskConfirmationSms(id){
   if(!r || !r.phone) return;
   var result=await sendPassengerSms({
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
     templateKey:'TASK_CONFIRMATION', messageType:SMS_MESSAGE_TYPES.TASK_CONFIRMATION,
     body:buildTaskConfirmationSms(), metadata:{trigger:'Tasks tab — Send Text'}
   });
@@ -16696,7 +16725,7 @@ function crBuildPreviewHTML(){
     +pvRow('Other Tips',crFmtMoney(cash.other))
     +pvRow('Total Cash Counted',crFmtMoney(cash.b),true)
     +(cash.state==='SHORT'?'<div class="cr-pv-tip-row"><span style="font:600 12px \'Inter\',sans-serif;color:var(--crit)">Cash difference · reviewed</span><span style="font:700 13px \'JetBrains Mono\',monospace;color:var(--crit)">−'+crFmtMoney(-cash.diff)+'</span></div>'
-       :'<div class="cr-pv-tip-row"><span style="font:600 12px \'Inter\',sans-serif;color:var(--ok)">'+(cash.state==='RECONCILED'?'Cash reconciled':'Cash reconciled · Other Tips added')+'</span><span></span></div>')
+       :'<div class="cr-pv-tip-row"><span style="font:600 12px \'Inter\',sans-serif;color:var(--tx-ok)">'+(cash.state==='RECONCILED'?'Cash reconciled':'Cash reconciled · Other Tips added')+'</span><span></span></div>')
     +'<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0 2px;border-top:2px solid var(--navy);margin-top:4px">'
     +'<span style="font:700 12px \'Sora\',sans-serif;color:var(--navy)">TOTAL TIPS</span>'
     +'<span style="font:800 16px \'Sora\',sans-serif;color:var(--navy)">'+crFmtMoney(cash.total)+'</span>'
@@ -21193,7 +21222,7 @@ async function mfDeparturesCanvas(r){
     var rh = rowH(f), asc = mfIsAscend(f), mid = y + rh / 2;
     if (i % 2) { g.fillStyle = TINT; g.fillRect(0, y, W, rh); }
     var chg = chBy[f.flight + '|' + f.route.replace(/^FXE-/, '')];
-    if (chg) { g.fillStyle = '#FFF4DC'; g.fillRect(0, y, W, rh); g.fillStyle = '#E08A00'; g.fillRect(0, y, 12, rh); }
+    if (chg) { g.fillStyle = '#FBEEDA'; g.fillRect(0, y, W, rh); g.fillStyle = '#B8790A'; g.fillRect(0, y, 12, rh); }
     // time: hour right-aligned on the colon, ":45" after it, AM/PM small
     var tm = vpTime(f.time).match(/^(\d+)(:\d\d) (AM|PM)$/) || ['', vpTime(f.time), '', ''];
     g.fillStyle = INK; g.font = '700 46px Sora, sans-serif';
@@ -21230,8 +21259,8 @@ async function mfDeparturesCanvas(r){
     }
     if (dts) {   // passengers coming back the same day
       g.font = '700 19px Sora, sans-serif'; var dl = dts + ' day trip', dw = g.measureText(dl).width + 18;
-      g.fillStyle = '#FFF1C7'; mfRound(g, W - P - dw, mid + 30, dw, 28, 14); g.fill();
-      g.fillStyle = '#7A5200'; g.textAlign = 'left'; g.fillText(dl, W - P - dw + 9, mid + 50); g.textAlign = 'right';
+      g.fillStyle = '#FBEEDA'; mfRound(g, W - P - dw, mid + 30, dw, 28, 14); g.fill();
+      g.fillStyle = '#8A5A00'; g.textAlign = 'left'; g.fillText(dl, W - P - dw + 9, mid + 50); g.textAlign = 'right';
     }
     g.textAlign = 'left';
     g.fillStyle = LINE; g.fillRect(P, y + rh - 1, W - 2 * P, 1);
@@ -21241,10 +21270,10 @@ async function mfDeparturesCanvas(r){
   if (!list.length) { g.fillStyle = MU; g.font = '500 32px Inter, sans-serif'; g.fillText('No departures with passengers.', P, fy - 44); }
   if (CHG) {
     var by = fy + 20, bh = CHG - 40;
-    g.fillStyle = '#FFF6E0'; mfRound(g, P, by, W - 2 * P, bh, 18); g.fill();
-    g.fillStyle = '#E08A00'; g.fillRect(P, by + 18, 8, bh - 36);
-    g.fillStyle = '#7A4A00'; g.font = '700 32px Sora, sans-serif'; g.fillText('What changed', P + 32, by + 50);
-    g.fillStyle = '#9A6A1A'; g.font = '500 22px Inter, sans-serif'; g.textAlign = 'right'; g.fillText(ch.since, W - P - 24, by + 48); g.textAlign = 'left';
+    g.fillStyle = '#FBEEDA'; mfRound(g, P, by, W - 2 * P, bh, 18); g.fill();
+    g.fillStyle = '#B8790A'; g.fillRect(P, by + 18, 8, bh - 36);
+    g.fillStyle = '#8A5A00'; g.font = '700 32px Sora, sans-serif'; g.fillText('What changed', P + 32, by + 50);
+    g.fillStyle = '#8A5A00'; g.font = '500 22px Inter, sans-serif'; g.textAlign = 'right'; g.fillText(ch.since, W - P - 24, by + 48); g.textAlign = 'left';
     var ly = by + 58 + 30;
     chLines.forEach(function(l){ if (l.t) { g.fillStyle = l.font.indexOf('700') === 0 ? INK : '#5A4A2A'; g.font = l.font; g.fillText(l.t, P + 32, ly); } ly += l.h; });
     fy += CHG;
@@ -21293,6 +21322,7 @@ async function mfComingBackCanvas(day, res){
   var dayTxt = new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   g.fillStyle = '#D6D0C3'; g.font = '500 30px Inter, sans-serif'; g.fillText(dayTxt + ' · cars to deliver', P, 164);
   if (mavLogo) { var lgh = 92, lgw = lgh * mavLogo.width / mavLogo.height; g.drawImage(mavLogo, W - P - lgw, (HEAD - lgh) / 2, lgw, lgh); }
+  else { g.textAlign = 'right'; g.fillStyle = GOLD; g.font = '600 30px Sora, sans-serif'; g.fillText('AirValet by Farber Parking', W - P, 112); g.textAlign = 'left'; }
   var y = HEAD;
   if (MID) {
     g.fillStyle = '#FDECEA'; mfRound(g, P, y + 20, W - 2 * P, MID - 32, 14); g.fill();
