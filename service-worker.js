@@ -147,7 +147,8 @@
 // v262: full rebrand "AirValet by Farber Parking" — Preto Farber palette (app, TV, PDFs, pictures), status amber split from brand (owner 12/08).
 // v263: rebrand round 2 — build ships every shell file, dark-only Return colours, icons instead of emoji, 44 pt targets, one filled button per card, safe areas (owner 12/08).
 // v264: rebrand round 3 — icons work offline (Font Awesome kept in its own cache), ticket logo, safe areas, finish (owner 12/08).
-var CACHE_VERSION = 'v264';
+// v265: contrast — Print N slips button dark green, TV page 4 overdue icon pulses softly (owner 12/08).
+var CACHE_VERSION = 'v265';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [
