@@ -141,6 +141,7 @@
 // v247: TV Departures TODAY — 2 bag tags stay on one line and shrink to fit (no cut tag on a smaller TV) (owner 12/01).
 // v248: WhatsApp button on the car sheet when Notes contain WHATSAPP (owner 12/02).
 // v249: TV Makers board LIVE — robot every 5 min (today + tomorrow), LIVE pulse, +/− PAX per flight, guest flight changes in the ticker (owner 12/05).
+// v261: new AirValet logo "Chave Alta" — icons, favicons, maskable, TV lockup, guest ticket header 'AIRVALET · BY FARBER PARKING' (owner 12/08).
 var CACHE_VERSION = 'v261';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
@@ -156,6 +157,11 @@ var SHELL_FILES = [
   './icon-192.png',
   './icon-512.png',
   './favicon-32x32.png',
+  './favicon-16x16.png',
+  './favicon.ico',
+  './icon-maskable-192.png',
+  './icon-maskable-512.png',
+  './assets/airvalet-lockup-white.png',
   './vendor/supabase.js',
   './offline-auth.js',
   './offline-db.js',

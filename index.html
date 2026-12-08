@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="AirValet">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="assets/logo-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
 <meta name="theme-color" content="#0B2547">
 <title>AirValet</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -1736,7 +1737,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
   <div class="tv-header">
     <div class="tv-brand">
       <div class="tv-brand-top">
-        <img class="tv5-lockup" src="assets/makers-air-valet-lockup-white.png" alt="Makers Air Valet">
+        <img class="tv5-lockup" src="assets/airvalet-lockup-white.png" alt="AirValet by Farber Parking">
         <div class="tv-live-pill"><i></i>LIVE</div>
       </div>
       <div class="tv-brand-sub">MAKERS AIR &middot; VALET OPERATIONS BOARD</div>
@@ -2538,7 +2539,7 @@ function buildCustomerTicketXml(r) {
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
     // ── Header ──────────────────────────────────────────────────
-    + '<text align="center" em="true">MAKERS AIR VALET&#10;</text>'
+    + '<text align="center" em="true">AIRVALET · BY FARBER PARKING&#10;</text>'
     + '<text align="center" em="false" font="font_b">by Farber Parking&#10;</text>'
     + '<text align="left" font="font_a">------------------------------------------&#10;</text>'
     + '<text align="center">PARKING CLAIM CHECK&#10;</text>'
@@ -2653,7 +2654,7 @@ function buildDashboardTicketXml(r) {
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
     // ── Header ──────────────────────────────────────────────────
-    + '<text align="center" em="true">'+(isAscend(r)?'ASCEND':'MAKERS AIR VALET')+'&#10;</text>'
+    + '<text align="center" em="true">'+(isAscend(r)?'ASCEND':'AIRVALET · BY FARBER PARKING')+'&#10;</text>'
     + '<text align="center" em="false" font="font_b">by Farber Parking&#10;</text>'
     + '<text align="left" font="font_a">----------------&#10;</text>'
     + '<text align="center">DASHBOARD COPY&#10;</text>'
@@ -2887,7 +2888,7 @@ async function buildDashboardTicketXmlV2(r){
   var ret = d ? d.label + (d.year !== new Date().getFullYear() ? ' ' + d.year : '') : 'NO DATE';
   return '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
-    + '<text align="center" font="font_b" width="1" height="1" em="false" reverse="false">' + (isAscend(r) ? 'ASCEND · PRIVATE FLIGHT' : 'MAKERS AIR VALET') + '&#10;</text>'
+    + '<text align="center" font="font_b" width="1" height="1" em="false" reverse="false">' + (isAscend(r) ? 'ASCEND · PRIVATE FLIGHT' : 'AIRVALET · BY FARBER PARKING') + '&#10;</text>'
     + '<feed unit="8"/>' + dashTicketImage(String(r.ticket || '—'), 150, false)
     + '<feed unit="10"/><text align="center" font="font_b" width="1" height="1">RETURN&#10;</text>'
     + dashTicketImage(ret, 62, true)
