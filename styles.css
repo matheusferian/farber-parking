@@ -4265,3 +4265,7 @@ body:not(.tv-active) .dx .dx-b.dx-b-link{color:var(--tint)}
 body:not(.tv-active) .dx .dx-sec{border:0;background:var(--fill);border-radius:14px}
 body:not(.tv-active) .dx .dx-sec>summary b{font:400 17px var(--ui)}
 body:not(.tv-active) .dtitle{font-weight:700}
+/* main v269 adds <div class="sb-version"> after Sign Out: keep it readable in the v2 menu (iPad and iPhone) */
+body:not(.tv-active) .tabs .sb-version{display:block;padding:8px 12px 0;font:400 13px/18px var(--ui);color:var(--l3,#8A857A);opacity:1}
+/* iPhone: the menu scrolls clear of the floating tab bar, so Sign Out and the version are never under it */
+@media (max-width:700px){ body.has-ibar:not(.tv-active) .tabs{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))} }
