@@ -73,7 +73,6 @@
     </div>
     <div class="hdr-actions">
       <button class="ref-btn" onclick="loadData()"><i class="fa-solid fa-arrows-rotate"></i> Refresh</button>
-      <button class="ref-btn" id="logoutBtn" onclick="doLogout()" style="display:none">Sign Out</button>
     </div>
   </div>
 </header>
@@ -111,6 +110,8 @@
   <div class="tab-group-label">Administration</div>
   <div class="tab" data-t="debug"><i class="fa-solid fa-screwdriver-wrench"></i><span>Debug</span></div>
   <div class="tab" data-t="useraccess" onclick="loadUserAccessList();loadSmsAdmin();vpAdminLoad()"><i class="fa-solid fa-user-shield"></i><span>User Access</span></div>
+  <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
+  <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -4210,6 +4211,7 @@ document.querySelectorAll('.tab').forEach(function(t){
   t.addEventListener('click',function(){
     // A menu item that opens a window (Makers Flights) instead of a page: just close the menu.
     if(t.hasAttribute('data-action')){ closeSidebarDrawer(); return; }
+    try { localStorage.setItem('airvalet_last_tab', JSON.stringify({t:t.getAttribute('data-t'), at:Date.now()})); } catch(e) {}
     document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');});
     document.querySelectorAll('.pane').forEach(function(x){x.classList.remove('on');});
     t.classList.add('on');
@@ -12433,7 +12435,6 @@ function startLiveData(){
 
 function showApp() {
   document.getElementById('loginOv').style.display = 'none';
-  var lb = document.getElementById('logoutBtn'); if(lb) lb.style.display = '';
   loadVehicleSuggestions();
   refreshStripeTipsKpi();
   initStripeTipsRealtime();
@@ -12450,6 +12451,18 @@ function showApp() {
   if(dashTab) dashTab.classList.add('on');
   if(dashPane) dashPane.classList.add('on');
   startLiveData();
+  // Owner 2026-12-08 (changed his mind on "always Dashboard"): leaving the app and coming back (iOS reloads it)
+  // reopens the page you were on, for up to 12 hours. Same as tapping it in the menu; Dashboard otherwise.
+  setTimeout(restoreLastTab, 0);
+}
+function restoreLastTab(){
+  try {
+    var last = JSON.parse(localStorage.getItem('airvalet_last_tab') || 'null');
+    if(!last || !last.t || last.t === 'day' || last.t === 'tvmode' || !(Date.now() - last.at < 12 * 3600 * 1000)) return;
+    var tab = document.querySelector('.tab[data-t="' + last.t + '"]');
+    if(!tab || tab.style.display === 'none' || tab.hasAttribute('data-action') || !document.getElementById('pane-' + last.t)) return;
+    tab.click();
+  } catch(e) {}
 }
 
 // Stripe Tips — Phase 1. get_stripe_tips_today_cents() does the
@@ -12537,7 +12550,6 @@ function initStripeTipsRealtime(){
 }
 function showLogin() {
   document.getElementById('loginOv').style.display = 'flex';
-  var lb = document.getElementById('logoutBtn'); if(lb) lb.style.display = 'none';
   var btn = document.getElementById('loginBtn');
   if(btn){ btn.disabled = false; btn.textContent = 'Sign In'; }
 }
@@ -12610,6 +12622,7 @@ async function doLogin() {
   // on success onAuthStateChange fires SIGNED_IN → showApp() + loadData()
 }
 async function doLogout() {
+  try { localStorage.removeItem('airvalet_last_tab'); } catch(e) {}   // next person on this device starts on Dashboard
   // Sign out THIS device only. supabase-js defaults to scope 'global', which ends the
   // account's sessions on EVERY device — for the shared makers@ operational login one
   // Logout signed out all iPads / TV Mode / desk at once (incident 2026-10-07 12:13 ET).
@@ -21504,7 +21517,12 @@ function offlineRegisterServiceWorker(){
 // taps it, so it stayed on an old version forever (audit A3-03). It has no
 // forms to lose: apply a waiting update on its own; controllerchange reloads.
 function tvAutoApplyUpdate(reg){
-  if(!isTvMode() || !reg || !reg.waiting) return;
+  if(!reg || !reg.waiting) return;
+  // Owner 2026-12-08: the login screen covered the update banner, so phones stayed on the old look.
+  // On the login screen with nothing typed there is nothing to lose: take the new version right away.
+  var lo = document.getElementById('loginOv'), u = document.getElementById('loginEmail'), pw = document.getElementById('loginPwd');
+  var onEmptyLogin = lo && getComputedStyle(lo).display !== 'none' && !(u && u.value) && !(pw && pw.value);
+  if(!isTvMode() && !onEmptyLogin) return;
   _offlineSw.applyRequested = true;
   reg.waiting.postMessage({type:'SKIP_WAITING'});
 }
