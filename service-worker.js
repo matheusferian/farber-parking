@@ -151,7 +151,8 @@
 // v266: TV — plane bigger on the line, Departures twice per round, page time follows what is on screen, steady crisp ticker; iPhone solid status bar, header never overlaps (owner 12/08).
 // v267: Sign Out moved to the side menu; app reopens on the page you were on (12 h); login screen takes a new version by itself (owner 12/08).
 // v268: TV never shows an empty page — Departures skipped with no passenger flights; empty Operations column says why (owner 12/08).
-var CACHE_VERSION = 'v268';
+// v269: html behind the status bar is Farber black (no white band on iPhone/iPad); version shown at the bottom of the side menu (owner 12/08).
+var CACHE_VERSION = 'v269';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [
