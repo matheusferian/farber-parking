@@ -13,6 +13,11 @@ cp index.html styles.css utils.js offline-auth.js offline-db.js sso-client.js se
 cp assets/*.png dist/assets/
 cp assets/*.webp dist/assets/
 cp vendor/supabase.js dist/vendor/
+# Car finder for car photos (owner 2026-12-08): MediaPipe + EfficientDet-Lite0, loaded only when a photo is taken.
+# Versioned folder, served immutable (vercel.json). Not an app-shell file: not in SHELL_FILES.
+mkdir -p dist/vendor/mediapipe-1.3.0/wasm
+cp vendor/mediapipe-1.3.0/vision_bundle.mjs vendor/mediapipe-1.3.0/efficientdet_lite0_int8.tflite vendor/mediapipe-1.3.0/LICENSE dist/vendor/mediapipe-1.3.0/
+cp vendor/mediapipe-1.3.0/wasm/vision_wasm_internal.js vendor/mediapipe-1.3.0/wasm/vision_wasm_internal.wasm dist/vendor/mediapipe-1.3.0/wasm/
 # Public A2P compliance pages (SMS program, privacy, terms). Static only,
 # not app-shell files: not in SHELL_FILES, never cached by the service worker.
 cp sms.html privacy.html terms.html dist/

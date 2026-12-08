@@ -8855,6 +8855,57 @@ async function avShotPut(rec){
   var db = await avShotDb();
   return new Promise(function(res, rej){ var t = db.transaction('shots', 'readwrite'); t.objectStore('shots').put(rec); t.oncomplete = function(){ res(); }; t.onerror = function(){ rej(t.error); }; });
 }
+// Owner 2026-12-08 ("toda foto da traseira ... aparecer de forma correta no app e na tv ... pra poder identificar
+// o carro"): the photo is cropped to the car right on the device (works without internet). A small car finder
+// (MediaPipe EfficientDet-Lite0, vendor/mediapipe-1.3.0, ~10 MB once) starts loading when Take photo is tapped,
+// while the camera is open. It finds the car nearest the middle; the photo becomes 3:2 around it with room for
+// the plate below. Not ready in 6 s, no car found, or the car already fills the photo = the photo stays as taken.
+var _carDet = { p: null, ok: false };
+function carDetLoad(){
+  if (_carDet.p) return _carDet.p;
+  var base = './vendor/mediapipe-1.3.0/';
+  _carDet.p = import(base + 'vision_bundle.mjs').then(function(m){
+    return m.FilesetResolver.forVisionTasks(base + 'wasm').then(function(fs){
+      return m.ObjectDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: base + 'efficientdet_lite0_int8.tflite', delegate: 'CPU' },
+        scoreThreshold: 0.25, maxResults: 6, runningMode: 'IMAGE', categoryAllowlist: ['car', 'truck', 'bus'] });
+    });
+  }).then(function(d){ _carDet.ok = true; return d; }, function(e){ _carDet.p = null; console.warn('car finder not loaded', e); return null; });
+  return _carDet.p;
+}
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if (t && t.tagName === 'INPUT' && t.type === 'file' && t.hasAttribute('capture')) carDetLoad();
+}, true);
+// The car to keep: big, sure, and near the middle of the photo (a neighbour car at the edge loses).
+function carDetPick(dets, W, H){
+  var best = null;
+  (dets || []).forEach(function(d){
+    var b = d.boundingBox, c = d.categories && d.categories[0]; if (!b || !c) return;
+    var area = (b.width * b.height) / (W * H), cx = (b.originX + b.width / 2) / W;
+    var sc = area * c.score * (1 - 0.8 * Math.abs(cx - 0.5));
+    if (!best || sc > best.sc) best = { sc: sc, x: b.originX, y: b.originY, w: b.width, h: b.height };
+  });
+  return best;
+}
+// 3:2 frame around the car (the TV card is 3:2, the valet pass 16:9, so the plate survives both): 8% room on the
+// sides, 4% above, 25% below (the finder often stops above the bumper, where the plate is), kept inside the photo.
+function carCropRect(W, H, b){
+  var x0 = b.x - b.w * 0.08, x1 = b.x + b.w * 1.08, y0 = b.y - b.h * 0.04, y1 = b.y + b.h * 1.25;
+  var w = x1 - x0, h = y1 - y0, A = 3 / 2;
+  if (w / h < A) { var w2 = h * A; x0 -= (w2 - w) / 2; w = w2; } else { var h2 = w / A; y0 -= (h2 - h) / 2; h = h2; }
+  if (w > W) { w = W; h = w / A; }
+  if (h > H) { h = H; w = Math.min(W, h * A); }
+  x0 = Math.min(Math.max(0, x0), W - w); y0 = Math.min(Math.max(0, y0), H - h);
+  return { x: x0, y: y0, w: w, h: h };
+}
+async function carDetFind(canvas){
+  try {
+    var det = await Promise.race([carDetLoad(), new Promise(function(r){ setTimeout(function(){ r(null); }, 6000); })]);
+    if (!det) return null;
+    var res = det.detect(canvas);
+    return carDetPick(res && res.detections, canvas.width, canvas.height);
+  } catch (e) { return null; }
+}
 async function avShotPrep(file){
   var img = null;
   try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) {}
@@ -8862,9 +8913,20 @@ async function avShotPrep(file){
   var k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  var blob = await new Promise(function(res){ c.toBlob(res, 'image/jpeg', 0.7); });
+  // Owner 2026-12-08: crop to the car (from the full-size photo, so a car far away stays sharp).
+  var cropped = false, box = await carDetFind(c);
+  // A close-up (the car touches both sides of the photo) is already framed: cropping would cut the plate.
+  var closeUp = box && box.x <= c.width * 0.02 && box.x + box.w >= c.width * 0.98;
+  if (box && !closeUp && (box.w * box.h) / (c.width * c.height) < 0.80) {
+    var r = carCropRect(c.width, c.height, box), sx = r.x / k, sy = r.y / k, sw = r.w / k, sh = r.h / k;
+    var k2 = Math.min(1, 1600 / Math.max(sw, sh)), c2 = document.createElement('canvas');
+    c2.width = Math.round(sw * k2); c2.height = Math.round(sh * k2);
+    c2.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c2.width, c2.height);
+    c = c2; cropped = true;
+  }
+  var blob = await new Promise(function(res){ c.toBlob(res, 'image/jpeg', cropped ? 0.8 : 0.7); });
   var hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
-  return { blob: blob, w: c.width, h: c.height, sha256: Array.prototype.map.call(hash, function(b){ return b.toString(16).padStart(2, '0'); }).join('') };
+  return { blob: blob, w: c.width, h: c.height, cropped: cropped, sha256: Array.prototype.map.call(hash, function(b){ return b.toString(16).padStart(2, '0'); }).join('') };
 }
 function ci2ShotsInit(){
   _ci.shots = {}; _ci.shotKey = ''; avShotCleanup();
