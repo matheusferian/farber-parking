@@ -4637,6 +4637,19 @@ html:has(body:not(.tv-active)){overscroll-behavior-y:none}
 body.nav-open:not(.tv-active) .ibar button[aria-current="page"]:not([data-go="more"]){background:none;color:var(--l2)}
 body.nav-open:not(.tv-active) .ibar button[data-go="more"]{color:var(--ink);background:var(--fill)}
 
+/* ── v2-A8 (final review, 01_cars): on the iPhone the large "Cars" title + date line pushed the Kiosk ~32 pt down and the
+   first green Deliver sat half under the floating tab bar (v269: whole, above an opaque bar). Cars on the iPhone uses an
+   inline title (iOS tab-root pattern): "Cars" sits centred in the black bar, next to Hangars, from the start; the h1 stays
+   for VoiceOver. Date · ONLINE · Synced keep their own line. Take-photo cards and the segmented are untouched; iPad unchanged. */
+@media (max-width:700px){
+  body[data-page="day"]:not(.tv-active) .nb-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+  body[data-page="day"]:not(.tv-active) .nb-small{opacity:1}
+  body[data-page="day"]:not(.tv-active) .nb-large{padding-top:8px;padding-bottom:8px}
+  body[data-page="day"]:not(.tv-active) .nb-meta{margin-top:0}
+}
+/* the floating tab bar is nearly opaque at rest: cards under it no longer show through as ghost text ("Customs", "Lockbox") */
+body:not(.tv-active) .ibar{background:rgba(255,255,255,.97)}
+
 /* ── v2-B (retomada 12/09) ─────────────────────────────────────────────────────────────────────────── */
 /* JU03: a reply that reads like an opt-out → pinned line under it, one button, nothing automatic */
 body:not(.tv-active) .ibx-optout{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px 0 10px;padding:10px 12px;border-radius:12px;background:var(--st-late-bg);color:var(--ink);font:400 15px/20px var(--ui)}
