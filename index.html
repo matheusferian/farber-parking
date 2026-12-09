@@ -9507,7 +9507,7 @@ function ci2Html(){
   + ci2QuickHtml()
   + '<div id="ci2Details" class="ci2-details" hidden><div class="ci2-col">'
   +   ci2Sec('ci2SHangar', 'Hangar', 'Not set', '<div class="ci2-chipset" id="ci2Hangars"></div>')
-  +   (avPhotosOn() ? ci2Sec('ci2SPhotos', 'Photo of the car', 'Later on the iPhone', '<button type="button" class="ci2-btn ci2-take" onclick="ci2ShotTake(\'auto\')">Take photo</button><button type="button" class="ci2-nophoto" id="ci2NoPhoto" onclick="ci2NoPhoto()">No photo — type the car</button><div class="ci2-shots" id="ci2Shots"></div><input type="file" id="ci2ShotIn" accept="image/*" capture="environment" hidden><div id="ci2Ai"></div><p class="ci2-hint" id="ci2PassSt" role="status">Take it here, or on the iPhone (the car blinks at the top there). The rear photo shows on the valet pass.</p>') : '')
+  +   (avPhotosOn() ? ci2Sec('ci2SPhotos', 'Photo of the car (rear)', 'Later on the iPhone', '<button type="button" class="ci2-btn ci2-take" onclick="ci2ShotTake(\'auto\')">Take rear photo</button><button type="button" class="ci2-nophoto" id="ci2NoPhoto" onclick="ci2NoPhoto()">No photo — type the car</button><div class="ci2-shots" id="ci2Shots"></div><input type="file" id="ci2ShotIn" accept="image/*" capture="environment" hidden><div id="ci2Ai"></div><p class="ci2-hint" id="ci2PassSt" role="status">Rear of the car, plate in frame. Take it here, or on the iPhone (the car blinks at the top there). It shows on the valet pass.</p>') : '')
   +   ci2Sec('ci2SVeh', 'Vehicle', 'From the photo', '<p class="ci2-sub">Make</p><input class="ci2-search" id="ci2MakeQ" placeholder="Search or type any make" autocomplete="off"><div class="ci2-chipset ci2-logos" id="ci2Makes"></div>'
   +     '<div id="ci2ModelBox" hidden><p class="ci2-sub">Model</p><input class="ci2-search" id="ci2ModelQ" placeholder="Search or type any model" autocomplete="off"><div class="ci2-chipset" id="ci2Models"></div></div>'
   +     '<p class="ci2-sub">Color</p><div class="ci2-chipset" id="ci2Colors"></div><div id="ci2OtherColorBox" hidden><input class="ci2-search" id="ci2OtherColor" placeholder="Type the color" style="margin-top:8px"></div>')
@@ -10438,12 +10438,14 @@ function ci2Need(){
   if (_ci.printed) b.setAttribute('aria-expanded', String(!ci2El('ci2Reprint').hidden)); else b.removeAttribute('aria-expanded');
 }
 // ── Arrival photos (owner 2026-11-19, step 4) ──
-// New check-in has an optional Photos section: Front and Rear, never required. On by default;
+// New check-in has an optional Photos section, never required. On by default;
 // ?photos=0 turns it off on a device (?photos=1 back on). Photos are resized to 1600 px JPEG (the canvas
 // re-encode drops EXIF/GPS), fingerprinted (SHA-256) and kept in this device's IndexedDB for 30 days.
 // The REAR photo also goes on the passenger's Valet Pass (ci2PassPhoto). No car AI yet (step 6);
 // ?photos=demo shows a sample AI answer for demos only.
-var CI2_SHOTS = [['front', 'Front', 'Plate in frame'], ['rear', 'Rear', 'Plate in frame']];
+// Owner 2026-12-09 ("Foto de 5 ângulos ainda não, somente traseira por enquanto"): the check-in asks for the REAR only
+// (the one on the valet pass, plate in frame). Front photos already saved keep showing on the car card; none is deleted.
+var CI2_SHOTS = [['rear', 'Rear', 'Plate in frame']];
 function avPhotosMode(){
   try {
     var q = new URLSearchParams(location.search).get('photos');
@@ -10560,7 +10562,7 @@ function ci2ShotsInit(){
 }
 // Owner 2026-11-19: the REAR photo goes on the passenger's Valet Pass ("Your car today"), through the
 // same RPC as the Valet Pass panel's "Add photo" (airvalet_pass_photo_set, already in prod: one photo per
-// ticket, replaced on retake, hidden after delivery). No photo taken = the pass shows no photo at all. Front stays on this device (plate / car AI).
+// ticket, replaced on retake, hidden after delivery). No photo taken = the pass shows no photo at all.
 async function ci2PassPhoto(blob, angle){
   var what = angle === 'front' ? 'Front' : 'Rear';
   var pid = _ci.id, st = function(t){ var e = ci2El('ci2PassSt'); if (e) avIcText(e, t); };
@@ -10595,12 +10597,11 @@ async function ci2ShotStore(key, p){
     if (_ci.created && !ci2LocalOnly()) carPhotosAdd(_ci.id, key, p.blob);   // kept on the server (30 days after the car leaves)
     // Owner 2026-11-19: "prioridade é apenas traseira" — only the REAR photo goes on the Valet Pass.
     if (key === 'rear') ci2PassPhoto(p.blob, key);
-    else { var e = ci2El('ci2PassSt'); if (e && !_ci.passPhoto) e.textContent = 'This is the front. The valet pass shows the rear — take a rear photo too.'; }
   } catch (e) { ci2Toast('Photo not saved. Try again.', true); }
 }
-// Owner 2026-11-19: "identifica automático o que é frente e o que é traseira". One "Take photo": the same car
-// AI (FarberOS / Funky Buddha) reads the car AND says which side it shows; the photo goes to that slot and the
-// car suggestion appears from the same answer. If the AI cannot tell (side / no answer), staff pick the side.
+// One "Take photo": the same car AI (FarberOS / Funky Buddha) reads the car and the car suggestion appears from that
+// answer. Rear only (owner 12/09): the photo is the rear. If the AI says it shows the FRONT, the team is asked first
+// (same question as the Kiosk "Take photo"): retake the rear, or keep this one. No answer / offline = kept as the rear.
 async function ci2ShotAuto(p){
   var ai = ci2El('ci2Ai'), r = null;
   if (avPhotosMode() === 'demo') r = { vehicle_visible: true, make: 'Jeep', model: 'Wrangler', color: 'White', confidence: { make: .93, model: .81, color: .95 }, view: 'rear' };
@@ -10615,17 +10616,15 @@ async function ci2ShotAuto(p){
     _ci.aiBusy = false;
     if (res && res.ok && res.result) r = res.result;
   }
-  var side = r && (r.view === 'rear' || r.view === 'front') ? r.view : null;
-  var done = async function(key){
-    await ci2ShotStore(key, p);
+  var done = async function(){
+    await ci2ShotStore('rear', p);
     if (r && !_ci.aiDone) ci2AiShow(r);
   };
-  if (side) { done(side); return; }
-  if (!ai) { done(_ci.shots.rear ? 'front' : 'rear'); return; }
-  ai.innerHTML = '<div class="ci2-aibox"><p class="ci2-hint" style="margin:8px 0">Which side is this photo?</p><div class="ci2-btnrow">'
-    + '<button type="button" class="ci2-btn" id="ci2SideRear">Rear</button><button type="button" class="ci2-btn line" id="ci2SideFront">Front</button></div></div>';
-  ci2El('ci2SideRear').onclick = function(){ done('rear'); };
-  ci2El('ci2SideFront').onclick = function(){ done('front'); };
+  if (!(r && r.view === 'front') || !ai) { done(); return; }
+  ai.innerHTML = '<div class="ci2-aibox"><p class="ci2-hint" style="margin:8px 0">This looks like the FRONT of the car. The valet pass shows the rear.</p><div class="ci2-btnrow">'
+    + '<button type="button" class="ci2-btn" id="ci2SideRetake">Take the rear</button><button type="button" class="ci2-btn line" id="ci2SideRear">Use this photo</button></div></div>';
+  ci2El('ci2SideRetake').onclick = function(){ ai.innerHTML = ''; ci2ShotTake('auto'); };
+  ci2El('ci2SideRear').onclick = function(){ ai.innerHTML = ''; done(); };
 }
 // A photo taken for this ticket on another device (the iPhone: finish strip or car card) — the iPad sees it,
 // shows it, takes the car / color / plate the AI saved there, and Print Tags opens.
@@ -10686,13 +10685,13 @@ function ci2RenderShots(){
       + '<b>' + s[1] + '</b><small>' + (have ? new Date(have.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : s[2]) + '</small></button>';
   }).join('');
   var n = CI2_SHOTS.filter(function(s){ return _ci.shots[s[0]]; }).length, v = ci2El('ci2SPhotosV');
-  if (v) { v.textContent = n ? n + ' of 2' : 'Later on the iPhone'; v.className = 'v' + (n === 2 ? ' done' : ''); }
+  if (v) { v.textContent = n ? 'Rear taken' : 'Later on the iPhone'; v.className = 'v' + (n >= CI2_SHOTS.length ? ' done' : ''); }
   var ai = ci2El('ci2Ai');
   if (ai && !_ci.aiBusy) ai.innerHTML = ((_ci.shots.front || _ci.shots.rear) && !_ci.aiDone)
-    ? '<button type="button" class="ci2-btn" onclick="ci2AiSuggest()">Fill car from photos</button>' : '';
+    ? '<button type="button" class="ci2-btn" onclick="ci2AiSuggest()">Fill car from photo</button>' : '';
 }
 // Car AI (owner 2026-11-19, step 6): the same AI as FarberOS / Funky Buddha (OpenAI, Farber's account),
-// through the vehicle-ai Edge Function. It suggests make, model and color from the Front/Rear photos;
+// through the vehicle-ai Edge Function. It suggests make, model and color from the rear photo;
 // staff tap "Looks right" and only the lines the AI is sure enough about are filled (FarberOS thresholds:
 // color 0.60, make 0.60, model 0.50; a model only with its make). ?photos=demo answers with a fixed sample.
 var CI2_AI_MIN = { color: 0.60, make: 0.60, model: 0.50, plate: 0.85 };   // plate: stricter (owner 11/19: never a wrong plate)
@@ -11277,7 +11276,7 @@ async function carPhotosLoad(r, openAt){
     });
     gal = '<div class="cp-gal">' + groups.map(function(lb){ return '<div class="cp-grp"><div class="cp-grp-h">' + escapeHTML(lb) + '</div><div class="cp-grid">' + byLabel[lb].join('') + '</div></div>'; }).join('') + '</div>';
   } else {
-    gal = '<div class="cp-row"><div class="cp-tile empty"><b>Front</b><small>No photo</small></div><div class="cp-tile empty"><b>Rear</b><small>No photo</small></div></div>';
+    gal = '<div class="cp-row"><div class="cp-tile empty"><b>Rear</b><small>No photo</small></div></div>';   // owner 12/09: rear only
   }
   var guided = avGuidedPhotos();
   box.innerHTML = (res && res.ok ? '' : '<p class="cp-note">Could not load photos.</p>') + gal
@@ -11405,7 +11404,10 @@ async function carPhotoTake(r, file, forceAngle){
       var res = await smsApi('/functions/v1/vehicle-ai', { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ images: [{ angle: forceAngle || 'auto', b64: await ci2AiB64(p.blob) }], passenger_id: r.id }), signal: ctl.signal });
       clearTimeout(t); ai = res && res.ok ? res.result : null;
     } catch(e) { ai = null; }
-    var angle = forceAngle === 'rear' || forceAngle === 'front' ? forceAngle : ai && (ai.view === 'front' || ai.view === 'rear') ? ai.view : (confirm('Is this the REAR of the car?\n\nOK = Rear   ·   Cancel = Front') ? 'rear' : 'front');
+    // Owner 12/09 ("somente traseira por enquanto"): Take photo = the rear. The AI seeing the FRONT asks first, the same
+    // question as the Kiosk "Take photo". Only the guided test flag (AV_GUIDED_PHOTOS, off) still sends a front.
+    if (!forceAngle && ai && ai.view === 'front' && !confirm('This looks like the FRONT of the car. The valet pass shows the rear. Use this photo anyway?')) { st('Take a photo of the rear, please (plate in frame).'); return; }
+    var angle = forceAngle === 'front' ? 'front' : 'rear';
     st('Saving the ' + angle + ' photo…');
     await carAiFill(r, ai);   // before the photo, so a waiting iPad reads the car with it
     var sent = await carPhotoSend(r.id, angle, p.blob, r, angle === 'rear');
