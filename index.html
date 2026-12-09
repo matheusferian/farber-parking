@@ -5853,7 +5853,7 @@ async function shareWelcome(key){
   var k2 = 'w' + Date.now();
   _shareLog[k2] = Object.assign({}, o, { templateKey: 'WELCOME', messageType: 'CHECK_IN', body: s.body, welcomePid: null });
   var box = ov.querySelector('.share-box');
-  box.innerHTML = '<b>Welcome for ' + escapeHTML(o.passengerName || 'passenger') + '</b><span>Link ready (the old one no longer opens). Choose the app, then tap Send:</span>' +
+  box.innerHTML = '<b>Welcome for ' + escapeHTML(o.passengerName || 'passenger') + '</b><span>Link ready' + (SRV_ON.keep_links ? '' : ' (the old one no longer opens)') + '. Choose the app, then tap Send:</span>' +
     shareLinksHtml(o.phone, s.body, k2) + '<button type="button" class="share-x" onclick="this.closest(\'.share-ov\').remove()">Cancel</button>';
 }
 // The server makes a NEW valet pass link (the previous one stops working) for
