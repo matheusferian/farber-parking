@@ -147,14 +147,24 @@ test('week: totals = the sum of the closed days; no closing ≠ zero', () => {
   assert.equal(m.prev, null);
 });
 
-test('running week compares with the same days of last week', () => {
+test('running week compares with the same days of last week (once 5 days are closed)', () => {
+  // Mon–Wed only: 3 closed days each → too few to compare (R2 N3), and it says why
   const ctx = makeCtx('2026-12-02');
   const m = ctx.rpBuildModel('week', '2026-12-02', ROWS.filter(r => r.report_date >= '2026-11-30' && r.report_date <= '2026-12-02'), ROWS, '2026-12-02');
   assert.equal(m.partial, true);
   assert.equal(m.p.futureDays, 4);
-  assert.equal(m.prev.nDays, 7); assert.equal(m.prev.list.length, 3, 'Mon–Wed of last week only');
-  assert.equal(m.prev.checkins, 8 + 9 + 7);
-  assert.match(ctx.rpDelta(m.p.checkins, m.prev.checkins).txt, /^\+46% vs 24$/);
+  assert.equal(m.prev, null);
+  assert.equal(m.prevNote, 'Not compared: this week has 3 closed days, the same days last week 3 (at least 5 each are needed).');
+  // Mon–Fri closed this week and last week: compared with the same 5 days only (not the whole of last week)
+  const day = (d, ci) => smart(d, ci, 10, 60, 10000, 5000, 5000);
+  const last = [16, 17, 18, 19, 20, 21, 22].map((n, i) => day('2026-11-' + n, 10));            // Mon–Sun, 10 check-ins each
+  const cur = [23, 24, 25, 26, 27].map(n => day('2026-11-' + n, 12));                          // Mon–Fri, 12 each
+  const ctx2 = makeCtx('2026-11-27');
+  const r = ctx2.rpBuildModel('week', '2026-11-27', cur, last.concat(cur), '2026-11-27');
+  assert.equal(r.prev.list.length, 5, 'Mon–Fri of last week only');
+  assert.equal(r.prev.checkins, 50);
+  assert.equal(r.prevLabel, 'same days last week');
+  assert.match(ctx2.rpDelta(r.p.checkins, r.prev.checkins).txt, /^\+20% vs 50$/);
 });
 
 test('month: weeks inside the month add up to the month', () => {
@@ -235,11 +245,21 @@ test('no misleading Δ: compared only when both periods have the same closed day
   assert.equal(w3.prev, null);
   assert.equal(w3.prevNote, 'Not compared: this week has 3 closed days, last week 6.');
   assert.ok(!ctx.rpDocPeriod(w3).blocks.join('').includes('−50%'));
-  // ±1 → compared
+  // ±1 and at least 5 each → compared
   const cur5 = cur3.concat(['2026-11-26', '2026-11-27'].map(full));
   const w5 = ctx.rpBuildModel('week', '2026-11-25', cur5, prev6.concat(cur5), '2026-12-09');
   assert.ok(w5.prev && w5.prev.closedDays === 6, '5 vs 6 closed days: compared');
   assert.equal(w5.prevNote, '');
+  // ±1 but small (4 vs 4) → not compared (R2 N3)
+  const cur4 = cur3.concat([full('2026-11-26')]), prev4 = prev6.slice(0, 4);
+  const w4 = ctx.rpBuildModel('week', '2026-11-25', cur4, prev4.concat(cur4), '2026-12-09');
+  assert.equal(w4.prev, null);
+  assert.equal(w4.prevNote, 'Not compared: this week has 4 closed days, last week 4 (at least 5 each are needed).');
+  // an old-form (v1) day in the previous period → not compared: v1 saved other totals (R2 N3)
+  const v1row = { report_date: '2026-11-22', status: 'FINALIZED', closed_at: null, finalized_at: '2026-11-23T01:00:00Z', checked_in_today: 9, delivered_today: 9, cash: 50 };
+  const wv = ctx.rpBuildModel('week', '2026-11-25', cur5, prev6.concat([v1row], cur5), '2026-12-09');
+  assert.equal(wv.prev, null);
+  assert.equal(wv.prevNote, 'Not compared: last week has days closed in the old form (other totals).');
 });
 
 test('old-form closings (Daily Closing v1, Jul 12 – Sep 30: FINALIZED, no closed_at) count as closed with their own numbers', () => {
@@ -266,4 +286,8 @@ test('old-form closings (Daily Closing v1, Jul 12 – Sep 30: FINALIZED, no clos
   assert.ok(sc.includes('Started, never finished'), 'the v1 draft');
   const pd = tokens(ctx.rpDocPeriod(wk).blocks.join(''));
   assert.equal(pd[pd.indexOf('Mon, Sep 14') + 3], '—', 'no custody count in the old form');
+  // R2 N2: with an old-form day the money column is "Card", not "Stripe"
+  assert.ok(pd.includes('Card') && !pd.includes('Stripe'), 'column header Card');
+  const nv = tokens(ctx.rpDocPeriod(ctx.rpBuildModel('week', '2026-12-02', ROWS, ROWS, '2026-12-09')).blocks.join(''));
+  assert.ok(nv.includes('Stripe') && !nv.includes('Card'), 'no old-form day: Stripe');
 });

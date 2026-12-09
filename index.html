@@ -489,7 +489,7 @@
     @media (min-width:701px){#pane-reports .rp-kpis{grid-template-columns:repeat(4,1fr)}}
     #pane-reports .rp-kpi{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
     #pane-reports .rp-kpi span{font:600 13px/18px var(--ui);color:var(--l2)}
-    #pane-reports .rp-kpi b{font:700 30px/36px var(--display);letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    #pane-reports .rp-kpi b{display:block;max-width:100%;overflow:hidden;font:700 30px/36px var(--display);letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
     #pane-reports .rp-kpi b i{font:600 15px var(--ui);font-style:normal;color:var(--l2)}
     #pane-reports .rp-kpi small{font:400 13px/17px var(--ui);color:var(--l2)}
     #pane-reports .rp-kpi.hero{background:var(--ink);color:var(--ivory)}
@@ -18158,12 +18158,17 @@ function rpBuildModel(view, anchor, rows, prevRows, today){
   var prev = rpPeriodFigures(prevRows, pr.from, pr.to, null, partial ? elapsed : null);
   // Compare only like with like: both periods with the same number of closed days (±1). Otherwise a % only measures
   // the missing closings (critique D1), so no Δ is shown and the screen and the PDF say why.
-  var comparable = prev.closedDays > 0 && Math.abs(prev.closedDays - cur.closedDays) <= 1;
+  // R2 (critique N3): and at least 5 closed days in each, and no old-form (v1) day in either: v1 kept other totals.
+  var comparable = prev.closedDays >= 5 && cur.closedDays >= 5 && Math.abs(prev.closedDays - cur.closedDays) <= 1 && !prev.v1Days && !cur.v1Days;
   var thisName = view === 'week' ? 'this week' : 'this month';
   var prevName = view === 'week' ? (partial ? 'the same days last week' : 'last week') : (partial ? 'the same days last month' : 'last month');
   var days = function(n){ return n + ' closed day' + (n === 1 ? '' : 's'); };
   return { view:view, anchor:anchor, range:r, label:rpPeriodLabel(view, anchor), p:cur, prev:comparable ? prev : null, rows:rows || [], today:today,
-           prevNote:comparable ? '' : prev.closedDays ? 'Not compared: ' + thisName + ' has ' + days(cur.closedDays) + ', ' + prevName + ' ' + prev.closedDays + '.' : 'Not compared: ' + prevName + ' has no closings.',
+           prevNote:comparable ? '' :
+             cur.v1Days || prev.v1Days ? 'Not compared: ' + (cur.v1Days ? thisName : prevName) + ' has days closed in the old form (other totals).' :
+             !prev.closedDays ? 'Not compared: ' + prevName + ' has no closings.' :
+             Math.abs(prev.closedDays - cur.closedDays) > 1 ? 'Not compared: ' + thisName + ' has ' + days(cur.closedDays) + ', ' + prevName + ' ' + prev.closedDays + '.' :
+             'Not compared: ' + thisName + ' has ' + days(cur.closedDays) + ', ' + prevName + ' ' + prev.closedDays + ' (at least 5 each are needed).',
            partial:partial, prevLabel:(view === 'week' ? (partial ? 'same days last week' : 'last week') : (partial ? 'same days last month' : 'last month')) };
 }
 
@@ -18228,6 +18233,15 @@ function rpStep(n){
 }
 function rpGoDay(d){ _rp.view = 'day'; _rp.anchor = d; rpLoad(); var p = document.getElementById('pane-reports'); if (p) window.scrollTo(0, 0); }
 
+// Big numbers keep their cents ($12,345.67 is exact, the same as the Closing photo) and never leave their box:
+// the type steps down until the text fits (critique R2 N1: "$1,030.50" ran 16 px into the next box).
+function rpFitText(els, min){
+  [].forEach.call(els || [], function(el){
+    el.style.fontSize = '';
+    var fs = parseFloat(getComputedStyle(el).fontSize) || 30, guard = 40;
+    while (el.scrollWidth > el.clientWidth + 0.5 && fs > min && guard--) { fs -= 1; el.style.fontSize = fs + 'px'; }
+  });
+}
 // ── screen ──
 function rpPill(st){ return '<span class="rp-pill ' + st.cls + '">' + escapeHTML(st.txt) + '</span>'; }
 function rpKpi(label, value, sub, hero, cls){
@@ -18333,7 +18347,7 @@ function rpPaint(){
   var pl = document.getElementById('rpPhotoLbl'); if (pl) pl.textContent = _rp.view === 'day' && !(m && m.f && m.f.v1) ? 'Closing photo' : 'Photo (page 1)';
   if (_rp.loading) body.innerHTML = '<div class="rp-empty"><span>Loading closings…</span></div>';
   else if (_rp.err) body.innerHTML = '<div class="rp-empty"><b>Not loaded</b><span>' + escapeHTML(_rp.err) + ' Nothing is shown as zero.</span><button type="button" class="rp-btn" onclick="rpLoad()">Retry</button></div>';
-  else if (m) body.innerHTML = m.view === 'day' ? rpDayScreen(m) : rpPeriodScreen(m);
+  else if (m) { body.innerHTML = m.view === 'day' ? rpDayScreen(m) : rpPeriodScreen(m); rpFitText(body.querySelectorAll('.rp-kpi b'), 16); }
   var hw = document.getElementById('rpHistoryWrap');
   if (hw) { hw.hidden = _rp.view !== 'day' || _rp.history == null; var hl = document.getElementById('rpHistory'); if (hl && !hw.hidden) hl.innerHTML = rpHistoryHTML(); }
   var old = document.getElementById('rpOldRow'); if (old) old.hidden = !rpCanOld();
@@ -18359,7 +18373,7 @@ var RP_PDF_CSS =
   '.rpp .rpx-kpis{display:flex;border:1px solid #E4DFD3;background:#FFFFFF}' +
   '.rpp .rpx-kpi{flex:1;min-width:0;padding:13px 14px 12px;border-left:1px solid #E4DFD3}.rpp .rpx-kpi:first-child{border-left:0}' +
   '.rpp .rpx-kpi .rpx-l{font:600 9.8px Inter,Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:#6B675E;white-space:nowrap}' +
-  '.rpp .rpx-kpi .rpx-n{font:800 40px Sora,Inter,Arial,sans-serif;line-height:1.05;margin-top:6px;letter-spacing:-.4px;white-space:nowrap}' +
+  '.rpp .rpx-kpi .rpx-n{font:800 40px Sora,Inter,Arial,sans-serif;line-height:1.05;margin-top:6px;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;max-width:100%}' +
   '.rpp .rpx-kpis.rpx-k6 .rpx-kpi .rpx-n{font-size:27px}.rpp .rpx-kpis.rpx-k6 .rpx-kpi{padding:12px 11px}' +
   '.rpp .rpx-kpi .rpx-n i{font-style:normal;font-size:15px;font-weight:700;margin-left:3px;color:#6B675E}' +
   '.rpp .rpx-kpi .rpx-s{font:500 10.5px Inter,Arial,sans-serif;color:#6B675E;margin-top:4px;white-space:nowrap}' +
@@ -18487,7 +18501,7 @@ function rpDocPeriod(m){
       rpPSt(f.v1 ? { cls:'mute', txt:'Old form' } : st.cls === 'warn' ? { cls:'warn', txt:'Short ' + rpMoney(-f.diff) } : st.cls === 'mute' ? { cls:'mute', txt:'Closed' } : { cls:'ok', txt:'OK' }) + ' <span class="rpx-muted">' + escapeHTML(rpClosedTime(f.closedAt)) + '</span></td></tr>';
   }).join('');
   // critique D5: "Cash is with" is a column here (the week fits on one page; no separate Cash custody table)
-  var dayTable = rpSec('Day by day', 'one row per closing') + '<table class="rpx-compact"><thead><tr><th>Day</th><th class="rpx-r">In</th><th class="rpx-r">Out</th><th class="rpx-r">Custody</th><th class="rpx-r">Stripe</th><th class="rpx-r">Cash</th><th class="rpx-r">Tips</th><th>Cash is with</th><th>Cash at closing</th></tr></thead><tbody>' + rowsHtml +
+  var dayTable = rpSec('Day by day', 'one row per closing') + '<table class="rpx-compact"><thead><tr><th>Day</th><th class="rpx-r">In</th><th class="rpx-r">Out</th><th class="rpx-r">Custody</th><th class="rpx-r">' + (p.v1Days ? 'Card' : 'Stripe') + '</th><th class="rpx-r">Cash</th><th class="rpx-r">Tips</th><th>Cash is with</th><th>Cash at closing</th></tr></thead><tbody>' + rowsHtml +
     '<tr class="rpx-tot"><td>' + (wk ? 'Week' : 'Month') + '</td><td class="rpx-r">' + p.checkins + '</td><td class="rpx-r">' + p.delivered + '</td><td class="rpx-r">' + (p.inCustody == null ? '—' : p.inCustody) + '</td><td class="rpx-r">' + rpMoney(p.stripe) + '</td><td class="rpx-r">' + rpMoney(p.cash) + '</td><td class="rpx-r">' + rpMoney(p.total) + '</td><td></td><td>' + p.closedDays + ' of ' + counted + ' closed</td></tr></tbody></table>' +
     '<div class="rpx-note">In = check-ins, Out = delivered, Custody = cars with us at that day’s closing (the total = at the last closing). Cash = cash counted in the tip box (older closings: cash typed). Days without a closing are never counted as zero.</div>';
   var weekTable = wk ? '' : rpSec('Week by week', 'Monday to Sunday, cut at the month edges') + '<table><thead><tr><th>Week</th><th class="rpx-r">Check-ins</th><th class="rpx-r">Delivered</th><th class="rpx-r">Tips</th><th class="rpx-r">Per car</th><th class="rpx-r">Days closed</th></tr></thead><tbody>' +
@@ -18526,12 +18540,14 @@ async function rpLayout(doc){
   var limit = function(){ return page.querySelector('.rpx-ft').offsetTop - 18; };
   for (var i = 0; i < doc.blocks.length; i++) {
     var b = document.createElement('div'); b.className = 'rpx-blk'; b.innerHTML = doc.blocks[i]; bd.appendChild(b);
+    rpFitText(b.querySelectorAll('.rpx-n'), 14);
     if (b.offsetTop + b.offsetHeight > limit() && bd.children.length > 1) { bd.removeChild(b); newPage(); bd.appendChild(b); }
   }
   pages.forEach(function(p, i){ p.querySelector('.rpx-pg').textContent = doc.short + ' · page ' + (i + 1) + ' of ' + pages.length; });
   var imgs = [].slice.call(host.querySelectorAll('img'));
   await Promise.all(imgs.map(function(im){ return im.complete ? 0 : new Promise(function(r){ im.onload = im.onerror = r; }); }));
   if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+  rpFitText(host.querySelectorAll('.rpx-n'), 14);
   return { host:host, pages:pages };
 }
 async function rpCapturePages(onlyFirst){
@@ -18600,6 +18616,7 @@ async function rpSharePhoto(){
 }
 
 // ── the old Report: out of the menu, one tap away (Debug and Reports → Old Report) until the owner approves removing it ──
+if (typeof window !== 'undefined') window.addEventListener('resize', function(){ var b = document.getElementById('rpBody'); if (b && b.offsetParent) rpFitText(b.querySelectorAll('.rp-kpi b'), 16); });
 function rpOpenOld(){
   if (!rpCanOld()) { showMsg('The old Report is not available for this login.', true); return; }
   var t = document.querySelector('.tab[data-t="report"]'); if (!t) return;
