@@ -4877,3 +4877,6 @@ body:not(.tv-active) .tabs .tab.tab-tasks{display:none}
 html.is-ipad body:not(.tv-active)::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#0E0E0D;z-index:10050;pointer-events:none}
 html.is-ipad{color-scheme:dark}
 html.is-ipad body{color-scheme:light}
+/* v274 (owner 12/09 iPad screenshot): iPadOS draws its own gray fade under the clock (~36 pt) over the black bar; we
+   cannot paint over it. The bar grows 16 pt on iPad so the buttons sit below the fade, on plain black. */
+html.is-ipad body:not(.tv-active) header{height:calc(72px + env(safe-area-inset-top,0px));padding-top:calc(16px + env(safe-area-inset-top,0px))}

@@ -156,7 +156,8 @@
 // v271: iPhone tab bar sits low, just over the home line (owner 12/09 print).
 // v272: iPad status bar black (no light band over the header) (owner 12/09 photo).
 // v273: iPad — black fixed strip under the clock, no white haze over the top bar (owner 12/09 photo).
-var CACHE_VERSION = 'v273';
+// v274: iPad top bar 16 pt taller so its buttons sit below the iPadOS gray fade (owner 12/09 screenshot).
+var CACHE_VERSION = 'v274';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [
