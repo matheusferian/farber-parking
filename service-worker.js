@@ -152,7 +152,8 @@
 // v267: Sign Out moved to the side menu; app reopens on the page you were on (12 h); login screen takes a new version by itself (owner 12/08).
 // v268: TV never shows an empty page — Departures skipped with no passenger flights; empty Operations column says why (owner 12/08).
 // v269: html behind the status bar is Farber black (no white band on iPhone/iPad); version shown at the bottom of the side menu (owner 12/08).
-var CACHE_VERSION = 'v269';
+// v270: AirValet v2 — app look (large titles, iPhone tab bar, iPad sidebar), Messages as chat, Reports (day/week/month), faster lists and save, "Farber Parking:" on replies, family on the ticket (owner 12/09).
+var CACHE_VERSION = 'v270';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [

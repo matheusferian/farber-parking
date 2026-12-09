@@ -1,4 +1,4 @@
-// Scheduled guest texts (owner 2026-12-06, Peter Bonutti): a text the owner approved, sent by the SERVER at a set
+// Scheduled guest texts (owner 2026-12-06, a guest's case): a text the owner approved, sent by the SERVER at a set
 // time — runs inside the staff-alert REMINDERS tick (pg_cron, every minute), never on the Mac.
 // Each due row of airvalet_sms_scheduled goes through sendAirValetSms (type REPLY) with the device saved on the
 // row, so consent, opt-out, approved device, rate limits, the inbox and the status callback all apply as usual.

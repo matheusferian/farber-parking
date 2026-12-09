@@ -5,10 +5,10 @@ const F = (flight: string, dest: string, time: string, tail: string, ids?: strin
   ({ flight, route: `FXE-${dest}`, tail, time, pax: ids ? ids.length : 0, ids });
 
 Deno.test('paxKey: anonymous, stable, case and spacing insensitive, 16 hex; HMAC differs by secret', async () => {
-  const a = await paxKey('Doctor', 'Randall'), b = await paxKey(' DOCTOR ', 'randall');
+  const a = await paxKey('Doctest', 'Randall'), b = await paxKey(' DOCTEST ', 'randall');
   assertEquals(a, b);
   assertEquals(/^[0-9a-f]{16}$/.test(a), true);
-  const h1 = await paxKey('Doctor', 'Randall', 's1'), h2 = await paxKey('DOCTOR', 'RANDALL', 's1'), h3 = await paxKey('Doctor', 'Randall', 's2');
+  const h1 = await paxKey('Doctest', 'Randall', 's1'), h2 = await paxKey('DOCTEST', 'RANDALL', 's1'), h3 = await paxKey('Doctest', 'Randall', 's2');
   assertEquals(h1, h2); assertEquals(h1 === h3, false); assertEquals(h1 === a, false);
 });
 

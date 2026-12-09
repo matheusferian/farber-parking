@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
   const { data: p, error: pErr } = await admin.from('passengers').select('id,name,phone,ticket,loc,status,checkout_date').eq('id', passengerId).maybeSingle();
   if (pErr) return json(500, { ok: false, error: { code: 'LOOKUP_FAILED' } });
   if (!p) return json(200, { ok: false, error: { code: 'PASSENGER_NOT_FOUND' } });
-  // { delivered: true } (owner 2026-11-06, Elaine Enstone +44): the delivered text with the pass link for a
+  // { delivered: true } (owner 2026-11-06, a guest with a +44 number): the delivered text with the pass link for a
   // number Twilio does not text — the same link the VEHICLE_DELIVERED SMS mints (7 days from now), only
   // within 24 h of the delivery. Otherwise a new link would restart the delivered window: not after delivery.
   const delivered = payload.delivered === true;

@@ -1,4 +1,4 @@
-// Owner 2026-11-12 (DAVID HOCHER: on the 11:00 flight at 6 AM, moved to a 5 PM flight later that morning —
+// Owner 2026-11-12 (DAVID TESTER: on the 11:00 flight at 6 AM, moved to a 5 PM flight later that morning —
 // nobody told us; also no-shows and cars made ready for nobody): every reading of a day is compared with the
 // previous one of the same day, and a guest WITH A CAR here who changed flight is reported:
 //   • moved — still coming that day, other flight or other time (later / earlier);
@@ -37,7 +37,7 @@ export const boardOf = (ms: Match[]) => ms.filter((m) => m.kind !== 'surname_onl
   passenger_id: m.passenger_id, flight_number: String(m.flight_number || ''), route: m.route || '', registration: m.registration || '',
   arrival_time: m.arrival_time || '', ascend: !!m.ascend, kind: m.kind,
 }));
-// Owner 2026-12-05 (Albert Trapanese: "Returning with" said Ascend, Makers had him on Makers flight 676 — the
+// Owner 2026-12-05 (a guest: "Returning with" said Ascend, Makers had him on Makers flight 676 — the
 // car would have gone to Customs for nothing): a guest with a car here whose Makers flight back is the other
 // operator than the car's "Returning with". Only sure name matches, cars still here; OTHER is never checked.
 // Nothing is changed: staff decide.

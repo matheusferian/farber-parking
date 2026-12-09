@@ -36,7 +36,32 @@ export function finalDest(r: PaxRow, islandLegs: PaxRow[]): string {
   }
   return to;
 }
-export type HeldCar = Candidate & { checkin?: string | null };   // check-in day, YYYY-MM-DD
+export type HeldCar = Candidate & { checkin?: string | null };
+
+// Check-in name list (owner 2026-11-06; v2-C 2026-12-09). First + last only, upper case. Accents are letters:
+// JOSÉ → JOSE (it used to become "JOS"). The time and plane are THIS person's leg (legFor): two planes under one
+// number and no way to tell = time '' (unsure, D67), never the first leg found. dest = the island they end at.
+// tail = the plane's registration (N146WM): the app shows the last two letters and the server hides the flight
+// once Spidertracks sees that plane leave. Never stored in the scan result.
+// hide_time (pós-crítica C #3): when the plane is unsure, the departure of the LAST leg that number could be —
+// used only to hide and delete the line after take-off (D63); the screen still says "Time unsure".
+export type MakersName = { name: string; flight: string; time: string; dest: string; tail: string; hide_time: string };
+export function paxName(first: string, last: string): string {
+  return `${first} ${last}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    .replace(/[\u2018\u2019`]/g, "'").replace(/[^A-Z' -]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+export function namesOf(L: Leg[], outPax: PaxRow[], islandLegs: PaxRow[] = []): MakersName[] {
+  const names: MakersName[] = [], seen = new Set<string>();
+  for (const r of outPax) {
+    const name = paxName(r.first, r.last), leg = legFor(L, r, 'out');
+    if (name.length < 3 || !name.includes(' ') || leg === undefined || seen.has(name + '|' + r.flight)) continue;
+    seen.add(name + '|' + r.flight);
+    const dest = (r.to ? finalDest(r, islandLegs) : '') || (leg ? leg.to : '');
+    const last = leg ? leg.dep : L.filter((l) => l.flight === r.flight && l.from === 'FXE').map((l) => l.dep).filter(Boolean).sort().pop() || '';
+    names.push({ name, flight: r.flight, time: leg ? leg.dep : '', dest, tail: leg ? leg.tail : '', hide_time: last });
+  }
+  return names;
+}   // check-in day, YYYY-MM-DD
 // time = FXE arrival (inbound) or FXE departure (outbound); dep = departure from the island (inbound only),
 // used by the TV to show ON THE WAY before the aircraft is in radar range (owner 2026-11-06).
 // ids (outbound only): anonymous passenger keys (changes.ts) to tell cancelled from moved between readings.
@@ -63,7 +88,7 @@ export type SyncResult = {
   followup_seen: FollowUpSeen[];
   // Owner 2026-11-06: names (first + last only) of everyone leaving FXE that day, for the check-in name
   // suggestions. NEVER stored in the scan result: makers-sync writes them to airvalet_makers_names (one day).
-  names: { name: string; flight: string; time: string; dest: string }[];
+  names: MakersName[];
 };
 
 export const isoToMdy = (iso: string) => { const [y, m, d] = iso.split('-'); return `${+m}/${+d}/${y}`; };
@@ -82,7 +107,7 @@ export function pickTrip(car: HeldCar, trips: Trip[], today: string): Trip | nul
   return near[0].t;
 }
 
-// Owner 2026-11-07: Makers books a pet as a passenger with the surname "PET" ("PET, ADAMS", "PET, DOG DUBOWITZ").
+// Owner 2026-11-07: Makers books a pet as a passenger with the surname "PET" ("PET, SAMPLE", "PET, DOG TESTOWITZ").
 // Any animal (dog, cat, bird, parrot, parakeet…) is not a person: never counted, never a name suggestion,
 // never matched to a car.
 const PET_WORD = /^(PETS?|ANIMALS?|DOGS?|PUPP(Y|IES)|K9|CANINE|CATS?|KITTEN|BIRDS?|PARROTS?|PARAKEETS?|BUDGIES?|COCKATIELS?|RABBITS?|BUNNY|FERRETS?|HAMSTERS?|TURTLES?)$/;
@@ -93,8 +118,8 @@ export function isPetRow(r: { last: string; first: string }): boolean {
 
 const mdyToIso = (mdy: string) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(mdy || ''); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : ''; };
 const samePerson = (name: string, r: PaxRow) => { const s = scoreName(name, { last: r.last, first: r.first, middle: '', pnr: '', first_origin: '' }); return !!s && s.kind !== 'surname_only'; };
-// Owner 2026-11-20 (RODERICK CIFERRI 1120-3): Makers' last-name search is exact — "CIFERRI" finds nothing when
-// the booking says "CIFERRI III". With no row for the plain surname, the same search is tried with the usual
+// Owner 2026-11-20 (RODERICK CIFTEST 1120-3): Makers' last-name search is exact — "CIFTEST" finds nothing when
+// the booking says "CIFTEST III". With no row for the plain surname, the same search is tried with the usual
 // suffixes (read-only, at most 5 more searches; `budget` caps them per robot run).
 export const LAST_SUFFIXES = ['JR', 'III', 'II', 'SR', 'IV'];
 export async function byLastAnySuffix(suite: SuiteLike, last: string, fromMdy: string, toMdy: string, budget?: { n: number }): Promise<PaxRow[]> {
@@ -129,7 +154,7 @@ export async function surnameCheck(suite: SuiteLike, car: HeldCar | undefined, s
 }
 
 // Owner 2026-11-12: View Reservation returns only 50 reservations, oldest first, so a common last name
-// (ADAMS) came back "not found". Second try: the Passenger Flight List searched by last name (no row limit).
+// (SAMPLE) came back "not found". Second try: the Passenger Flight List searched by last name (no row limit).
 // Same rules as pickTrip: our guest's flight out of FXE nearest the check-in day (±4), else the latest one
 // still away; the return date is the booked Return Date, else the next flight of that person back to FXE.
 export function tripFromFlights(car: HeldCar, rows: PaxRow[], today: string): Trip | null {
@@ -214,7 +239,7 @@ export function pagesOf(inbound: FlightSummary[], inPax: PaxRow[], date: string,
   return pages;
 }
 
-// Owner 2026-11-12 (DAVID HOCHER moved from the 11:00 to a 5 PM flight after the 6 AM reading): the quick
+// Owner 2026-11-12 (DAVID TESTER moved from the 11:00 to a 5 PM flight after the 6 AM reading): the quick
 // check every 30 minutes — only that day's flights landing at FXE and their people, matched with our cars.
 // 2 Makers searches, read-only.
 export async function runWatch(suite: SuiteLike, o: { date: string; pool: HeldCar[]; feedback: Feedback[] }): Promise<{ inbound: FlightSummary[]; match: MatchResult; ascend: AscendOut[] }> {
@@ -230,14 +255,17 @@ export async function runWatch(suite: SuiteLike, o: { date: string; pool: HeldCa
 // today AND tomorrow — that day's schedule, its arrivals at FXE (matched with our cars: who moved or cancelled)
 // and its departures (counts + anonymous keys, no names). 4 read-only searches a day; never the per-car return
 // lookups of the full run (those stay on the full runs).
-export async function runLive(suite: SuiteLike, o: { date: string; pool: HeldCar[]; feedback: Feedback[]; keySecret?: string }): Promise<{ inbound: FlightSummary[]; outbound: FlightSummary[]; match: MatchResult; ascend: AscendOut[]; warnings: string[] }> {
+// v2-C: it also returns that day's check-in names (no extra read), so the list is at most 5 minutes old.
+export async function runLive(suite: SuiteLike, o: { date: string; pool: HeldCar[]; feedback: Feedback[]; keySecret?: string }): Promise<{ inbound: FlightSummary[]; outbound: FlightSummary[]; match: MatchResult; ascend: AscendOut[]; warnings: string[]; names: MakersName[] }> {
   const warnings: string[] = [];
   const L = await suite.schedule(isoToMdy(o.date));
   const inPax = (await suite.passengers(isoToMdy(o.date), { to: 'FXE' })).filter((r) => !isPetRow(r));
   const outPax = (await suite.passengers(isoToMdy(o.date), { from: 'FXE' })).filter((r) => !isPetRow(r));
   const inbound = inboundOf(L, inPax);
-  const outbound = await departuresOf(suite, o.date, L, inPax, outPax, o.keySecret, warnings);
-  return { inbound, outbound, match: matchManifest(pagesOf(inbound, inPax, o.date, L), o.pool, o.feedback), ascend: ascendOut(L, outPax), warnings };
+  const sink: { islandLegs?: PaxRow[] } = {};
+  const outbound = await departuresOf(suite, o.date, L, inPax, outPax, o.keySecret, warnings, sink);
+  return { inbound, outbound, match: matchManifest(pagesOf(inbound, inPax, o.date, L), o.pool, o.feedback), ascend: ascendOut(L, outPax), warnings,
+    names: namesOf(L, outPax, sink.islandLegs) };
 }
 
 // Ascend flights leaving FXE with people on board, earliest first (Ascend reminders). dest = where most of them go.
@@ -270,14 +298,15 @@ export async function runSync(suite: SuiteLike, o: { date: string; today: string
   const L = await legs(o.date), inPax = await arrivals(o.date), outPax = humans(await suite.passengers(isoToMdy(o.date), { from: 'FXE' }));
   // The report can list the same person twice (both legs of one booking): count each name once.
   const inbound = inboundOf(L, inPax);
-  const outbound = await departuresOf(suite, o.date, L, inPax, outPax, o.keySecret, warnings);
+  const sink: { islandLegs?: PaxRow[] } = {};
+  const outbound = await departuresOf(suite, o.date, L, inPax, outPax, o.keySecret, warnings, sink);
   const match = matchManifest(pagesOf(inbound, inPax, o.date, L), o.pool, o.feedback);
-  return await runSyncRest(suite, o, { L, inbound, outbound, match, outPax, warnings, arrivals });
+  return await runSyncRest(suite, o, { L, inbound, outbound, match, outPax, warnings, arrivals, islandLegs: sink.islandLegs || [] });
 }
 
 // Departures from FXE that day, one line per flight, with anonymous passenger keys (changes.ts) — shared by the
 // full run and the live reading (owner 2026-12-05).
-export async function departuresOf(suite: SuiteLike, date: string, L: Leg[], inPax: PaxRow[], outPax: PaxRow[], keySecret: string | undefined, warnings: string[]): Promise<FlightSummary[]> {
+export async function departuresOf(suite: SuiteLike, date: string, L: Leg[], inPax: PaxRow[], outPax: PaxRow[], keySecret: string | undefined, warnings: string[], sink?: { islandLegs?: PaxRow[] }): Promise<FlightSummary[]> {
   const humans = (rows: PaxRow[]) => rows.filter((r) => !isPetRow(r));
   const o = { date, keySecret };
   // Departures: one line per flight (owner: destination only, no stops). Each passenger is counted once;
@@ -295,6 +324,7 @@ export async function departuresOf(suite: SuiteLike, date: string, L: Leg[], inP
       warnings.push('final destinations not read (first stop shown)');
     }
   }
+  if (sink) sink.islandLegs = islandLegs;
   const outbound: FlightSummary[] = L.filter((l) => l.from === 'FXE').map((l) => {
     const people = new Map<string, PaxRow>();
     for (const r of outPax) if (r.flight === l.flight && legFor(L, r, 'out') === l) people.set(`${r.last}|${r.first}`, r);
@@ -317,7 +347,7 @@ export async function departuresOf(suite: SuiteLike, date: string, L: Leg[], inP
 
 // The rest of the full run (surname checks, return dates of every car we hold, follow-up guests, check-in names).
 async function runSyncRest(suite: SuiteLike, o: { date: string; today: string; pool: HeldCar[]; feedback: Feedback[]; maxLookups?: number; keySecret?: string },
-  r: { L: Leg[]; inbound: FlightSummary[]; outbound: FlightSummary[]; match: MatchResult; outPax: PaxRow[]; warnings: string[]; arrivals: (iso: string) => Promise<PaxRow[]> }): Promise<SyncResult> {
+  r: { L: Leg[]; inbound: FlightSummary[]; outbound: FlightSummary[]; match: MatchResult; outPax: PaxRow[]; warnings: string[]; arrivals: (iso: string) => Promise<PaxRow[]>; islandLegs?: PaxRow[] }): Promise<SyncResult> {
   const { L, inbound, outbound, match, outPax, warnings, arrivals } = r;
   if (suite.passengersByLast) {
     let n = 0;
@@ -366,7 +396,7 @@ async function runSyncRest(suite: SuiteLike, o: { date: string; today: string; p
       }
     }
     if (!t) { not_found++; not_found_list.push({ passenger_id: car.id, ticket: car.ticket, system_name: car.name, ours: car.ret || null }); continue; }
-    // Owner 2026-11-12 (SANTIAGO ALVAREZ 1112-1: flew out today, the robot said "Makers return 11/12", staff
+    // Owner 2026-11-12 (SANTIAGO ALVTEST 1112-1: flew out today, the robot said "Makers return 11/12", staff
     // moved our 11/15 to today, and he was on no flight back): Makers can show a Return date equal to the
     // departure day on a booking with no return yet. A same-day return counts only when the person is
     // really on a flight landing at FXE that day; otherwise it is "no return booked".
@@ -401,14 +431,7 @@ async function runSyncRest(suite: SuiteLike, o: { date: string; today: string; p
     const leg = L.find((l) => l.flight === hit.flight && l.from === 'FXE');
     followup_seen.push({ passenger_id: c.id, ticket: c.ticket, system_name: c.name, direction: 'out', flight: hit.flight, route: leg ? `FXE-${leg.to}` : `FXE-${hit.to || ''}`, time: leg ? leg.dep : '' });
   }
-  const names: SyncResult['names'] = [], seenName = new Set<string>();
-  for (const r of outPax) {
-    const name = `${r.first} ${r.last}`.toUpperCase().replace(/[^A-Z' -]/g, ' ').replace(/\s+/g, ' ').trim();
-    const leg = L.find((l) => l.flight === r.flight && l.from === 'FXE');
-    if (name.length < 3 || !name.includes(' ') || !leg || seenName.has(name + '|' + r.flight)) continue;
-    seenName.add(name + '|' + r.flight);
-    names.push({ name, flight: r.flight, time: leg.dep, dest: leg.to });
-  }
+  const names = namesOf(L, outPax, r.islandLegs || []);
   return { date: o.date, inbound, outbound, match, date_diffs, no_return, not_found_list, checked, not_found, warnings, followup_seen, names };
 }
 
@@ -422,15 +445,19 @@ export type ReturnLookup =
   | { state: 'found'; ret: string; flight: string; route: string; out_date: string }
   | { state: 'no_return'; booked: string | null; out_date: string; same_day?: boolean }
   | { state: 'not_found' };
-export async function lookupReturn(suite: SuiteLike, name: string, today: string): Promise<ReturnLookup> {
+// outDate (pós-crítica C #2): the day of the flight the guest is checking in for. When given, THAT trip is read
+// (a frequent flyer's last trip came back 12/08 and was offered on 12/09 for tomorrow's flight).
+export async function lookupReturn(suite: SuiteLike, name: string, today: string, outDate?: string): Promise<ReturnLookup> {
   const toks = normTokens(name);
   if (toks.length < 2 || !suite.passengersByLast) return { state: 'not_found' };
   const rows = (await byLastAnySuffix(suite, toks[toks.length - 1], isoToMdy(addDays(today, -5)), isoToMdy(addDays(today, 120))))
     .filter((r) => !isPetRow(r) && mdyToIso(r.date) && samePerson(name, r))
     .sort((a, b) => mdyToIso(a.date).localeCompare(mdyToIso(b.date)));
   // The flight out of FXE: today first, else the nearest day before (a guest who left yesterday and parks today).
-  const outs = rows.filter((r) => r.from === 'FXE' && mdyToIso(r.date) <= addDays(today, 1) && mdyToIso(r.date) >= addDays(today, -5));
-  const out = outs.find((r) => mdyToIso(r.date) === today) || outs.filter((r) => mdyToIso(r.date) < today).pop() || outs.find((r) => mdyToIso(r.date) > today);
+  const want = outDate && /^\d{4}-\d{2}-\d{2}$/.test(outDate) && outDate >= addDays(today, -1) && outDate <= addDays(today, 2) ? outDate : '';
+  const outs = rows.filter((r) => r.from === 'FXE' && mdyToIso(r.date) <= addDays(today, want ? 2 : 1) && mdyToIso(r.date) >= addDays(today, -5));
+  const out = want ? outs.find((r) => mdyToIso(r.date) === want)
+    : outs.find((r) => mdyToIso(r.date) === today) || outs.filter((r) => mdyToIso(r.date) < today).pop() || outs.find((r) => mdyToIso(r.date) > today);
   if (!out) return { state: 'not_found' };
   const dep = mdyToIso(out.date);
   // First flight of that person landing at FXE on a LATER day. The flight list has no times, so a flight back

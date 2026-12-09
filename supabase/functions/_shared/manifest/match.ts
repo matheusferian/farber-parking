@@ -106,7 +106,7 @@ export function scoreName(sysName: string, p: ManifestPassenger): Score | null {
   if (sys.length < 2 || !last.length || !firsts.length) return null;
   const tryOrder = (sFirst: string, sRest: string[]): Score | null => {
     // Surname: every manifest surname token must find a close token among our remaining tokens
-    // ("DALY CARNELL" vs "DALY-CARNELL", "OCONNOR" vs "O CONNOR" joined below).
+    // ("DALTEST CARTEST" vs "DALTEST-CARTEST", "OCONNOR" vs "O CONNOR" joined below).
     const restJoined = sRest.join('');
     let lastS = 0;
     const lastJoined = last.join('');
@@ -124,7 +124,7 @@ export function scoreName(sysName: string, p: ManifestPassenger): Score | null {
   const a = tryOrder(sys[0], sys.slice(1));
   let b = tryOrder(sys[sys.length - 1], sys.slice(0, -1));     // typed "LAST FIRST"
   // Reversed order only when the first name also fits: our first name equal to a manifest surname
-  // ("JORDAN PREUSZ" vs "MITCHELL JORDAN") is a coincidence, not a match.
+  // ("JORDAN PRUTEST" vs "MITCHELL JORDAN") is a coincidence, not a match.
   if (b && b.kind === 'surname_only') b = null;
   if (!a) return b;
   if (!b) return a;

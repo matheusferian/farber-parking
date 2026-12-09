@@ -186,7 +186,7 @@ function offlineBuildCheckinRecord(payload, sms){
     lastAttemptAt: null,
     nextAttemptAt: null,
     lastError: null,
-    sms: sms ? { consent: !!sms.consent, auto: !!sms.auto, staff: sms.staff || null } : null,
+    sms: sms ? { consent: !!sms.consent, auto: !!sms.auto, staff: sms.staff || null, declined: !!sms.declined } : null,  // declined: v2 "No texts" (saved after upload)
     deviceId: (typeof getOfflineDeviceId === 'function') ? getOfflineDeviceId() : null,
     deviceCode: (typeof getOfflineDeviceCode === 'function') ? getOfflineDeviceCode() : '',
     localId: offlineLocalIdFromSyncId(syncId)

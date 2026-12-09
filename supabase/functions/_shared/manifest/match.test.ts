@@ -12,10 +12,10 @@ const C = (id: number, name: string, ret: string | null, extra: Partial<Candidat
 });
 
 Deno.test('normTokens drops suffixes, accents, apostrophes; splits hyphens', () => {
-  assertEquals(normTokens("Barry Flanigan Jr"), ['BARRY', 'FLANIGAN']);
+  assertEquals(normTokens("Barry Flantest Jr"), ['BARRY', 'FLANTEST']);
   assertEquals(normTokens("DAVID O'CONNOR"), ['DAVID', 'OCONNOR']);
-  assertEquals(normTokens('Daly - Carnell'), ['DALY', 'CARNELL']);
-  assertEquals(normTokens('José Gonçalves III'), ['JOSE', 'GONCALVES']);
+  assertEquals(normTokens('Daltest - Cartest'), ['DALTEST', 'CARTEST']);
+  assertEquals(normTokens('José Gonçtest III'), ['JOSE', 'GONCTEST']);
 });
 
 Deno.test('typos in our system still match, and the manifest spelling is suggested', () => {
@@ -28,41 +28,41 @@ Deno.test('typos in our system still match, and the manifest spelling is suggest
 });
 
 Deno.test('exact names, suffix only differs → no correction offered', () => {
-  const r = matchManifest([page('2113', 'N146WM', '11:01', [P('FLANIGAN JR', 'BARRY', 'SEAN')])], [C(1, 'BARRY FLANIGAN', '11/6/2026')], []);
+  const r = matchManifest([page('2113', 'N146WM', '11:01', [P('FLANTEST JR', 'BARRY', 'SEAN')])], [C(1, 'BARRY FLANTEST', '11/6/2026')], []);
   assertEquals(r.matches[0].kind, 'exact');
   assertEquals(r.matches[0].suggest_name, null);
 });
 
 Deno.test('nickname and middle name', () => {
-  assertEquals(scoreName('MIKE ROWE', P('ROWE', 'MICHAEL'))?.kind, 'nickname');
-  assert((scoreName('SEAN FLANIGAN', P('FLANIGAN', 'BARRY', 'SEAN'))?.score ?? 0) > 0.9);
+  assertEquals(scoreName('MIKE ROWETEST', P('ROWETEST', 'MICHAEL'))?.kind, 'nickname');
+  assert((scoreName('SEAN FLANTEST', P('FLANTEST', 'BARRY', 'SEAN'))?.score ?? 0) > 0.9);
 });
 
 Deno.test('a different person with the same surname is only "surname_only", never typo', () => {
-  assertEquals(scoreName('SHANNON WOODWARD', P('WOODWARD', 'THOMAS'))?.kind, 'surname_only');
+  assertEquals(scoreName('SHANNON WOODSAMPLE', P('WOODSAMPLE', 'THOMAS'))?.kind, 'surname_only');
   assertEquals(scoreName('PAUL SMITH', P('JONES', 'PAUL')), null);
 });
 
 Deno.test('family on one flight: each passenger gets the right row', () => {
-  const pg = page('2113', 'N146WM', '11:01', [P('WOODWARD', 'THOMAS'), P('WOODWARD', 'SHANNON', 'ADAMS')]);
-  const r = matchManifest([pg], [C(1, 'SHANNON WOODWARD', '11/6/2026'), C(2, 'TOMMY WOODWARD', '11/6/2026')], []);
+  const pg = page('2113', 'N146WM', '11:01', [P('WOODSAMPLE', 'THOMAS'), P('WOODSAMPLE', 'SHANNON', 'SAMPLE')]);
+  const r = matchManifest([pg], [C(1, 'SHANNON WOODSAMPLE', '11/6/2026'), C(2, 'TOMMY WOODSAMPLE', '11/6/2026')], []);
   const by = Object.fromEntries(r.matches.map((m) => [m.passenger_id, m.manifest_name]));
-  assertEquals(by[1], 'SHANNON WOODWARD');
-  assertEquals(by[2], 'THOMAS WOODWARD');
+  assertEquals(by[1], 'SHANNON WOODSAMPLE');
+  assertEquals(by[2], 'THOMAS WOODSAMPLE');
 });
 
 Deno.test('the 11/06 case: early return, ok, delivered, missing, tail + time suggestions', () => {
   const pages = [
-    page('4687', 'N740RV', '11:00', [P('TAYLOR', 'ALEX', 'ALVIN'), P('PRICE', 'TOM', 'ANTHONY'), P('DURANT', 'MICHAEL')]),
-    page('1534', 'N740RV', '17:00', [P('ENSTONE', 'ROBERTA', '', 'FXE'), P('ENSTONE', 'ELLA', 'MARION', 'FXE')], { route: 'TYM-FXE' }),
-    page('9949', 'N310CH', '16:00', [P('ALTMAN', 'WILLIAM', 'JOSEPH', 'FXE'), P('ALTMAN', 'DANA', 'MARIE', 'FXE')], { ascend_mark: true }),
+    page('4687', 'N740RV', '11:00', [P('TAYTEST', 'ALEX', 'ALVIN'), P('PRICETEST', 'TOM', 'ANTHONY'), P('DURTEST', 'MICHAEL')]),
+    page('1534', 'N740RV', '17:00', [P('SAMPLESTONE', 'ROBERTA', '', 'FXE'), P('SAMPLESTONE', 'ELLA', 'MARION', 'FXE')], { route: 'TYM-FXE' }),
+    page('9949', 'N310CH', '16:00', [P('ALTSAMPLE', 'WILLIAM', 'JOSEPH', 'FXE'), P('ALTSAMPLE', 'DANA', 'MARIE', 'FXE')], { ascend_mark: true }),
   ];
   const cands = [
-    C(1, 'ALEX TAYLOR', '11/6/2026', { status: 'DELIVERED', deldate: '11/6/2026', return_flight: 'RV' }),
-    C(2, 'TOM PRICE', '11/9/2026'),                                    // early return
-    C(3, 'ELLA ENSTONE', '11/6/2026', { return_flight: 'RV' }),        // ok, flight already right
-    C(4, 'WILLIAM ALTMAN', '11/6/2026', { return_operator: 'ASCEND' }),
-    C(5, 'GRACE HOLT', '11/6/2026'),                                   // expected today, not on any list
+    C(1, 'ALEX TAYTEST', '11/6/2026', { status: 'DELIVERED', deldate: '11/6/2026', return_flight: 'RV' }),
+    C(2, 'TOM PRICETEST', '11/9/2026'),                                    // early return
+    C(3, 'ELLA SAMPLESTONE', '11/6/2026', { return_flight: 'RV' }),        // ok, flight already right
+    C(4, 'WILLIAM ALTSAMPLE', '11/6/2026', { return_operator: 'ASCEND' }),
+    C(5, 'GRACE HOLTTEST', '11/6/2026'),                                   // expected today, not on any list
     C(6, 'OLD GUEST', '11/6/2026', { status: 'DELIVERED', deldate: '11/1/2026' }),
   ];
   const r = matchManifest(pages, cands, []);
@@ -96,11 +96,11 @@ Deno.test('unknown registration is kept whole', () => {
 });
 
 Deno.test('a typo on the manifest (digit) never becomes a name correction', () => {
-  const r = matchManifest([page('882', 'N310CH', '11:21', [P('BAKER', '7RACY', 'HILTON')])], [C(1, 'TRACY BAKER', '11/6/2026')], []);
+  const r = matchManifest([page('882', 'N310CH', '11:21', [P('BAKERTEST', '7RACY', 'HILLTEST')])], [C(1, 'TRACY BAKERTEST', '11/6/2026')], []);
   assertEquals(r.matches[0].passenger_id, 1);
   assertEquals(r.matches[0].suggest_name, null);
 });
 
 Deno.test('our first name equal to a manifest surname is not a match', () => {
-  assertEquals(matchManifest([page('413', 'N624JR', '14:15', [P('JORDAN', 'MITCHELL')])], [C(1, 'JORDAN PREUSZ', '11/8/2026')], []).matches.length, 0);
+  assertEquals(matchManifest([page('413', 'N624JR', '14:15', [P('JORDAN', 'MITCHELL')])], [C(1, 'JORDAN PRUTEST', '11/8/2026')], []).matches.length, 0);
 });
