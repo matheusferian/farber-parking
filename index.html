@@ -5488,6 +5488,7 @@ async function vsConfirmClockOut(){
     showMsg(escapeHTML(shift?shift.valet_name:'Valet')+' clocked out!');
     vsCloseClockOut();
     await vsLoadActive();
+    if(_crAfterClockOut){ _crAfterClockOut=false; crReloadValets(); }
   }catch(e){
     console.error('vsConfirmClockOut error',e);
     showMsg('Clock Out failed: '+e.message,true);
@@ -18546,6 +18547,7 @@ async function crLoadAutoData(){
     var shifts=await vsRes.json();
     _crValets=shifts.map(function(s){
       return{
+        id:s.id,
         name:s.valet_name||'',
         time_in:vsExtractTime(s.clock_in_at),
         time_out:s.clock_out_at?vsExtractTime(s.clock_out_at):'',
@@ -18587,6 +18589,21 @@ async function crLoadAutoData(){
   crUpdateTotal();
 }
 
+function crClockOut(id){
+  var v=_crValets.find(function(x){return x.id===id;}); if(!v) return;
+  if(!_vsShifts.some(function(s){return s.id===id;})) _vsShifts.push({id:id, valet_name:v.name});
+  _crAfterClockOut=true; vsStartClockOut(id);
+}
+var _crAfterClockOut=false;
+async function crReloadValets(){
+  try{
+    var r=await fetch(SUPABASE_URL+'/rest/v1/valet_shifts?business_date=eq.'+_crBusinessDate+'&order=clock_in_at.asc',{headers:sbHeaders()});
+    if(!r.ok) return;
+    _crValets=(await r.json()).map(function(s){ return {id:s.id,name:s.valet_name||'',time_in:vsExtractTime(s.clock_in_at),time_out:s.clock_out_at?vsExtractTime(s.clock_out_at):'',active:!s.clock_out_at}; });
+    _crHasActiveShifts=_crValets.some(function(v){return v.active;}); _crValetsError=false;
+    crRenderValets();
+  }catch(e){}
+}
 function crRenderValets(){
   var wrap=document.getElementById('crValetsList');
   if(!wrap) return;
@@ -18621,6 +18638,10 @@ function crRenderValets(){
   if(_crHasActiveShifts){
     var activeNames=_crValets.filter(function(v){return v.active;}).map(function(v){return v.name;});
     document.getElementById('crValetWarningText').textContent=activeNames.join(', ')+' still clocked in. Clock out before closing.';
+    // v279 (critic 9 P2-2): clock out right here, same sheet as New Entry → Valet (no detour).
+    var act=_crValets.filter(function(v){return v.active&&v.id!=null;}), bw=document.getElementById('crValetOutBtns');
+    if(!bw){ bw=document.createElement('div'); bw.id='crValetOutBtns'; bw.className='cr-vout'; warn.appendChild(bw); }
+    bw.innerHTML=act.map(function(v){ return '<button type="button" class="cr-vout-b" onclick="crClockOut('+Number(v.id)+')">Clock out '+escapeHTML(v.name)+'</button>'; }).join('');
     warn.style.display='';
   }else{
     warn.style.display='none';
