@@ -475,6 +475,19 @@
   }
   // Owner 2026-11-21 (Bonutti: father + daughter, 2 cars, one phone): the guest's other cars still with us,
   // same phone. Facts only (car, pickup, return, flight, ticket); requests and chat stay on this pass.
+  // Per-guest notice box (owner 2026-12-09: after-hours pickup by lockbox). Only this guest's own
+  // text from the server; the video link must be our public guest-media bucket, nothing else.
+  var NOTICE_VIDEO_RE = /^https:\/\/sfewtirvqhrpanwhbchd\.supabase\.co\/storage\/v1\/object\/public\/guest-media\/[A-Za-z0-9_-]{6,64}\.mp4$/;
+  function noticeBox(p) {
+    var n = p.notice;
+    if (!n || typeof n.title !== 'string' || typeof n.body !== 'string') return '';
+    var v = typeof n.video_url === 'string' && NOTICE_VIDEO_RE.test(n.video_url) ? n.video_url : '';
+    return '<section class="card notice" aria-label="' + esc(n.title) + '"><h2 class="notice-t">' + esc(n.title) + '</h2>' +
+      '<p class="note-text">' + esc(n.body) + '</p>' +
+      (v ? '<a class="btn primary green" href="' + esc(v) + '" target="_blank" rel="noopener">\u25B6\uFE0E ' + esc(n.video_label || 'Watch the video') + '</a>' : '') +
+      '</section>';
+  }
+
   function otherCars(p) {
     var list = Array.isArray(p.other_cars) ? p.other_cars : [];
     if (!list.length) return '';
@@ -574,6 +587,7 @@
     var p = pass, done = p.status === 'DELIVERED';
     setHero(p);
     var html = '<main>';
+    html += noticeBox(p);
     html += passCard(p);
     html += otherCars(p);
     if (p.lockbox && !done && p.status !== 'CUSTOMS_CONFIRMED') html += '<button class="btn primary green" type="button" data-open="lockbox">View after-hours pickup instructions</button>';
