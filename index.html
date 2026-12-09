@@ -13912,7 +13912,7 @@ async function liveRefreshData(){
       var oldRaw = L.raw || {}, nextRaw = {}, rows = [], idx = {}, n0 = Object.keys(oldRaw).length;
       changed = !L.raw || n0 !== raw.length;
       L.raw = oldRaw;
-      raw.forEach(function(r){ var j = JSON.stringify(r); nextRaw[r.id] = j; if(!changed && liveRawStr(r.id) !== j) changed = true; });
+      raw.forEach(function(r){ nextRaw[r.id] = r; if(!changed && liveRawStr(r.id) !== JSON.stringify(r)) changed = true; });   // kept as objects: text only when compared (memory)
       if(changed){ rows = raw.map(mapPassengerRow); rows.forEach(function(r, i){ idx[r.id] = i; }); L.rows = rows; L.idx = idx; }
       L.raw = nextRaw; L.fullAt = Date.now(); L.active = null; L.activeAt = Date.now();
       L.maxUpd = -Infinity; raw.forEach(liveNoteUpd);
