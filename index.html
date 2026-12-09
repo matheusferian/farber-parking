@@ -139,7 +139,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v277</div>
+  <div class="sb-version" id="sbVersion">AirValet v278</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -3941,10 +3941,12 @@ function finRender(arrived){
   var miss = _fin.at ? _finLast.filter(function(r){ return !_fin.have[r.id]; }) : [];
   if (!miss.length) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
-  box.innerHTML = miss.slice(0, 3).map(function(r){
+  // v278 (owner 12/09, 5 cars at once): every car without a rear photo is listed, full name, compact rows when many.
+  box.classList.toggle('fin-many', miss.length > 2);
+  box.innerHTML = miss.map(function(r){
     return '<div class="fin"><div class="fin-ic" aria-hidden="true"><i class="fa-solid fa-camera" aria-hidden="true"></i></div><div class="fin-t"><b>' + escapeHTML((r.ticket || '') + ' · ' + (r.name || '')) + '</b><span>Finish check-in: rear photo missing</span></div>'
       + '<button type="button" class="fin-go" onclick="finTake(' + r.id + ')">Take photo</button></div>';
-  }).join('') + (miss.length > 3 ? '<p class="fin-more">+' + (miss.length - 3) + ' more without a rear photo</p>' : '')
+  }).join('')
     + '<input type="file" id="finIn" accept="image/*" capture="environment" hidden>';
   var inp = document.getElementById('finIn');
   inp.onchange = function(){ var f = inp.files && inp.files[0]; inp.value = ''; if (f && _fin.pid) finUpload(_fin.pid, f); };
