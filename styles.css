@@ -4117,7 +4117,9 @@ body:not(.tv-active) #netStatusIndicator[data-net="nosrv"]{background:var(--st-t
 body:not(.tv-active) #netStatusIndicator[data-net="off"]{background:var(--st-late-bg)!important;color:var(--st-late)!important;}
 body:not(.tv-active) #syncStatus{font:400 15px/20px var(--ui)!important;color:var(--l2)!important;}
 body:not(.tv-active) #syncStatus .av-dot{color:var(--ok);font-size:8px;vertical-align:2px;margin-right:2px;}
-body:not(.tv-active) .fta-wrap{top:var(--fta-top,56px);}
+/* v2-A7 (critique D2): "Flight changed" scrolls away with the page again, as in v268. Since A3 made sticky work
+   (overflow-x:clip) it stuck under the bar: 1 alert = 202 px, 2 alerts = half the iPhone, and it hid Today/Tomorrow/Late. */
+body:not(.tv-active) .fta-wrap{position:static;top:auto;}
 /* New check-in lives in the bar now: the floating New Entry button would be a second "+" */
 body:not(.tv-active) .fab{display:none!important;}
 
@@ -4143,8 +4145,10 @@ body:not(.tv-active) .sidebar-brand .sb-name{font:700 20px/25px var(--display);c
 body:not(.tv-active) .nav-backdrop{background:rgba(14,14,13,.32);}
 /* iPhone: the More tab opens the menu, so the ☰ in the bar is not needed there */
 @media (max-width:700px){ body:not(.tv-active) .hamburger-btn{display:none;} body:not(.tv-active) .tabs{width:min(320px,86vw);} }
-/* iPad landscape (>= 1024 pt): the sidebar stays open; ☰ folds it away (saved per device) */
-@media (min-width:1024px){
+/* Fixed sidebar only from 1366 pt (iPad Pro 12.9" landscape, Mac). v2-A7 (critique D1): at 1180 / 1133 the 280 pt
+   sidebar narrowed the Kiosk cards from 352 to 259 pt and "HANGAR xx" ran over the flight time on 20 of 27 cards.
+   Below 1366 the menu is the ☰ drawer, as in v268. ☰ folds the fixed one away (saved per device). */
+@media (min-width:1366px){
   body:not(.tv-active){padding-left:280px;}
   body:not(.tv-active) .tabs{transform:none;box-shadow:none;z-index:90;}
   body:not(.tv-active) .nav-backdrop{display:none!important;}

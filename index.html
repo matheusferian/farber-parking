@@ -4276,12 +4276,12 @@ function closeSidebarDrawer(){
   document.getElementById('navBackdrop').classList.remove('on');
 }
 function toggleSidebarDrawer(){
-  // v2-A: iPad landscape (>=1024 pt) has a fixed sidebar; the menu button folds it away / back (per device).
+  // v2-A: from 1366 pt the sidebar is fixed; the menu button folds it away / back (per device). Below: drawer.
   if(navSidebarMode()){ navSidebarCollapse(!document.body.classList.contains('sb-collapsed')); return; }
   if(document.querySelector('.tabs').classList.contains('open')) closeSidebarDrawer();
   else openSidebarDrawer();
 }
-function navSidebarMode(){ return window.matchMedia('(min-width:1024px)').matches && !(typeof isTvMode==='function'&&isTvMode()); }
+function navSidebarMode(){ return window.matchMedia('(min-width:1366px)').matches && !(typeof isTvMode==='function'&&isTvMode()); }
 function navSidebarCollapse(on){
   document.body.classList.toggle('sb-collapsed', !!on);
   try{ localStorage.setItem('av_sb_collapsed', on?'1':'0'); }catch(e){}
