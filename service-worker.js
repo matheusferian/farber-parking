@@ -165,7 +165,8 @@
 // v280: Tesla key (card with us / phone key on Makers iPhone / guest kept it) at check-in and on the car card; prints in the notes (owner 12/09).
 // v281: arrival reminders on iPhone/iPad — Mark Ready ~2 h before a Makers leg lands, Welcome Back ~15 min before (one tap, never automatic) (owner 12/09).
 // v282: No date clears the return date (flight cancelled); Return tappable on every car card; 'Cancel all links'; pass-link texts follow SRV_ON.keep_links (owner 12/09).
-var CACHE_VERSION = 'v282';
+// v283: SRV_ON.keep_links on (20261177 live) — pass-link texts say old links keep working.
+var CACHE_VERSION = 'v283';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [

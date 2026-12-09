@@ -140,7 +140,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v282</div>
+  <div class="sb-version" id="sbVersion">AirValet v283</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -9313,7 +9313,7 @@ function ci2Close(){
 var _mkNames = { at: 0, list: [], busy: false, v2: null, ver: '' };
 // v279 (critic 8): server features that need a migration not yet applied in prod. false = the app never calls them
 // (no red 404 in the console). Flip to true in the version that ships right after the migration is applied.
-var SRV_ON = { names_v2: false /* 20261172 */, travelers: false /* 20261173 */, sms_decline: false /* 20261171 */, keep_links: false /* 20261177: a new pass link no longer kills the old one */ };
+var SRV_ON = { names_v2: false /* 20261172 */, travelers: false /* 20261173 */, sms_decline: false /* 20261171 */, keep_links: true /* 20261177 LIVE 12/09 (owner: "pode fazer o keep-links agora"): a new pass link no longer kills the old one */ };
 // The note shown before a new pass link is made (owner 12/09: option 1, old links keep working once 20261177 is applied).
 function passOldLinkNote(){ return SRV_ON.keep_links ? ' Links sent before keep working.' : ' If a link was sent before, that old link stops opening.'; }
 var MK_NAMES_TTL = 2 * 60000;
