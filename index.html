@@ -13791,7 +13791,7 @@ async function confirmPrintUpdatedKeyCopy(id){
 // with the save (return=representation) goes straight into the list, and the light refresh (the 30 s one) runs
 // a moment later in the background for anything a database trigger changed. The full table still comes with the
 // Refresh button, when the app opens and every 10 min (HISTORICO D132). SAVE_LIGHT=false = the old behavior.
-var SAVE_LIGHT = true;
+var SAVE_LIGHT = false; // HISTORICO D133: off until the owner approves (light save measured 5.3 s → 0.5 s on a slow network).
 function liveApplyRows(rows){
   if(!Array.isArray(rows)) rows = rows ? [rows] : [];
   var L = _liveData, n = 0;
