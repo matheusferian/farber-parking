@@ -302,6 +302,12 @@ function keyCopyRows(r, o, fit) {
   var nw = tagWrap(n, half);
   if (nw.length && nw.length <= 2 && n.split(/\s+/).every(function(w){ return w.length <= half; })) nw.forEach(function(l){ out.push({ L: [A(l, { w: 2, h: nameH, em: 1 })] }); });
   else out = out.concat(lines(n, { h: Math.min(nameH, 2), em: 1 }));
+  // Owner 2026-12-09 ("sim, linha nova"): the time the guest LEAVES (Makers flight picked at check-in), big, its own
+  // line under the name. The return bar below stays exactly as it was (D86); the return time rule (D89) is untouched.
+  if (r.out_ms != null && typeof mkTime12 === 'function') {
+    var ow = typeof mkDayWord === 'function' ? mkDayWord({ depMs: r.out_ms }, o.now.getTime()) : 'Today';
+    out.push(gap(4), { L: [B('LEAVES ' + (ow === 'Today' ? '' : ow.toUpperCase() + ' ')), A(mkTime12(r.out_ms), { w: 2, h: bigH, em: 1 })] });
+  }
   out.push(gap(8));
   var d = tagDate(r.ret), tm = tagTime(r.departure_time);
   var rl = d ? d.label + (d.year !== o.now.getFullYear() ? ' ' + d.year : '') : 'NO DATE';

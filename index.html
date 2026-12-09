@@ -10798,8 +10798,10 @@ function ci2ReprintOutside(e){ var w = e.target.closest && e.target.closest('.ci
 function ci2PrintRec(){
   var r = data.find(function(x){ return x.id === _ci.id; });
   // The tags follow the card (also offline, where details are not saved yet).
-  if (r) return Object.assign({}, r, { loc: _ci.hangar || r.loc, car: ci2VehCar() || r.car, color: _ci.color || r.color });
-  return { ticket: _ci.ticket, name: ci2El('ci2Who').textContent.split(' · ')[0], phone: ci2El('ci2Phone').value.trim(), ret: _ci.ret ? d2us(_ci.ret) : '',
+  // v279 (owner 12/09 "sim, linha nova"): the Makers flight the guest is LEAVING on prints on the key tag (check-in only; not saved).
+  var outMs = _ci.mkPick && _ci.mkPick.row && _ci.mkPick.row.depMs != null ? _ci.mkPick.row.depMs : null;
+  if (r) return Object.assign({}, r, { loc: _ci.hangar || r.loc, car: ci2VehCar() || r.car, color: _ci.color || r.color, out_ms: outMs });
+  return { out_ms: outMs, ticket: _ci.ticket, name: ci2El('ci2Who').textContent.split(' · ')[0], phone: ci2El('ci2Phone').value.trim(), ret: _ci.ret ? d2us(_ci.ret) : '',
                 car: ci2VehCar(), color: _ci.color, loc: _ci.hangar, return_operator: _ci.other ? 'OTHER' : _ci.op, carwash_status: _ci.wash || null };
 }
 async function ci2Print(which){

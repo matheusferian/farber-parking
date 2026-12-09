@@ -252,3 +252,16 @@ test('#8 check-in wiring: chips on the first screen (Kiosk guest step), saved af
   // never required: Next / consent / Print do not look at it
   for (const f of ['function kioskNeSyncNext(', 'function ci2Need(']) assert.ok(!/trv/i.test(between(f, '\n}\n')), f);
 });
+
+test('v279: key tag prints LEAVES <time> under the name when a Makers flight was picked; nothing else changes', () => {
+  const c = { console }; vm.createContext(c); vm.runInContext(utils, c);
+  const base = { name: 'JOHN FAKERSON', ret: '12/12/2026', loc: 'HANGAR 19', ticket: '1209-9', return_operator: 'MAKERS' };
+  const o = { now: new Date(2026, 11, 9, 6, 0) }, fit = { big: 3, retH: 2, obs: 3 };
+  const txt = rows => rows.filter(x => x.L).map(x => x.L.map(s => s.t).join('')).join('\n');
+  const withOut = txt(c.keyCopyRows({ ...base, out_ms: new Date(2026, 11, 9, 6, 45).getTime() }, o, fit));
+  const without = txt(c.keyCopyRows(base, o, fit));
+  assert.match(withOut, /LEAVES 6:45 AM/);
+  assert.doesNotMatch(without, /LEAVES/);
+  assert.equal(withOut.replace(/\nLEAVES 6:45 AM/, ''), without);
+  assert.match(txt(c.keyCopyRows({ ...base, out_ms: new Date(2026, 11, 10, 7, 5).getTime() }, o, fit)), /LEAVES TOMORROW 7:05 AM/);
+});
