@@ -5974,7 +5974,7 @@ function renderInboxList(){
   });
   box.innerHTML = rows.length ? rows.map(function(c){
     var p = paxById(c.passenger_id) || {}, blk = smsTextBlock(p, c);
-    var tags = (c.opted_out ? '<span class="ibx-tag bad">Opted out</span>' : blk && blk.code === 'ASKED_STOP' ? '<span class="ibx-tag bad">Asked to stop</span>' : blk && blk.code === 'NO_TEXTS' ? '<span class="ibx-tag">No texts</span>' : '') +
+    var tags = (c.opted_out ? '<span class="ibx-tag bad">Opted out</span>' : blk && blk.code === 'ASKED_STOP' ? '<span class="ibx-tag bad">Asked to stop</span>' : blk && blk.code === 'NO_TEXTS' ? '<span class="ibx-tag">No texts</span>' : !blk && c.last_direction === 'inbound' && smsLooksOptOut(c.last_body) ? '<span class="ibx-tag warn">Looks like an opt-out</span>' : '') +
       (_returnReviews.some(function(v){ return v.passenger_id === c.passenger_id; }) ? '<span class="ibx-tag warn">Return changed</span>' : '') +
       (_ibx.alerts.some(function(a){ return a.passenger_id === c.passenger_id; }) ? '<span class="ibx-tag bad">Text not delivered</span>' : '');
     var unread = c.unread_count > 0;
@@ -6457,7 +6457,7 @@ function qrOpen(pid){
   b.innerHTML = '<p class="qr-note">Tap one to put it in the message box. Nothing is sent until you tap Send.</p><div class="dev-grp">' +
     (_qr.list.length ? _qr.list.map(function(q, i){
       var n = smsFinalBody(smsStripPrefix(q.text), true).length;
-      return '<button type="button" class="qr-row" onclick="useQuickReply(' + pid + ',qrText(' + i + '));qrClose()"><b>' + (q.icon ? '<i class="fa-solid ' + q.icon + '" aria-hidden="true"></i> ' : '') + escapeHTML(q.label) + '</b><span>' + escapeHTML(q.text) + '</span><small>' + n + ' characters</small></button>';
+      return '<button type="button" class="qr-row" onclick="useQuickReply(' + pid + ',qrText(' + i + '));qrClose()"><b>' + (q.icon ? '<i class="fa-solid ' + q.icon + '" aria-hidden="true"></i> ' : '') + escapeHTML(q.label) + '</b><span>' + escapeHTML(smsFinalBody(smsStripPrefix(q.text), true)) + '</span><small>' + n + ' characters</small></button>';
     }).join('') : '<div class="ibx-empty">No quick reply fits this car.</div>') + '</div>' +
     (tplCanEdit() ? '<button type="button" class="qr-edit" onclick="qrClose();tplOpen()"><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Edit templates</button>' : '');
   document.getElementById('qrOv').classList.add('on');
@@ -6637,6 +6637,7 @@ function tplBack(){
 function tplSyncBar(){
   var ed = document.getElementById('tplOv').classList.contains('ed') && window.innerWidth <= 700;
   document.getElementById('tplBackTx').textContent = ed ? 'Templates' : 'Messages';
+  document.getElementById('tplTitle').textContent = ed ? (_tpl.ed && _tpl.ed.id ? 'Edit template' : 'New template') : 'Templates';
   document.getElementById('tplNewBtn').hidden = !_tpl.installed || ed;
 }
 function tplStatusChip(t){
