@@ -115,7 +115,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <div class="tab-group-label">Operations</div>
   <div class="tab" data-t="all" onclick="resetAllPassengersDefaults()"><i class="fa-solid fa-users"></i><span>All Passengers</span><span class="tbadge" id="ball">0</span></div>
   <div class="tab" data-t="guests" onclick="guestsOpenTab()"><i class="fa-solid fa-address-book"></i><span>Passengers</span></div>
-  <div class="tab on" data-t="day" data-title="Cars"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span><span class="tbadge red" id="bday">!</span></div>
+  <div class="tab on" data-t="day" data-title="Cars"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span><span class="tbadge red" id="bday">!</span><span class="tbadge arr-tb" id="barr" title="Arrival steps to do" hidden></span></div>
   <div class="tab" data-t="hangars" data-action="1" onclick="hgOpen()"><i class="fa-solid fa-warehouse"></i><span>Cars by Hangar</span></div>
   <div class="tab" data-t="makers" data-action="1" onclick="mfOpen()"><i class="fa-solid fa-plane-arrival"></i><span>Makers Flights</span></div>
   <!-- Owner 2026-12-09 (RESUMO_TDAH #13 → "vamos fazer"): Tasks left the menu and the screens (no entry anywhere; CSS
@@ -596,7 +596,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
 <!-- iPhone tab bar (owner 2026-11-20): the things the team does all day, one tap, thumb reach.
      v2-A7: Cars · Search · New (+, center) · Messages · More. On iPad New check-in sits next to the page title (v276). -->
 <nav class="ibar" id="iBar" aria-label="Main" hidden>
-  <button type="button" data-go="day"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span></button>
+  <button type="button" data-go="day"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span><em id="iBarArr" hidden></em></button>
   <button type="button" data-go="all"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Search</span></button>
   <!-- v2-A7 (critique D5): New back in the thumb zone, as in v269, until the owner picks (shots/A/D5_opcoes.png) -->
   <button type="button" data-go="new" class="ibar-new" aria-label="New check-in"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>New</span></button>
@@ -21294,7 +21294,7 @@ function arrItems(){
 function arrWbDue(id){
   for (var i = 0; i < (_arr.items || []).length; i++) {
     var it = _arr.items[i];
-    if (it.wb.some(function(r){ return r.id === id; })) return true;
+    if (it.wb.some(function(r){ return r.id === id; })) return !it.wbLocked;   // locked = the strip waits too
     if (it.notReady.some(function(r){ return r.id === id; })) return false;
   }
   return null;
@@ -21338,14 +21338,20 @@ function arrRender(fromPoll){
   }).join('');
   if (_arr.loose.length) html += '<div class="arr-loose"><i class="fa-solid fa-circle-question" aria-hidden="true"></i> Back today with Makers, no flight linked yet: ' + arrNames(_arr.loose) + '</div>';
   if (_arr.err) html += '<div class="arr-loose">Could not read ' + _arr.err + ' Valet Pass ' + (_arr.err === 1 ? 'status' : 'statuses') + ' — retrying.</div>';
+  // Badge on "Cars" (iPhone bottom bar + iPad side menu): seen from any screen, not only the Dashboard.
+  var todo = items.reduce(function(n, it){ return n + it.notReady.length + it.cusOpen.length + (it.wbLocked ? (it.wb.length ? 1 : 0) : it.wb.length); }, 0);
+  [document.getElementById('iBarArr'), document.getElementById('barr')].forEach(function(b){ if (b) { b.hidden = !todo; b.textContent = todo ? String(todo) : ''; } });
+  // Each new step (Ready, Welcome Back) beeps once when the alert sound is on (same switch as new messages).
+  _arr.beeps = _arr.beeps || {};
+  var fresh = false;
+  items.forEach(function(it){
+    if ((it.notReady.length || it.cusOpen.length) && !_arr.beeps[it.k + '|r']) { _arr.beeps[it.k + '|r'] = 1; fresh = true; }
+    if (it.wb.length && !it.wbLocked && !_arr.beeps[it.k + '|w']) { _arr.beeps[it.k + '|w'] = 1; fresh = true; }
+  });
+  if (fresh) { try { if (localStorage.getItem('airvalet_alert_sound') === '1' && typeof vpBeep === 'function') vpBeep(); } catch(e) {} }
   if (!html) { box.hidden = true; box.innerHTML = ''; box.removeAttribute('data-v'); return; }
   box.hidden = false;
-  if (box.getAttribute('data-v') !== html) {
-    // A new Welcome Back step: one short beep when the alert sound is on (same switch as new messages).
-    var ready = items.filter(function(it){ return it.wb.length && !it.wbLocked; }).map(function(it){ return it.k; }).join(',');
-    if (ready && ready !== _arr.beeped) { _arr.beeped = ready; try { if (localStorage.getItem('airvalet_alert_sound') === '1' && typeof vpBeep === 'function') vpBeep(); } catch(e) {} }
-    box.innerHTML = html; box.setAttribute('data-v', html);
-  }
+  if (box.getAttribute('data-v') !== html) { box.innerHTML = html; box.setAttribute('data-v', html); }
 }
 function arrList(list){ return list.map(function(r){ return '• ' + (r.name || '') + (r.ticket ? ' #' + r.ticket : ''); }).join('\n'); }
 async function arrMarkReady(i){
@@ -21852,7 +21858,7 @@ function tvMakersTickerHtml(todayKey, tomorrowKey){
     bits.push('Next departure <b>'+tm.t+' '+tm.ap+'</b> · '+escapeHTML(tvMakersDests(nx).place)+' · '+escapeHTML(tvMakersTailSuffix(nx.tail))); }
   tv4InboundLegs().forEach(function(L){
     if(L.st.k === 'live') bits.push(escapeHTML(L.tail)+' from '+escapeHTML(L.place)+' · <b>LIVE</b> · ETA '+(L.st.eta != null ? L.st.eta+' min' : 'soon'));
-    else if(L.st.k === 'way') bits.push(escapeHTML(L.tail)+' from '+escapeHTML(L.place)+' · <b>ON THE WAY</b> · lands '+L.arr12);
+    else if(L.st.k === 'way') bits.push(escapeHTML(L.tail)+' from '+escapeHTML(L.place)+' · <b>NOT SEEN YET</b> · due '+L.arr12);   // owner 12/09: no satellite = not proven flying
     else if(L.st.k === 'landed') bits.push(escapeHTML(L.tail)+' from '+escapeHTML(L.place)+' · <b>LANDED</b>');
   });
   var m = tvMakersFlights(tvMakersDay(tomorrowKey));
@@ -22221,7 +22227,9 @@ function tv4LegFacts(L){
   var st = L.st, s, meta = [];
   if(st.k === 'live'){ s = '<span class="tv4-fst tv4-live"><i></i>LIVE</span>';
     meta.push('<span class="tv4-eta">ETA <b>'+(st.eta != null ? st.eta+' min' : 'soon')+'</b></span>'); meta.push('<b>'+st.nm+' nm</b> out'); }
-  else if(st.k === 'way'){ s = '<span class="tv4-fst tv4-way"><i></i>ON THE WAY</span>'; meta.push('<span class="tv4-eta">lands <b>'+L.arr12+'</b></span>'); meta.push('left <b>'+L.dep12+'</b>'); }
+  // Owner 2026-12-09: only the satellite / radar proves a plane is flying. Past its departure time with no
+  // signal it is "NOT SEEN YET" (it may still be on the island), never "ON THE WAY".
+  else if(st.k === 'way'){ s = '<span class="tv4-fst tv4-wait">NOT SEEN YET</span>'; meta.push('<span class="tv4-eta">due to land <b>'+L.arr12+'</b></span>'); meta.push('due to leave <b>'+L.dep12+'</b>'); }
   else if(st.k === 'landed'){ s = st.stage === 'taxi' ? '<span class="tv4-fst tv4-taxi"><i></i>COMING TO HANGAR 19</span>'
       : '<span class="tv4-fst tv4-landed"><i></i>'+(st.stage === 'h19' ? 'AT HANGAR 19' : st.stage === 'customs' ? 'AT CUSTOMS' : 'LANDED')+'</span>';
     meta.push('landed <b>'+st.mins+' min</b> ago'); }
@@ -22235,7 +22243,7 @@ function tv4BagTag(code){ return '<span class="tv4-bagtag" style="'+tvMakersTag(
 // Other Makers arrivals (no cars of ours): one line each — tail, island, NO CARS · N PAX, one fact, status.
 function tv4OtherRow(L){
   var st = L.st, f = tv4LegFacts(L), p = st.k === 'landed' ? 1 : (st.p || 0);
-  return '<div class="tv4-fc tv4-fc-other'+(st.k === 'live' || st.k === 'way' ? ' tv4-moving' : (st.k === 'landed' ? '' : ' tv4-fc-wait'))+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
+  return '<div class="tv4-fc tv4-fc-other'+(st.k === 'live' ? ' tv4-moving' : (st.k === 'landed' ? '' : ' tv4-fc-wait'))+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
     '<div class="tv4-fc-top">'+tv4Chip(L.code, L.tail)+tv4BagTag(L.code)+'<span class="tv4-nocars">NO CARS &middot; '+L.pax+' PAX</span>'+f.s+'</div>'+
     '<div class="tv4-route"><span class="tv4-track"><span class="tv4-done"></span><span class="tv4-pl">&#9992;</span></span><span class="tv4-dst"><img src="assets/makers-air-logo-white.png" alt="Makers Air (FXE)"></span></div>'+
     '<div class="tv4-fc-meta">'+f.meta.map(function(m){ return '<span>'+m+'</span>'; }).join('')+'</div></div>';
@@ -22243,8 +22251,8 @@ function tv4OtherRow(L){
 function tv4AirHtml(){
   var legs = tv4PanelLegs(), others = tv4OtherLegs(); if(!legs.length && !others.length) return '';
   // Owner 2026-12-09: the title follows the planes — "IN THE AIR" only when one really is flying.
-  var all = legs.concat(others), fly = all.some(function(L){ return L.st.k === 'live' || L.st.k === 'way'; }),
-      wait = all.some(function(L){ return L.st.k !== 'live' && L.st.k !== 'way' && L.st.k !== 'landed'; }),
+  var all = legs.concat(others), fly = all.some(function(L){ return L.st.k === 'live'; }),
+      wait = all.some(function(L){ return L.st.k !== 'live' && L.st.k !== 'landed'; }),
       land = all.some(function(L){ return L.st.k === 'landed'; });
   var title = fly ? (wait || land ? 'FLIGHTS TO FXE' : 'IN THE AIR &middot; TO FXE') : (land && !wait ? 'LANDED AT FXE' : (land ? 'FLIGHTS TO FXE' : 'COMING LATER &middot; NOT LEFT YET'));
   var html = '<div class="tv4-air"><div class="tv4-air-h"><b>' + title + '</b></div>';
@@ -22252,7 +22260,7 @@ function tv4AirHtml(){
     var st = L.st, f = tv4LegFacts(L), p = st.k === 'landed' ? 1 : (st.p || 0);
     var who = L.guests.map(function(r){ return escapeHTML(tvShortName(r.name)); }).join(', ');
     var onb = tv4InboundPax(L.flight, L.reg); if(onb && st.k !== 'landed') f.meta.push('<b>'+onb+' pax</b>');
-    html += '<div class="tv4-fc'+(st.k === 'live' || st.k === 'way' ? ' tv4-moving' : (st.k === 'landed' ? '' : ' tv4-fc-wait'))+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
+    html += '<div class="tv4-fc'+(st.k === 'live' ? ' tv4-moving' : (st.k === 'landed' ? '' : ' tv4-fc-wait'))+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
       '<div class="tv4-fc-top">'+tv4Chip(L.code, L.tail)+tv4BagTag(L.code)+(L.ascend ? '<img src="assets/ascend-logo.png" alt="Ascend">' : '')+f.s+'</div>'+
       '<div class="tv4-route"><span class="tv4-track"><span class="tv4-done"></span><span class="tv4-pl">&#9992;</span></span><span class="tv4-dst"><img src="assets/makers-air-logo-white.png" alt="Makers Air (FXE)"></span></div>'+
       '<div class="tv4-fc-meta">'+f.meta.map(function(m){ return '<span>'+m+'</span>'; }).join('')+(who ? '<span class="tv4-who"><i class="fa-solid fa-car-side" aria-hidden="true"></i> '+who+'</span>' : '')+'</div></div>';
@@ -22272,7 +22280,8 @@ function tv4LegPill(r){
       return {edge:'landed', html:'<span class="tv4-pill tv4-p-landed">&#10003; LANDED '+st.mins+' MIN AGO</span>'};
     }
     if(st.k === 'live') return {edge:'live', html:'<span class="tv4-pill tv4-p-live"><i></i>LIVE &middot; ETA '+(st.eta != null ? st.eta+' MIN' : 'SOON')+'</span>'};
-    if(st.k === 'way') return {edge:'way', html:'<span class="tv4-pill tv4-p-way"><i></i>ON THE WAY &middot; '+(st.eta > 0 ? 'ETA '+st.eta+' MIN' : 'DUE NOW')+'</span>'};
+    // Owner 2026-12-09: past its departure time with no satellite / radar = not proven in the air.
+    if(st.k === 'way') return {edge:'', html:'<span class="tv4-pill tv4-p-sched">NOT SEEN YET &middot; DUE '+escapeHTML(tv412(o.arrival_time))+'</span>'};
     if(st.k === 'sched' && st.dep){ var code = String(o.route || '').split('-')[0];
       return {edge:'', html:'<span class="tv4-pill tv4-p-sched">LEAVES '+escapeHTML(tv4TagCode(code))+' '+tv412(o.dep_time)+'</span>'}; }   // owner 2026-11-07: code, not the island name
   }

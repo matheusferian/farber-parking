@@ -85,6 +85,9 @@ test('Card badge follows the reminder when the flight is known', () => {
   const c = ctx({ legs: [leg([car(1), car(2)], sat(10))], st: { 1: R, 2: N } });
   c._arr.items = c.arrItems();
   assert.equal(c.arrWbDue(1), true); assert.equal(c.arrWbDue(2), false); assert.equal(c.arrWbDue(99), null);
+  const c2 = ctx({ legs: [leg([car(1)], { k: 'way', eta: 10 })], st: { 1: R }, arrMs: Date.now() + 10 * 60000 });
+  c2._arr.items = c2.arrItems();
+  assert.equal(c2.arrWbDue(1), false);   // locked strip = no SEND NOW badge either
   assert.match(html, /var urgent=due!==null\?due:/);
 });
 
@@ -104,6 +107,9 @@ test('TV panel: never "IN THE AIR" when nothing flies; a plane on the island say
   assert.match(html, /'COMING LATER &middot; NOT LEFT YET'/);
   assert.match(html, /tv4-wait">NOT LEFT YET</);
   assert.doesNotMatch(html, /<b>IN THE AIR &middot; TO FXE<\/b><\/div>'/);
+  assert.match(html, /tv4-wait">NOT SEEN YET</);
+  assert.doesNotMatch(html, />ON THE WAY</);
+  assert.match(html, /fly = all\.some\(function\(L\)\{ return L\.st\.k === 'live'; \}\)/);
 });
 
 test('v281 cache bump', () => { assert.match(sw, /CACHE_VERSION = 'v281'/); });
