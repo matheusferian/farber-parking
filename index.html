@@ -7654,7 +7654,19 @@ async function vpLoadStaff(r){
       (st.lockbox_authorized ? '<button type="button" class="vps-tg on" onclick="vpLockbox(' + r.id + ',false)">Remove</button>'
                              : '<button type="button" class="vps-tg" onclick="vpLockbox(' + r.id + ',true)">Authorize</button>') + '</div>' +
     '<div class="vps-r"><span>Return time (optional) · ' + escapeHTML(r.ret_time ? vpTime(r.ret_time) : 'not set') + '</span><button type="button" class="vps-tg" onclick="vpSetRetTime(' + r.id + ')">' + (r.ret_time ? 'Change' : 'Set') + '</button></div>' +
+    // Owner 12/09 (option 1: old links keep working): the one way to stop every link, e.g. sent to the wrong person.
+    (passLinkTicket(r) ? '<div class="vps-r"><span><i class="fa-solid fa-link-slash" aria-hidden="true"></i> Valet pass links</span><button type="button" class="vps-tg" onclick="vpRevokeAll(' + r.id + ')">Cancel all links</button></div>' : '') +
     '<div class="vps-s">Shown on the passenger\'s page only. Nothing is texted automatically.</div></div>';
+}
+async function vpRevokeAll(pid){
+  var r = paxById(pid); if (!r) return;
+  if (!confirm('Cancel EVERY valet pass link of ' + (r.name || 'this passenger') + '?\n\nLinks already sent stop opening. Use it only if a link went to the wrong person.')) return;
+  try {
+    var n = await vpRpc('airvalet_pass_revoke', { p_passenger_id: pid });
+    sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'Valet pass: all links cancelled by staff (' + (Number(n) || 0) + ')', { passenger_id: pid });
+    showMsg('✓ ' + (Number(n) || 0) + ' link(s) cancelled. Send a new one when needed.', false);
+  } catch(e) { showMsg('Could not cancel the links: ' + e.message, true); }
+  vpLoadStaff(r);
 }
 async function vpSetState(pid, field, on){
   try { await vpRpc('airvalet_pass_state_set', { p_passenger_id: pid, p_field: field, p_value: { on: !!on } }); }
