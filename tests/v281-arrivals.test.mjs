@@ -119,7 +119,7 @@ test('v282 No date (owner 12/09, flight cancelled): Status NO DATE clears the da
   assert.match(sv, /_editChanges\.status==='NO DATE' && \(_editChanges\.ret===undefined \? String\(r\.ret\|\|''\)\.trim\(\) : String\(_editChanges\.ret\|\|''\)\.trim\(\)\)\) _editChanges\.ret='';/);
   assert.match(sv, /_editChanges\.ret==='' && _editChanges\.status===undefined && r\.status==='PENDING'\) _editChanges\.status='NO DATE';/);
   assert.ok(sv.indexOf("_editChanges.ret=''") < sv.indexOf('var retChanged'));
-  assert.match(html, /r\.status!=='DELIVERED'&&r\.status!=='ARCHIVED'\s*\?'<button type="button" class="dx-ret dx-tap" onclick="dxPickRet/);
+  assert.match(html, /:\(active&&!r\.isOfflinePending\s*\?'<div class="dx-meta dx-meta-tap">/);
   assert.match(html, /'Set to No date on the car card'/);
   assert.match(html, /class="arr-name" onclick="showDet\(/);
 });
@@ -171,4 +171,15 @@ test('v282 run: a real date on an old car asks the reason (audit) and offers the
   const d = qr({ r: Object.assign({}, old, { status: 'DELIVERED' }), rpcRow: {} });
   await d.c.dxQuickRet(7, '');
   assert.equal(d.calls.rpc.length, 0); assert.match(d.calls.msg[0][0], /reopen it first/);
+});
+
+test('v282 card area (owner 12/09 "fica escondido"): Hangar + Return one tap on every active car; Edit info; status shown, Change keeps the manual select', () => {
+  const sd = html.slice(html.indexOf('function showDet(id){'), html.indexOf('function showDet(id){') + 30000);
+  assert.match(sd, /dx-meta dx-meta-tap"><button type="button" class="dx-hg dx-tap" onclick="dxPickHangar\(/);
+  assert.match(sd, /class="dx-ret dx-tap" onclick="dxPickRet\('\+r\.id\+'\)"><small>Return<\/small> <b style="'\+retCDark/);
+  assert.match(sd, /sec\('dxEd',\(active&&!r\.isOfflinePending\)\?'Edit info':'Details','Edit',/);
+  assert.match(sd, /class="di dx-retcell" onclick="dxPickRet\(/);
+  assert.match(sd, /makeEditable\(this\.closest\(\\'\.di\\'\),\\'status\\'\)">Change<\/button>/);
+  // delivered/archived keep the old editable Return (reopen flow)
+  assert.match(sd, /'<div class="di editable" data-field="ret" data-raw=/);
 });
