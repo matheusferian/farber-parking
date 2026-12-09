@@ -140,7 +140,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v280</div>
+  <div class="sb-version" id="sbVersion">AirValet v281</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -4160,6 +4160,7 @@ function renderDay() {
   var _mhc=arrived.filter(function(r){return !r.loc||!String(r.loc).trim();}).length;
   var _mhAlert=_mhc>0?'<span class="hangar-missing-alert"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> '+_mhc+' MISSING HANGAR'+(_mhc===1?'':'S')+'</span>':'';
   try { finRender(arrived); } catch(e) { console.warn('finRender', e); }
+  try { arrRender(false); } catch(e) { console.warn('arrRender', e); }
   document.getElementById('titleArrived').innerHTML='<i class="fa-solid fa-car-side" aria-hidden="true"></i> Arrived Today <span class="tbadge" style="background:var(--ok);color:#000">'+arrived.length+'</span>'+_mhAlert;
   var titleTodayEl=document.getElementById('titleToday');
   titleTodayEl.style.display='flex';titleTodayEl.style.alignItems='center';titleTodayEl.style.justifyContent='space-between';titleTodayEl.style.flexWrap='wrap';titleTodayEl.style.rowGap='6px';
@@ -8391,7 +8392,8 @@ function welcomeBackButtonHtml(r){
     '</span>';
 }
 
-async function sendWelcomeBackSms(id){
+async function sendWelcomeBackSms(id, opt){
+  opt = opt || {};
   var r = data.find(function(x){ return x.id === id; });
   if (!r || returnOperator(r)!=='MAKERS') return;
   if (r.isOfflinePending) { showMsg(OFFLINE_PENDING_SYNC_MSG, true); return; }
@@ -8408,8 +8410,9 @@ async function sendWelcomeBackSms(id){
     vehicle: formatVehicleLine(r), brand: 'Makers Air Valet',
     templateKey: isCustomsDest ? 'CUSTOMS_EXCEPTION' : 'HANGAR19_WELCOME_BACK',
     messageType: isCustomsDest ? SMS_MESSAGE_TYPES.CUSTOMS_WELCOME_MAKERS : SMS_MESSAGE_TYPES.HANGAR19_WELCOME_BACK,
-    body: smsBody, metadata: {trigger:'Dashboard — Welcome Back button'}
+    body: smsBody, metadata: {trigger: opt.trigger || 'Dashboard — Welcome Back button'}
   };
+  if (opt.previewed) sendOpts._previewed = true;   // the arrival reminder already showed the whole flight
 
   if (r.welcome_back_sent_at) {
     var sentD = new Date(r.welcome_back_sent_at);
@@ -21195,8 +21198,177 @@ async function appPlaneTick(){
   if(typeof _currentUserRole === 'undefined' || !_currentUserRole || _currentUserRole === 'TV_ONLY') return;
   try { _tv.makersLastFetchAt = null; await fetchTvMakersBoard(); await fetchTvSpider(); } catch(e) {}
   updatePlanePills();
+  try { arrRender(false); } catch(e) { console.warn('arrRender', e); }
 }
 setTimeout(appPlaneTick, 6000); setInterval(appPlaneTick, 60000);
+// ── Arrival reminders on the iPhone / iPad (owner 2026-12-09). Never sends anything by itself.
+// 1) ~2 h before a Makers leg lands: "Cars at Hangar 19? Mark Ready" (one tap for the whole flight), so the
+//    passenger's Valet Pass shows "Ready at Hangar 19". A Customs exception gets "Confirm Customs" instead.
+// 2) ~15 min before it lands (Spidertracks ETA; slack in case nobody is looking) and up to 60 min after:
+//    "Send Welcome Back to these N" — one preview, one tap. Same rules as the Welcome Back button on the card.
+// Ascend legs and Ascend / Other guests are never listed (their cars are at Customs: Ascend flow).
+var ARR_READY_MIN = 120, ARR_WB_MIN = 15, ARR_WB_LATE = 60;
+var _arr = { st: {}, at: 0, busy: false, ids: '', snooze: {}, sending: false };
+function arrEtaMin(L){
+  var st = L.st || {};
+  if (st.k === 'landed') return -st.mins;
+  if ((st.k === 'live' || st.k === 'way') && st.eta != null) return st.eta;
+  if (st.k === 'due') return 0;
+  var a = tv4TodayMs(L.o.arrival_time); if (a == null) return null;
+  return Math.round((a - Date.now()) / 60000);
+}
+// Guests of this leg the team still has to act on: Makers return, back TODAY on the car record, not delivered.
+function arrGuests(L){
+  var today = new Date();
+  return (L.guests || []).filter(function(r){
+    return r && typeof r.id === 'number' && !r.isOfflinePending && r.status !== 'DELIVERED' && r.status !== 'ARCHIVED' &&
+      returnOperator(r) === 'MAKERS' && sd(pd(r.ret), today) && !isDayTripRow(r);
+  });
+}
+async function arrPoll(ids){
+  if (navigator.onLine === false || !ids.length) return;
+  var key = ids.join(','); if (_arr.busy || (key === _arr.ids && Date.now() - _arr.at < 55000)) return;
+  _arr.busy = true;
+  try {
+    var out = {};
+    await Promise.all(ids.slice(0, 16).map(function(id){
+      return vpRpc('airvalet_pass_state_get', { p_passenger_id: id }).then(function(s){ if (s && typeof s === 'object') out[id] = s; }).catch(function(){});
+    }));
+    _arr.st = out; _arr.ids = key; _arr.at = Date.now();
+  } catch(e) {}
+  _arr.busy = false;
+  arrRender(true);
+}
+function arrNames(list){ return list.map(function(r){ return escapeHTML(r.name || ('#' + (r.ticket || ''))); }).join(', '); }
+function arrWhen(m){
+  if (m == null) return '';
+  if (m < 0) return 'landed ' + (-m) + ' min ago';
+  if (m === 0) return 'landing now';
+  return 'lands in ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min');
+}
+function arrSnoozed(k){ var t = _arr.snooze[k]; return t && Date.now() < t; }
+function arrLater(k){ _arr.snooze[k] = Date.now() + 10 * 60000; arrRender(true); }
+function arrItems(){
+  if (typeof tv4InboundLegs !== 'function' || !_tv.makers) return [];
+  var items = [], need = [];
+  tv4InboundLegs().forEach(function(L){
+    if (L.ascend) return;
+    var m = arrEtaMin(L); if (m == null || m > ARR_READY_MIN || m < -ARR_WB_LATE) return;
+    var g = arrGuests(L); if (!g.length) return;
+    g.forEach(function(r){ need.push(r.id); });
+    var head = 'Flight ' + escapeHTML(String(L.flight || '')) + ' · ' + escapeHTML(L.tail || '') + ' from ' + escapeHTML(L.place || L.code || '') + ' · ' + arrWhen(m);
+    var known = function(r){ return !!_arr.st[r.id]; };
+    // Step 1: Ready / Confirm Customs (only once the pass state was read; unknown = not listed).
+    var h19 = g.filter(function(r){ var s = _arr.st[r.id]; return known(r) && pickupLocation(r) === 'HANGAR_19' && !isCustomsRequestPending(r) && !s.ready && !s.lockbox_authorized; });
+    var cus = g.filter(function(r){ var s = _arr.st[r.id]; return known(r) && pickupLocation(r) === 'CUSTOMS' && !s.customs_confirmed; });
+    var kR = 'r|' + L.flight + '|' + L.reg;
+    if ((h19.length || cus.length) && !arrSnoozed(kR)) items.push({ k: kR, kind: 'ready', head: head, h19: h19, cus: cus });
+    // Step 2: Welcome Back from 15 min before landing (same rules as the card's button).
+    if (m <= ARR_WB_MIN) {
+      var wb = g.filter(function(r){
+        return !r.welcome_back_sent_at && r.delivery_type !== 'CUSTOMS' && !isCustomsRequestPending(r) && !!r.phone &&
+          !(typeof smsTextBlock === 'function' && smsTextBlock(r));
+      });
+      var kW = 'w|' + L.flight + '|' + L.reg;
+      if (wb.length && !arrSnoozed(kW)) items.push({ k: kW, kind: 'wb', head: head, wb: wb });
+    }
+  });
+  _arr.need = need;
+  return items;
+}
+function arrRender(fromPoll){
+  if (isTvMode && isTvMode()) return;
+  var pane = document.getElementById('pane-day'); if (!pane) return;
+  var box = document.getElementById('arrStrip');
+  if (!box) { box = document.createElement('div'); box.id = 'arrStrip'; box.className = 'arr-strip'; box.setAttribute('role', 'status'); }
+  var fin = document.getElementById('finStrip');
+  var ref = (fin && fin.parentNode === pane) ? fin.nextSibling : pane.firstChild;
+  if (ref !== box) pane.insertBefore(box, ref);   // right under the rear-photo strip, or first
+  var items = [];
+  try { items = arrItems(); } catch(e) { console.warn('arrItems', e); }
+  if (!fromPoll && _arr.need && _arr.need.length) arrPoll(_arr.need.slice().sort());
+  _arr.items = items;
+  if (!items.length) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  var html = items.map(function(it, i){
+    if (it.kind === 'ready') {
+      var lines = '', btns = '';
+      if (it.h19.length) {
+        lines += '<span>' + it.h19.length + (it.h19.length === 1 ? ' car' : ' cars') + ' for Hangar 19 not marked Ready: ' + arrNames(it.h19) + '</span>';
+        btns += '<button type="button" class="arr-go" onclick="arrMarkReady(' + i + ')">Cars at Hangar 19 · Mark ' + it.h19.length + ' Ready</button>';
+      }
+      if (it.cus.length) {
+        lines += '<span>At Customs (arranged): ' + arrNames(it.cus) + '</span>';
+        btns += '<button type="button" class="arr-go arr-alt" onclick="arrConfirmCustoms(' + i + ')">Confirm Customs (' + it.cus.length + ')</button>';
+      }
+      return '<div class="arr"><div class="arr-ic" aria-hidden="true"><i class="fa-solid fa-square-parking"></i></div><div class="arr-t"><b>' + it.head + '</b>' + lines + '</div>' +
+        '<div class="arr-b">' + btns + '<button type="button" class="arr-later" onclick="arrLater(\'' + it.k + '\')">Later</button></div></div>';
+    }
+    var nat = it.wb.filter(function(r){ return smsRouteFor(r.id) === 'native'; });
+    var srv = it.wb.filter(function(r){ return smsRouteFor(r.id) !== 'native'; });
+    return '<div class="arr arr-wb"><div class="arr-ic" aria-hidden="true"><i class="fa-solid fa-plane-arrival"></i></div><div class="arr-t"><b>' + it.head + '</b>' +
+      '<span>Welcome Back not sent: ' + arrNames(it.wb) + '</span></div><div class="arr-b">' +
+      (srv.length ? '<button type="button" class="arr-go" onclick="arrSendWb(' + i + ')">Send Welcome Back (' + srv.length + ')</button>' : '') +
+      nat.map(function(r){ return '<button type="button" class="arr-go arr-alt" onclick="sendWelcomeBackSms(' + r.id + ')">Text ' + escapeHTML(String(r.name || '').split(' ')[0] || 'guest') + '</button>'; }).join('') +
+      '<button type="button" class="arr-later" onclick="arrLater(\'' + it.k + '\')">Later</button></div></div>';
+  }).join('');
+  if (box.getAttribute('data-v') !== html) { box.innerHTML = html; box.setAttribute('data-v', html); }
+}
+async function arrMarkReady(i){
+  var it = (_arr.items || [])[i]; if (!it || !it.h19 || !it.h19.length) return;
+  if (navigator.onLine === false) { showMsg('No internet — try again when the phone is online.', true); return; }
+  if (!confirm('Are these cars already at Hangar 19?\n\n' + it.h19.map(function(r){ return '• ' + (r.name || '') + (r.ticket ? ' #' + r.ticket : ''); }).join('\n') + '\n\nTheir Valet Pass will show "Ready at Hangar 19".')) return;
+  var ok = 0;
+  for (var j = 0; j < it.h19.length; j++) {
+    var r = it.h19[j];
+    try {
+      await vpRpc('airvalet_pass_state_set', { p_passenger_id: r.id, p_field: 'ready', p_value: { on: true } });
+      sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'Valet Pass: marked Ready (arrival reminder)', { passenger_id: r.id });
+      ok++;
+    } catch(e) { showMsg('Could not mark ' + (r.name || '') + ' Ready: ' + e.message, true); }
+  }
+  if (ok) showMsg('✓ ' + ok + (ok === 1 ? ' car' : ' cars') + ' marked Ready. The Valet Pass shows it now.', false);
+  _arr.at = 0; arrRender(false);
+}
+async function arrConfirmCustoms(i){
+  var it = (_arr.items || [])[i]; if (!it || !it.cus || !it.cus.length) return;
+  if (navigator.onLine === false) { showMsg('No internet — try again when the phone is online.', true); return; }
+  if (!confirm('Are these cars already at U.S. Customs (arranged in advance)?\n\n' + it.cus.map(function(r){ return '• ' + (r.name || '') + (r.ticket ? ' #' + r.ticket : ''); }).join('\n'))) return;
+  for (var j = 0; j < it.cus.length; j++) {
+    var r = it.cus[j];
+    try {
+      await vpRpc('airvalet_pass_state_set', { p_passenger_id: r.id, p_field: 'customs_confirmed', p_value: { on: true } });
+      sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'Valet Pass: Customs confirmed (arrival reminder)', { passenger_id: r.id });
+    } catch(e) { showMsg('Could not confirm Customs for ' + (r.name || '') + ': ' + e.message, true); }
+  }
+  _arr.at = 0; arrRender(false);
+}
+// One preview for the whole flight, then each car goes through sendWelcomeBackSms (server de-duplicates too).
+// Two cars on the same phone (a family): one text, both cars marked as sent.
+async function arrSendWb(i){
+  var it = (_arr.items || [])[i]; if (!it || _arr.sending) return;
+  if (navigator.onLine === false) { showMsg('No internet — try again when the phone is online.', true); return; }
+  var list = it.wb.filter(function(r){ return smsRouteFor(r.id) !== 'native' && !r.welcome_back_sent_at; });
+  if (!list.length) return;
+  var byPhone = {}, first = [], twins = [];
+  list.forEach(function(r){ var p = String(r.phone).replace(/\D/g, ''); if (byPhone[p]) twins.push(r); else { byPhone[p] = r; first.push(r); } });
+  var body = 'Hangar 19: "' + buildWelcomeBackSms().split('\n').filter(Boolean).join(' ') + '"';
+  if (!confirm('Send Welcome Back now?\n\n' + first.map(function(r){ return '• ' + (r.name || '') + ' · ' + pickupLabel(r); }).join('\n') +
+      (twins.length ? '\n\nSame phone (one text): ' + twins.map(function(r){ return r.name || ''; }).join(', ') : '') + '\n\n' + body)) return;
+  _arr.sending = true;
+  try {
+    for (var j = 0; j < first.length; j++) await sendWelcomeBackSms(first[j].id, { previewed: true, trigger: 'Arrival reminder — Welcome Back' });
+    for (var k = 0; k < twins.length; k++) {
+      var t = twins[k], twin = byPhone[String(t.phone).replace(/\D/g, '')];
+      if (twin && twin.welcome_back_sent_at && !t.welcome_back_sent_at) {
+        t.welcome_back_sent_at = twin.welcome_back_sent_at;
+        sbUpdate(t.id, { welcome_back_sent_at: t.welcome_back_sent_at }).catch(function(){});
+        sbLog('EDITED', t.name || '', t.ticket || '', t.loc || '', 'Welcome Back: same phone as ' + (twin.ticket || '') + ', one text for both', { passenger_id: t.id });
+      }
+    }
+  } finally { _arr.sending = false; }
+  renderDay();
+}
 async function fetchTvMakersBoard(){
   _tv.makersLastFetchAt = Date.now();
   try{
