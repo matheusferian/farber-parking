@@ -4636,3 +4636,27 @@ html:has(body:not(.tv-active)){overscroll-behavior-y:none}
 /* While the iPhone menu drawer is open, the tab bar shows More as the current tab, not the page behind it */
 body.nav-open:not(.tv-active) .ibar button[aria-current="page"]:not([data-go="more"]){background:none;color:var(--l2)}
 body.nav-open:not(.tv-active) .ibar button[data-go="more"]{color:var(--ink);background:var(--fill)}
+
+/* ── v2-B (retomada 12/09) ─────────────────────────────────────────────────────────────────────────── */
+/* JU03: a reply that reads like an opt-out → pinned line under it, one button, nothing automatic */
+body:not(.tv-active) .ibx-optout{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:4px 0 10px;padding:10px 12px;border-radius:12px;background:var(--st-late-bg);color:var(--ink);font:400 15px/20px var(--ui)}
+body:not(.tv-active) .ibx-optout>i{color:var(--st-late);font-size:16px}
+body:not(.tv-active) .ibx-optout>span{flex:1 1 200px}
+body:not(.tv-active) .ibx-optout .smsbtn{min-height:44px}
+body:not(.tv-active) .tpl-pfx-off{display:flex;gap:6px;align-items:flex-start;color:var(--l2)}
+/* iPhone: the car strip is one line of pills that scrolls sideways (was 3 rows = a quarter of the screen) */
+@media (max-width:700px){
+  body:not(.tv-active) .ibx-car-strip{padding:8px 10px;margin-bottom:8px}
+  body:not(.tv-active) .ibx-car-main{min-width:0;flex:1}
+  body:not(.tv-active) .ibx-car-main>b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:not(.tv-active) .ibx-pills{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-right:-10px;padding-right:10px}
+  body:not(.tv-active) .ibx-pills::-webkit-scrollbar{display:none}
+  body:not(.tv-active) .ibx-pill{flex:none;white-space:nowrap}
+}
+/* Coordinator P3 (critica_A_r2 #1): the "This device" item pushed Sign Out under the iPhone tab bar until the
+   menu was scrolled. Sign Out now stays pinned at the bottom of the open menu (above the tab bar on iPhone,
+   at the bottom of the drawer on iPad), so leaving is always 1 tap; the version stays at the very end. */
+body:not(.tv-active) .tabs .tab-signout{position:sticky;bottom:0;z-index:2;background:var(--ivory);margin-top:18px}
+@media (max-width:700px){ body.has-ibar:not(.tv-active) .tabs .tab-signout{bottom:calc(-110px + 84px)} }
+/* critica_A_r2 #2: the last 40 pt buttons in the ticket (Customs requested / Approve Customs exception / Delete record) */
+body:not(.tv-active) .dx .rp-btn,body:not(.tv-active) .dx .dx-del{min-height:44px}

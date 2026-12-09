@@ -1,0 +1,105 @@
+// node --test tests/messages-v2.test.mjs
+// v2-B Messages: the rules the owner set for texts (BRIEF rules 4, 5, 10; HISTORICO D97-D99, D105),
+// checked on the real code blocks of index.html (no browser) and on the templates migration (not applied).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const sql = readFileSync(new URL('../migrations/20261170_airvalet_sms_templates.sql', import.meta.url), 'utf8');
+const between = (a, b) => { const i = html.indexOf(a); const j = html.indexOf(b, i); assert.ok(i > 0 && j > i, `block ${a}`); return html.slice(i, j); };
+
+const store = {};
+const ctx = {
+  localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } },
+  _currentUserRole: 'ADMIN', isTvMode: () => false,
+  vpTime: t => t, paxById: () => null, console,
+};
+vm.createContext(ctx);
+vm.runInContext(readFileSync(new URL('../utils.js', import.meta.url), 'utf8'), ctx);
+vm.runInContext(between('// PROPOSAL (juridico, D98)', 'function onInboxDraft('), ctx);
+vm.runInContext(between('// ── v2-B QUICK REPLIES', '// ── v2-B TEMPLATES'), ctx);
+vm.runInContext(between('// ── v2-B TEMPLATES', 'function tplOpen('), ctx);
+vm.runInContext('var _tpl_ = _tpl; var QR = QR_BUILTIN; var SUG = TPL_SUGGESTED; var VARS = TPL_VARS;', ctx);
+
+const NAME_VAR = /\{(first_?name|last_?name|name|guest|passenger)\}/i;
+
+test('prefix "Farber Parking:" on replies is behind a flag that is OFF (needs the owner)', () => {
+  assert.equal(ctx.SMS_PREFIX_ON, false);
+  assert.equal(ctx.smsFinalBody('Noted, thank you!', true), 'Noted, thank you!');
+  assert.equal(ctx.smsStripPrefix('Farber Parking: Noted, thank you!'), 'Noted, thank you!');
+});
+
+test("today's 4 quick replies are kept word for word (no function lost)", () => {
+  assert.deepEqual(Array.from(ctx.QR, q => q.text), [
+    'No problem, see you then!',
+    'Noted, thank you!',
+    "Welcome back! Your key is on the driver's side tire. Have a safe drive!",
+    'Welcome back! Your car is waiting for you at U.S. Customs. You already have your key. Safe travels!',
+  ]);
+  // Key on tire never for an Ascend return; At Customs only with the key with the passenger (D105, 11/06)
+  const labels = p => Array.from(ctx.qrList(p), q => q.label);
+  assert.ok(!labels({ return_operator: 'ASCEND', ticket: 'A-1201-1' }).includes('Key on tire'));
+  assert.ok(labels({ return_operator: 'MAKERS', ticket: '1201-1' }).includes('Key on tire'));
+  assert.ok(!labels({ return_operator: 'MAKERS' }).includes('At Customs, key with you'));
+  assert.ok(labels({ return_operator: 'MAKERS', key_with_guest: true }).includes('At Customs, key with you'));
+});
+
+test('no passenger name variable exists anywhere (rule 10 / D97)', () => {
+  for (const k of Object.keys(ctx.VARS)) assert.ok(!/name/i.test(k), k);
+  for (const s of ctx.SUG) assert.ok(!NAME_VAR.test(s[3]), s[0]);
+  const ck = ctx.tplChecks({ body: 'Farber Parking: Hi {first_name}, your car is ready.', applies_to: ['MAKERS'] });
+  assert.equal(ck.every(c => c.ok), false);
+  assert.ok(!/first_name|last_name/.test(sql), 'migration has no name variable');
+});
+
+test('every suggested template passes the editor checks, is 1 text with the longest values, and is OFF', () => {
+  for (const s of ctx.SUG) {
+    const t = { body: s[3], applies_to: s[4], context_rule: s[5] };
+    const bad = ctx.tplChecks(t).filter(c => !c.ok).map(c => c.t);
+    assert.equal(bad.join(' | '), '', s[0]);
+    assert.ok(ctx.tplWorst(s[3]).length <= 160, s[0]);
+  }
+  const rows = ctx.tplBuiltinRows();
+  assert.ok(rows.filter(r => !r.is_system).every(r => r.status === 'DRAFT'));
+  // migration: the same 10 suggestions, all DRAFT; only the 4 system replies are ACTIVE
+  for (const s of ctx.SUG) assert.ok(sql.includes(`('${s[0]}',`), s[0]);
+  assert.equal((sql.match(/'ACTIVE', true,/g) || []).length, 4);
+  assert.equal((sql.match(/'DRAFT', \d+\)/g) || []).length, 10);
+});
+
+test('editor checks block marketing, tips, key location, airline promises and the Makers phone outside Makers', () => {
+  const bad = (body, ap = ['MAKERS', 'ASCEND', 'OTHER']) => ctx.tplChecks({ body, applies_to: ap }).some(c => !c.ok);
+  assert.ok(bad('Farber Parking: 20% off car wash today!'));
+  assert.ok(bad('Farber Parking: Thanks! Tip link: farberparking.com/tip'));
+  assert.ok(bad('Farber Parking: Your key is on the front tire.'));
+  assert.ok(bad('Farber Parking: We booked your seat.'));
+  assert.ok(bad('Farber Parking: Call Makers at (954) 771-0330.', ['ASCEND']));
+  assert.ok(!bad('Farber Parking: Call Makers at (954) 771-0330.', ['MAKERS']));
+  assert.ok(bad('Farber Parking: see https://bit.ly/x'));
+  assert.ok(bad('No problem, see you then!'));                 // no brand
+  assert.ok(bad('Farber Parking: It’s ready'));                // curly quote → not GSM-7
+});
+
+test('STOP / "No texts" / "asked to stop" block texting, with the reason', () => {
+  ctx._smsBlocks.phones['+13055550100'] = 1;
+  ctx._smsBlocks.pids[7] = 1; ctx._smsBlocks.pids[8] = 2;
+  assert.equal(ctx.smsTextBlock({ id: 1, phone: '305-555-0100' }).code, 'STOP');
+  assert.equal(ctx.smsTextBlock({ id: 7, phone: '305-555-0199' }).code, 'NO_TEXTS');
+  assert.equal(ctx.smsTextBlock({ id: 8, phone: '305-555-0198' }).code, 'ASKED_STOP');
+  assert.equal(ctx.smsTextBlock({ id: 9, phone: '305-555-0197' }), null);
+  assert.equal(ctx.smsTextBlock({ id: 9 }, { opted_out: true }).code, 'STOP');
+});
+
+test('opt-out in plain words is noticed; keywords and normal replies are not', () => {
+  for (const t of ['Please stop texting me', 'remove me from this list', "don't text me again", 'unsubscribe']) assert.ok(ctx.smsLooksOptOut(t), t);
+  for (const t of ['STOP', 'PASS', 'Landing at 4:30', 'Is the car at Hangar 19?', 'thanks!']) assert.ok(!ctx.smsLooksOptOut(t), t);
+});
+
+test('car names in texts keep makes and models readable (BMW X5, never "Bmw X5")', () => {
+  assert.equal(ctx.smsCarName('BMW X5'), 'BMW X5');
+  assert.equal(ctx.smsCarName('RANGE ROVER'), 'Range Rover');
+  assert.equal(ctx.smsCarName('MERCEDES-BENZ GLE COUPE'), 'Mercedes-Benz GLE Coupe');
+  assert.equal(ctx.smsCarName('TESLA MODEL Y'), 'Tesla Model Y');
+});
