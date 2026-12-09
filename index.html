@@ -5893,9 +5893,9 @@ function ibxTypeLabel(m){
   return t.replace(/_/g, ' ');
 }
 function updateMessagesBadge(){
-  var unread = _ibx.convs.reduce(function(s, c){ return s + (Number(c.unread_count) || 0); }, 0);
-  var review = _ibx.review.filter(function(m){ return !m.read_at; }).length;
-  var n = unread + review + _ibx.alerts.length + (typeof _returnReviews !== 'undefined' ? _returnReviews.length : 0) + (typeof vpPendingCount === 'function' ? vpPendingCount() : 0);
+  // Critique B (P3): the badge = Unread + To do, the same numbers the two segments show.
+  var unread = _ibx.convs.filter(function(c){ return Number(c.unread_count) > 0 && (typeof ibxConvVisible !== 'function' || ibxConvVisible(c)); }).length;
+  var n = unread + (typeof ibxTodoCounts === 'function' ? ibxTodoCounts().n : 0);
   var badge = document.getElementById('rrTabBadge');
   if (badge){ badge.textContent = n; badge.style.display = n ? '' : 'none'; }
 }
@@ -5978,11 +5978,11 @@ function ibxTodoLinesHtml(t, parts){
       : b('Check', "ibxSeg('todo')");
     L.push([a.passenger_name || 'Passenger', a.ticket_snapshot, String(SMS_ALERT_TEXT[a.attention] || 'Check this text.').split(/ —|\. /)[0].replace(/\.$/, ''), btn]);
   });
-  if (t.rv) L.push([t.rv > 1 ? t.rv + ' replies' : 'A reply', '', 'from a number with no ticket', b('Check', "ibxSeg('todo')")]);
+  if (t.rv) L.push([t.rv > 1 ? t.rv + ' replies' : 'A reply', '', 'from a number with no ticket', b('Check', "ibxSeg('todo')"), 1]);
   var max = 4, more = L.length - max;
   return '<button type="button" class="ibx-tl-h" onclick="ibxSeg(\'todo\')"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><b>' + t.n + ' to do</b><span>See all</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>' +
     L.slice(0, max).map(function(x){
-      return '<div class="ibx-tl"><div class="ibx-tl-tx"><b>' + escapeHTML(ibxName(x[0] || '')) + (x[1] ? ' <span>' + escapeHTML(x[1]) + '</span>' : '') + '</b><small>' + escapeHTML(x[2]) + '</small></div>' + x[3] + '</div>';
+      return '<div class="ibx-tl"><div class="ibx-tl-tx"><b>' + escapeHTML(x[4] ? x[0] : ibxName(x[0] || '')) + (x[1] ? ' <span>' + escapeHTML(x[1]) + '</span>' : '') + '</b><small>' + escapeHTML(x[2]) + '</small></div>' + x[3] + '</div>';
     }).join('') +
     (more > 0 ? '<button type="button" class="ibx-tl-more" onclick="ibxSeg(\'todo\')">' + more + ' more in To do</button>' : '');
 }
