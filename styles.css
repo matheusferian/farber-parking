@@ -4388,7 +4388,7 @@ body:not(.tv-active) #smsInbox .vpq-a .vpq-ok{background:var(--ink);color:var(--
 
 /* conversation */
 body:not(.tv-active) .ibx-thread{display:flex;flex-direction:column;overflow:hidden}
-body:not(.tv-active) .ibx-th-top{flex:none;background:rgba(255,255,255,.94);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);max-height:46%;overflow-y:auto}
+body:not(.tv-active) .ibx-th-top{flex:none;background:var(--card);border-bottom:.5px solid var(--sep);max-height:46%;overflow-y:auto}
 body:not(.tv-active) .ibx-th-h{display:grid;grid-template-columns:minmax(64px,1fr) auto minmax(64px,1fr);align-items:center;gap:8px;padding:8px 12px 6px;border:0}
 body:not(.tv-active) .ibx-back{display:inline-flex;align-items:center;gap:4px;justify-self:start;min-height:44px;padding:0 4px;border:0;background:none;color:var(--tint);font:400 17px var(--ui);cursor:pointer}
 body:not(.tv-active) .ibx-back i{font-size:19px}
@@ -4596,3 +4596,36 @@ body:not(.tv-active) .tpl-acts .tpl-note{flex:1 1 100%}
 body:not(.tv-active) .tpl-rules{margin:14px 0 0;background:var(--card);border-radius:12px;padding:12px 14px}
 body:not(.tv-active) .tpl-rules summary{font:600 15px var(--ui);color:var(--ink);cursor:pointer}
 body:not(.tv-active) .tpl-rules ol{margin:10px 0 0;padding-left:20px;font:400 15px/21px var(--ui);color:var(--l2)}
+
+/* ── v2-A7 TOP BAR: Farber black again (v264/v269, owner-approved brand) ─────────────────────────────
+   Critique "Topo": the ivory bar was a brand change without the owner's OK. Opaque black (matches html black
+   and the black status bar, no band), thin champagne line, no blur (D4: no backdrop layer on any iPad/iPhone
+   scroll). The ivory bar stays only as an option in shots/A/topo_opcoes.png. */
+body:not(.tv-active) header{background:var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid rgba(214,196,154,.35)}
+body.nb-scrolled:not(.tv-active) header{border-bottom-color:rgba(214,196,154,.35)}
+body:not(.tv-active) .nb-small{color:var(--ivory)}
+body:not(.tv-active) .hamburger-btn,body:not(.tv-active) .ref-btn{background:rgba(246,244,239,.12);color:var(--ivory)}
+body:not(.tv-active) .nb-add{background:var(--ivory);color:var(--ink)}
+body:not(.tv-active) .nb-hangars{color:var(--champ)!important}
+@media (min-width:701px){
+  body:not(.tv-active) header .brand-wrap{display:flex;align-items:center}
+  body:not(.tv-active) header .brand-name{color:var(--ivory);font:700 19px/24px var(--display)}
+  body:not(.tv-active) header .brand-divider{background:rgba(214,196,154,.4)}
+  body:not(.tv-active) header .brand-system{color:var(--champ);font:500 13px var(--ui)}
+  body.nb-scrolled:not(.tv-active) header .brand-wrap{visibility:hidden}
+}
+/* D4: the iPhone segmented (Today/Tomorrow/Late) is opaque; only the floating tab bar keeps a blur */
+@media (max-width:700px){ body:not(.tv-active) .kv-tabs{background:var(--ivory);-webkit-backdrop-filter:none;backdrop-filter:none} }
+/* D5: on the iPhone, New is back in the tab bar (v269); the top "+" is the iPad's (bigger screen, two hands) */
+@media (max-width:700px){ body:not(.tv-active) .nb-add{display:none} }
+body:not(.tv-active) .ibar .ibar-new{color:var(--ink)}
+body:not(.tv-active) .ibar .ibar-new i{width:44px;height:30px;border-radius:10px;background:var(--ink);color:var(--ivory);font-size:17px}
+body:not(.tv-active) .ibar .ibar-new[aria-current]{background:none}
+/* D7: finish */
+body.nav-open:not(.tv-active) .nb-add{visibility:hidden}
+body:not(.tv-active) .fb-print-all-btn,body:not(.tv-active) .kv-col .fb-print-all-btn{min-height:44px}
+body:not(.tv-active) .fb-print-all-btn.lt-toolbar-btn-icon{min-width:44px}
+body:not(.tv-active) .dx .dx-edit{min-width:44px;min-height:44px}
+body:not(.tv-active) .vps-tg{min-height:44px}
+body:not(.tv-active) .dx #dxRet>summary .dx-sv{white-space:normal;text-overflow:clip;line-height:1.3;padding:6px 0}
+body:not(.tv-active) .tabs .sb-version{color:var(--l2)}

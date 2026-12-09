@@ -472,6 +472,8 @@
 <nav class="ibar" id="iBar" aria-label="Main" hidden>
   <button type="button" data-go="day"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span></button>
   <button type="button" data-go="all"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Search</span></button>
+  <!-- v2-A7 (critique D5): New back in the thumb zone, as in v269, until the owner picks (shots/A/D5_opcoes.png) -->
+  <button type="button" data-go="new" class="ibar-new" aria-label="New check-in"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>New</span></button>
   <button type="button" data-go="messages"><i class="fa-solid fa-message" aria-hidden="true"></i><span>Messages</span><em id="iBarMsg" hidden></em></button>
   <button type="button" data-go="more"><i class="fa-solid fa-bars" aria-hidden="true"></i><span>More</span></button>
 </nav>
@@ -4270,10 +4272,12 @@ function closeArchiveModal(){_pendingArchivedBy='';document.getElementById('arch
 function openSidebarDrawer(){
   document.querySelector('.tabs').classList.add('open');
   document.getElementById('navBackdrop').classList.add('on');
+  document.body.classList.add('nav-open'); // v2-A7 (D7): the bar's "+" hides while the menu is open
 }
 function closeSidebarDrawer(){
   document.querySelector('.tabs').classList.remove('open');
   document.getElementById('navBackdrop').classList.remove('on');
+  document.body.classList.remove('nav-open');
 }
 function toggleSidebarDrawer(){
   // v2-A: from 1366 pt the sidebar is fixed; the menu button folds it away / back (per device). Below: drawer.
@@ -4384,25 +4388,31 @@ function navOpenTasks(){ var t = document.querySelector('.tab[data-t="tasks"]');
     if (m.classList.contains('gx-sheet')) { if (typeof gxSheetDismiss === 'function') gxSheetDismiss(); return; }
     var ov = m.parentElement; if (ov) ov.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   }
-  document.addEventListener('touchstart', function(e){
-    if (e.touches.length !== 1) return;
-    var m = sheetOf(e.target); if (!m || m.scrollTop > 0) return;
-    drag = { m: m, y: e.touches[0].clientY, x: e.touches[0].clientX, t: Date.now(), dy: 0, on: false };
-  }, { passive: true });
-  document.addEventListener('touchmove', function(e){
+  // v2-A7 (critique D4): the only non-passive touchmove lives on the touched sheet, and only from touchstart to
+  // touchend. Page scrolling never waits for JS (the listener used to sit on the whole document).
+  function move(e){
     if (!drag) return;
     var dy = e.touches[0].clientY - drag.y, dx = e.touches[0].clientX - drag.x;
-    if (!drag.on) { if (Math.abs(dy) < 8) return; if (dy < 0 || Math.abs(dx) > Math.abs(dy) || drag.m.scrollTop > 0) { drag = null; return; } drag.on = true; drag.m.classList.add('sheet-dragging'); }
+    if (!drag.on) { if (Math.abs(dy) < 8) return; if (dy < 0 || Math.abs(dx) > Math.abs(dy) || drag.m.scrollTop > 0) { end(); return; } drag.on = true; drag.m.classList.add('sheet-dragging'); }
     drag.dy = Math.max(0, dy); drag.m.style.transform = 'translateY(' + drag.dy + 'px)';
     if (e.cancelable) e.preventDefault();
-  }, { passive: false });
+  }
   function end(){
-    if (!drag) return; var d = drag; drag = null; if (!d.on) return;
+    if (!drag) return; var d = drag; drag = null;
+    d.m.removeEventListener('touchmove', move, { passive: false });
+    if (!d.on) return;
     d.m.classList.remove('sheet-dragging'); d.m.style.transform = '';
     var fast = d.dy > 40 && d.dy / Math.max(1, Date.now() - d.t) > 0.6;
     if (d.dy > 110 || fast) closeSheet(d.m);
   }
-  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+  document.addEventListener('touchstart', function(e){
+    if (drag) end();
+    if (e.touches.length !== 1) return;
+    var m = sheetOf(e.target); if (!m || m.scrollTop > 0) return;
+    drag = { m: m, y: e.touches[0].clientY, x: e.touches[0].clientX, t: Date.now(), dy: 0, on: false };
+    m.addEventListener('touchmove', move, { passive: false });
+  }, { passive: true });
+  document.addEventListener('touchend', end, { passive: true }); document.addEventListener('touchcancel', end, { passive: true });
 })();
 
 // ── TABS & FILTERS ─────────────────────────────────────────────
