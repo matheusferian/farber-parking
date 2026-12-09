@@ -1,5 +1,5 @@
 -- Owner 2026-11-06: tomorrow's (and today's) Makers departures from FXE, NAME ONLY, kept for one day so the
--- check-in name field can suggest them ("P" → PEDRO AUGUSTO). Read from Makers Air Suite by makers-sync
+-- check-in name field can suggest them ("P" → PEDRO AUGTEST). Read from Makers Air Suite by makers-sync
 -- (read-only). No phone, e-mail, documents or booking data. Rows older than today (Fort Lauderdale) are
 -- deleted by the robot on every run and by a nightly job; the RPC never returns them.
 begin;

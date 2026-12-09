@@ -11,10 +11,10 @@ const mk = (id: number, name: string, flight: string, time: string, reg: string,
   ascend: false, suggest_name: null, suggest_flight: null, suggest_time: null, current_flight: '', current_time: '', ...o,
 });
 
-// Owner 2026-11-12: DAVID HOCHER was on the 11:00 (flight 1534, RV) at 6 AM, then moved to the 5 PM flight.
+// Owner 2026-11-12: DAVID TESTER was on the 11:00 (flight 1534, RV) at 6 AM, then moved to the 5 PM flight.
 Deno.test('flight changed: later flight, earlier flight, off every flight, newly on a flight', () => {
   const prev = seenOf([
-    mk(1, 'DAVID HOCHER', '1534', '11:00', 'N740RV'),
+    mk(1, 'DAVID TESTER', '1534', '11:00', 'N740RV'),
     mk(2, 'ANN EARLY', '1540', '17:00', 'N146WM'),
     mk(3, 'BOB GONE', '1534', '11:00', 'N740RV'),
     mk(4, 'CAROL SAME', '1534', '11:00', 'N740RV'),
@@ -22,7 +22,7 @@ Deno.test('flight changed: later flight, earlier flight, off every flight, newly
     mk(6, 'EVE FAMILY', '1534', '11:00', 'N740RV', { kind: 'surname_only' }),
   ]);
   const cur = [
-    mk(1, 'DAVID HOCHER', '1538', '17:00', 'N146WM'),
+    mk(1, 'DAVID TESTER', '1538', '17:00', 'N146WM'),
     mk(2, 'ANN EARLY', '1534', '11:00', 'N740RV'),
     mk(4, 'CAROL SAME', '1534', '11:00', 'N740RV'),
     mk(6, 'EVE FAMILY', '1534', '11:00', 'N740RV'),                       // was surname-only, now confirmed: not "new"
@@ -32,10 +32,10 @@ Deno.test('flight changed: later flight, earlier flight, off every flight, newly
   const held = new Set([1, 2, 3, 4, 6, 7, 8]);
   const mv = diffMoves(prev, cur, held);
   assertEquals(mv.map((x) => [x.system_name, x.what]), [
-    ['ANN EARLY', 'moved'], ['BOB GONE', 'off'], ['FRED NEW', 'on'], ['DAVID HOCHER', 'moved'],
+    ['ANN EARLY', 'moved'], ['BOB GONE', 'off'], ['FRED NEW', 'on'], ['DAVID TESTER', 'moved'],
   ]);
   const line = (n: string) => moveLine(mv.find((x) => x.system_name === n)!);
-  assertEquals(line('DAVID HOCHER'), "DAVID HOCHER (#1110-1): was 11:00 AM (flight 1534), now 5:00 PM (flight 1538). Don't get the car ready yet.");
+  assertEquals(line('DAVID TESTER'), "DAVID TESTER (#1110-1): was 11:00 AM (flight 1534), now 5:00 PM (flight 1538). Don't get the car ready yet.");
   assertEquals(line('ANN EARLY'), 'ANN EARLY (#1110-2): was 5:00 PM (flight 1540), now 11:00 AM (flight 1534). Get the car ready sooner.');
   assertEquals(line('BOB GONE'), 'BOB GONE (#1110-3): no longer on flight 1534 11:00 AM. Check with Makers before waiting.');
   // owner 2026-12-08: the robot's search says when they fly now (or that there is no other flight)
@@ -52,7 +52,7 @@ Deno.test('flight changed: later flight, earlier flight, off every flight, newly
 });
 
 Deno.test('car time follows the new flight only while it still shows the old one', () => {
-  const [x] = diffMoves(seenOf([mk(1, 'DAVID HOCHER', '1534', '11:00', 'N740RV')]), [mk(1, 'DAVID HOCHER', '1538', '17:00', 'N146WM')], new Set([1]));
+  const [x] = diffMoves(seenOf([mk(1, 'DAVID TESTER', '1534', '11:00', 'N740RV')]), [mk(1, 'DAVID TESTER', '1538', '17:00', 'N146WM')], new Set([1]));
   assertEquals(carUpdate(x, { departure_time: '11:00', return_flight: 'RV' }), { departure_time: '17:00', return_flight: 'WM' });
   assertEquals(carUpdate(x, { departure_time: '11:00', return_flight: '' }), { departure_time: '17:00' });            // tail left for staff
   assertEquals(carUpdate(x, { departure_time: '11:00', return_flight: 'JR' }), { departure_time: '17:00' });          // tail typed by hand stays
@@ -65,18 +65,18 @@ Deno.test('car time follows the new flight only while it still shows the old one
 Deno.test('quick check: only today\'s arrivals at FXE (2 searches), pets out, same matcher', async () => {
   const legs: Leg[] = [{ date: '11/12/2026', dep: '16:00', arr: '17:00', flight: '1538', from: 'GHC', to: 'FXE', tail: 'N146WM' },
     { date: '11/12/2026', dep: '06:45', arr: '07:40', flight: '123', from: 'FXE', to: 'RSD', tail: 'N146WM' }];
-  const pax: PaxRow[] = [{ date: '11/12/2026', flight: '1538', from: 'GHC', to: 'FXE', last: 'HOCHER', first: 'DAVID', retDate: '' },
-    { date: '11/12/2026', flight: '1538', from: 'GHC', to: 'FXE', last: 'PET', first: 'HOCHER', retDate: '' }];
+  const pax: PaxRow[] = [{ date: '11/12/2026', flight: '1538', from: 'GHC', to: 'FXE', last: 'TESTER', first: 'DAVID', retDate: '' },
+    { date: '11/12/2026', flight: '1538', from: 'GHC', to: 'FXE', last: 'PET', first: 'TESTER', retDate: '' }];
   const calls: string[] = [];
   const s: SuiteLike = {
     schedule: async (mdy) => { calls.push('schedule ' + mdy); return legs; },
     passengers: async (mdy, d) => { calls.push(`pax ${mdy} ${d.to ? 'to' : 'from'}`); return d.to ? pax : []; },
     trips: async () => { calls.push('trips'); return []; },
   };
-  const w = await runWatch(s, { date: '2026-11-12', feedback: [], pool: [{ id: 1, ticket: '1110-8', name: 'DAVID HOCHER', ret: '11/12/2026', status: 'PENDING', departure_time: '11:00', return_flight: 'RV' }] });
+  const w = await runWatch(s, { date: '2026-11-12', feedback: [], pool: [{ id: 1, ticket: '1110-8', name: 'DAVID TESTER', ret: '11/12/2026', status: 'PENDING', departure_time: '11:00', return_flight: 'RV' }] });
   assertEquals(calls, ['schedule 11/12/2026', 'pax 11/12/2026 to']);
   assertEquals(w.inbound.map((f) => [f.flight, f.time, f.pax]), [['1538', '17:00', 1]]);
-  assertEquals(w.match.matches.map((m) => [m.system_name, m.flight_number, m.arrival_time, m.registration]), [['DAVID HOCHER', '1538', '17:00', 'N146WM']]);
+  assertEquals(w.match.matches.map((m) => [m.system_name, m.flight_number, m.arrival_time, m.registration]), [['DAVID TESTER', '1538', '17:00', 'N146WM']]);
 });
 
 Deno.test('boardOf: TV board keeps delivered guests, skips surname-only', async () => {

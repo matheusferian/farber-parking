@@ -1,4 +1,4 @@
-// Owner 2026-11-12 (DAVID HOCHER: on the 11:00 flight at 6 AM, moved to a 5 PM flight later that morning —
+// Owner 2026-11-12 (DAVID TESTER: on the 11:00 flight at 6 AM, moved to a 5 PM flight later that morning —
 // nobody told us; also no-shows and cars made ready for nobody): every reading of a day is compared with the
 // previous one of the same day, and a guest WITH A CAR here who changed flight is reported:
 //   • moved — still coming that day, other flight or other time (later / earlier);

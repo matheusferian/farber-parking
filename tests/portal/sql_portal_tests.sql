@@ -44,7 +44,7 @@ values (public.airvalet_sms_device_key_hash('portal_test_device_key_xxxxxxxxxxxx
 insert into public.passengers (id, ts, checkin_date, name, phone, ticket, ret, car, color, loc, status, return_operator) values
   (900001, 'x', now(), 'JOHN SMITH',   '(305) 555-0142', '1025-91', pg_temp.d(5), 'MERCEDES GLE', 'Black', 'HANGAR 19', 'PENDING', 'MAKERS'),
   (900002, 'x', now(), 'MARY JONES',   '(305) 555-0143', '1025-92', pg_temp.d(1), 'AUDI Q7',      'White', 'HANGAR 18', 'PENDING', 'MAKERS'),
-  (900003, 'x', now(), 'RAFAEL ALVAREZ','(305) 555-0144','A-1025-93', pg_temp.d(3), 'RANGE ROVER', 'Gray',  'HANGAR 16', 'PENDING', 'ASCEND'),
+  (900003, 'x', now(), 'RAFAEL ALVTEST','(305) 555-0144','A-1025-93', pg_temp.d(3), 'RANGE ROVER', 'Gray',  'HANGAR 16', 'PENDING', 'ASCEND'),
   (900004, 'x', now(), 'DIANA PARK',   '(305) 555-0145', '1025-94', pg_temp.d(0), 'TESLA MODEL Y','Blue',  'HANGAR 19', 'PENDING', 'MAKERS'),
   (900005, 'x', now(), 'ARCHIE GONE',  '(305) 555-0146', '1025-95', pg_temp.d(2), 'BMW X5',       'White', 'HANGAR 7',  'PENDING', 'MAKERS'),
   (900006, 'x', now(), 'OTHER PERSON', '(305) 555-0147', '1025-96', pg_temp.d(9), 'FORD F-150',   'Red',   'HH',        'PENDING', 'MAKERS');

@@ -1,4 +1,4 @@
--- Makers robot quick check (owner 2026-11-12: DAVID HOCHER moved from the 11:00 to a 5 PM flight after the
+-- Makers robot quick check (owner 2026-11-12: DAVID TESTER moved from the 11:00 to a 5 PM flight after the
 -- 6 AM reading and nobody knew). Every 30 minutes makers-sync {"watch":true} reads TODAY's arrivals at FXE
 -- (2 read-only searches) and pushes "Flight changed" when a guest with a car here moved, left every flight
 -- or appeared on one. The function only works from 6:30 AM to 6 PM Fort Lauderdale (EDT or EST) and skips
