@@ -85,7 +85,7 @@ test('line format "6:45 AM · WM · Marsh Harbour" and the Tomorrow word', () =>
 const real = (v) => String(v || '').replace(/\D/g, '').length === 10 && !/^(\d)\1+$/.test(String(v).replace(/\D/g, ''));
 const HIST = [
   { id: 10, name: 'ALICE EXEMPLO', phone: '(305) 555-0142', car: 'BMW X5', color: 'White' },
-  { id: 5, name: 'ALICE EXEMPLO', phone: '(305) 555-0100', car: 'AUDI Q7', color: 'Black' },
+  { id: 5, name: 'ALICE EXEMPLO', phone: '(305) 555-0142', car: 'AUDI Q7', color: 'Black' },
   { id: 11, name: 'JOHN FAKERSON', phone: '(954) 555-0177', car: 'FORD EXPEDITION', color: 'Black' },
   { id: 12, name: 'WILLIAM TESTWELL', phone: '0000000000', car: '' },
   { id: 3, name: 'WILLIAM TESTWELL', phone: '(561) 555-0190', car: 'RANGE ROVER', color: 'Gray' },
@@ -116,6 +116,7 @@ test('doubt = never joined: two Makers passengers with that name, or a different
 test('pre-check-in: expected past guests on the next flights, earliest first, gone after take-off', () => {
   const e = ctx.mkExpected(rows, idx, NOW);
   assert.deepEqual(Array.from(e, (x) => x.rec.name), ['ALICE EXEMPLO', 'WILLIAM TESTWELL', 'JOHN FAKERSON']);
+  assert.ok(e.every((x) => x.rec.alts.length === 1));
   const later = ctx.mkExpected(rows, idx, NOW + 10.5 * H);   // 7:30 AM tomorrow: the 6:45 left
   assert.ok(!later.some((x) => x.rec.name === 'ALICE EXEMPLO'));
 });
@@ -125,6 +126,86 @@ test('AE04: 01–06 asks AM or PM; PM adds 12 h; other hours pass', () => {
   assert.equal(ctx.depTimeAsk('00:30'), false);
   assert.equal(ctx.depTimePm('05:15'), '17:15');
   assert.equal(ctx.depTime12('17:15'), '5:15 PM');
+});
+
+// Pós-crítica C #1 — family (fictitious): father and son share the name, the son has JR; two phones under one name.
+const FAM = [
+  { id: 20, name: 'JOHN FAKERSON', phone: '(954) 555-0177', car: 'FORD EXPEDITION', color: 'Black' },
+  { id: 30, name: 'JOHN FAKERSON JR', phone: '(954) 555-0288', car: 'TESLA MODEL 3', color: 'Red' },   // newer, the son
+  { id: 40, name: 'ANA MODELO', phone: '(305) 555-0311', car: 'KIA SOUL', color: 'Blue' },
+  { id: 41, name: 'ANA MODELO', phone: '(305) 555-0322', car: 'MINI COOPER', color: 'Green' },
+  { id: 42, name: 'ANA MODELO', phone: '(305) 555-0311', car: 'KIA SOUL', color: 'Blue' },
+];
+const fidx = ctx.ciRecurIndex(FAM, real);
+const FROWS = ctx.mkRowsFrom([
+  { name: 'JOHN FAKERSON', flight: '701', tail: 'WM', dest: 'MHH', d: 1, time: '06:45' },          // the father flies
+  { name: 'ANA MODELO', flight: '905', tail: 'RV', dest: 'TCB', d: 1, time: '09:30' },
+], NOW);
+test('family: the suffix is kept — JOHN FAKERSON JR is not his father (never the son\'s phone)', () => {
+  assert.ok(fidx['JOHN FAKERSON'] && fidx['JOHN FAKERSON JR'], 'two people in the history');
+  assert.equal(fidx['JOHN FAKERSON'].phone, '(954) 555-0177');
+  const j = ctx.mkJoin(ctx.mkSearch(FROWS, 'JOHN FAKERSON', NOW), fidx, FROWS, NOW, '');
+  assert.equal(j.items.length, 1);
+  assert.equal(j.items[0].rec.name, 'JOHN FAKERSON');
+  assert.equal(j.items[0].rec.phone, '(954) 555-0177');
+  assert.ok(!j.used['JOHN FAKERSON JR'], 'the son stays a separate line');
+  // only the son flies: never joined to the father
+  const son = ctx.mkRowsFrom([{ name: 'JOHN FAKERSON JR', flight: '702', d: 1, time: '17:30' }], NOW);
+  const k = ctx.mkJoin(ctx.mkSearch(son, 'FAKERSON', NOW), fidx, son, NOW, '');
+  assert.equal(k.items[0].rec.phone, '(954) 555-0288');
+});
+test('two real phones under one name (ANA MODELO 0311 / 0322): never one sure line — "2 phones on file — ask"', () => {
+  assert.equal(fidx['ANA MODELO'].alts.length, 2);
+  const j = ctx.mkJoin(ctx.mkSearch(FROWS, 'ANA MODELO', NOW), fidx, FROWS, NOW, '');
+  assert.equal(j.items[0].rec, null);
+  assert.ok(j.items[0].multi);
+  assert.ok(!j.used['ANA MODELO']);
+  const alts = Array.from(fidx['ANA MODELO'].alts, (a) => ctx.ciRecurAlt(fidx['ANA MODELO'], a));
+  assert.deepEqual(alts.map((a) => a.phone + ' ' + a.car), ['(305) 555-0311 KIA SOUL', '(305) 555-0322 MINI COOPER']);
+  assert.ok(alts.every((a) => a.multi && a.plate === ''));
+  // Expected list: shown, marked, with no phone to fill
+  const e = ctx.mkExpected(FROWS, fidx, NOW);
+  const ana = e.find((x) => x.mk.name === 'ANA MODELO');
+  assert.ok(ana && !ana.rec && ana.multi);
+  assert.equal(e.find((x) => x.mk.name === 'JOHN FAKERSON').rec.phone, '(954) 555-0177');
+  assert.match(html, /2 phones on file — ask/);
+});
+test('return on file: "Yes" only after the flight picked and not in the past; twins get no Yes', () => {
+  assert.equal(ctx.mkRetOk('2026-12-08', '2026-12-10', '2026-12-09'), false);   // the last trip's return
+  assert.equal(ctx.mkRetOk('2026-12-10', '2026-12-10', '2026-12-09'), false);   // same day as the flight out
+  assert.equal(ctx.mkRetOk('2026-12-12', '2026-12-10', '2026-12-09'), true);
+  assert.equal(ctx.mkRetOk('2026-12-12', '', '2026-12-09'), true);
+  assert.equal(ctx.mkRetOk('', '', '2026-12-09'), false);
+  const f = block('function ci2MkOut(', 'function ordinalSuffix(');
+  assert.match(f, /Two people with this name on the next flights — ask the date\./);
+  assert.match(f, /Ask the guest when they come back\./);
+  assert.match(f, /out_date: ctx\.out/);
+  assert.match(f, /mkRetOk\(r\.ret, ctx\.out/);
+});
+test('time unsure: hidden after the LAST possible leg (hide_at), still shown as "Time unsure"', () => {
+  const u = ctx.mkRowsFrom([{ name: 'UNA SEGURA', flight: '905', d: 0, time: '', hide_at: new Date(NOW - 40 * 60e3).toISOString() },
+    { name: 'UNO LUEGO', flight: '906', d: 0, time: '', hide_at: new Date(NOW + 2 * H).toISOString() }], NOW);
+  assert.deepEqual(names('UNA', u), []);
+  assert.deepEqual(names('UNO', u), ['UNO LUEGO']);
+  assert.equal(u[1].depMs, null);
+  assert.match(ctx.mkLine(u[1], ''), /^Time unsure/);
+});
+test('auto-advance to Texts only on "Yes, <date>"; a day, the calendar and No date keep Next', () => {
+  const setRet = block('async function ci2SetRet(', 'function ci2AfterDate(');
+  assert.doesNotMatch(setRet, /ci2AfterDate\(\)/);
+  const noDate = block('async function ci2SetNoDate(', 'async function ci2SaveReturn(');
+  assert.doesNotMatch(noDate, /ci2AfterDate\(\)/);
+  assert.match(block('async function ci2MkReturn(', 'function ordinalSuffix('), /ci2SetRet\(r\.ret\); ci2AfterDate\(\);/);
+});
+test('photos: Share sends the file only, never the signed link (D57); no AM/PM question on the time wheel', () => {
+  const v = block('function cpViewer(', 'async function carPhotoTake(');
+  assert.doesNotMatch(v, /share\(\{\s*url/);
+  assert.match(v, /navigator\.share\(\{ files: \[f\] \}\)/);
+  assert.match(v, /zoomAt\(/);
+  const t = block('function ci2SaveTime(', 'function ci2SaveFlight(');
+  assert.doesNotMatch(t, /depTimeConfirm/);
+  const u = block('function ci2UseGuest(', 'function ci2MkFlight(');
+  assert.doesNotMatch(u, /plate/);   // D55: the plate never comes from history
 });
 
 // index.html (no browser): the rules on the real code.

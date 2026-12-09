@@ -397,6 +397,12 @@ function mkNormTokens(s){
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
     .replace(/['’`]/g, '').replace(/[^A-Z]+/g, ' ').trim().split(/\s+/).filter(function(t){ return t && !MK_SUFFIX[t]; });
 }
+// Family key (critique C #1): the same words but the suffix KEPT — JOHN FAKERSON JR is not his father.
+// Search still ignores the suffix (typing "John Fakerson" finds both); joining and history never do.
+function mkFamKey(s){
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    .replace(/['’`]/g, '').replace(/[^A-Z]+/g, ' ').trim();
+}
 // Damerau-Levenshtein distance <= 1 (one letter wrong, missing, extra, or two swapped).
 function mkDL1(a, b){
   if (a === b) return true;
@@ -439,18 +445,20 @@ function mkRowsFrom(raw, nowMs){
     var name = String(n && n.name || '').trim().toUpperCase(); if (!name) return null;
     var dep = n.dep_at ? Date.parse(n.dep_at) : NaN, tm = /^(\d{1,2}):(\d{2})/.exec(String(n.time || ''));
     if (isNaN(dep) && tm) { var d = new Date(base.getTime()); d.setDate(d.getDate() + (+n.d || 0)); d.setHours(+tm[1], +tm[2], 0, 0); dep = d.getTime(); }
-    return { name: name, toks: mkNormTokens(name), flight: String(n.flight || ''), tail: String(n.tail || '').toUpperCase().slice(-2), dest: String(n.dest || ''),
-      depMs: isNaN(dep) ? null : dep, day: +n.d || 0, gone: !!n.gone };
+    // hide_at (v2, time unsure only): the LAST leg that number could be — used to hide the line, never shown.
+    var hide = n.hide_at ? Date.parse(n.hide_at) : NaN;
+    return { name: name, toks: mkNormTokens(name), fk: mkFamKey(name), flight: String(n.flight || ''), tail: String(n.tail || '').toUpperCase().slice(-2), dest: String(n.dest || ''),
+      depMs: isNaN(dep) ? null : dep, hideMs: isNaN(dep) && !isNaN(hide) ? hide : null, day: +n.d || 0, gone: !!n.gone };
   }).filter(Boolean);
 }
 // Owner 11/06 (D63): gone 30 min after the departure (or as soon as the server says the plane left, v2);
 // shown from now to 36 h ahead (the 6:45 AM flight tomorrow already shows tonight).
 function mkVisible(r, nowMs){
   if (!r || r.gone) return false;
-  if (r.depMs == null) return true;
+  if (r.depMs == null) return r.hideMs == null || r.hideMs + 30 * 60000 >= nowMs;   // time unsure: shown until the last possible leg left
   return r.depMs + 30 * 60000 >= nowMs && r.depMs <= nowMs + 36 * 3600000;
 }
-function mkKey(r){ return r.toks.join(' ') + '|' + r.flight + '|' + (r.depMs == null ? '?' : r.depMs); }
+function mkKey(r){ return (r.fk || r.toks.join(' ')) + '|' + r.flight + '|' + (r.depMs == null ? '?' : r.depMs); }
 // Same name, different flight = separate lines (MB05: father and son, or two legs) — nothing is chosen alone.
 function mkSearch(rows, q, nowMs){
   var qt = mkNormTokens(q); if (!qt.length) return [];
@@ -480,39 +488,63 @@ function mkLine(r, destName){
 }
 // Our own past guests, one per normalized name (owner 11/20, D42): the newest REAL phone and the newest car/color.
 // rows = tickets on this device; phoneReal(v) = the app's fake-phone rule (ci2PhoneReal).
+// Keyed by the FAMILY key (suffix kept: JR ≠ father). alts = one entry per distinct real phone, newest first, each
+// with the car last seen with that phone: two phones under one name (ANA MODELO 0311 / 0322) = two people or a
+// changed number — never one "sure" suggestion (critique C #1). plate is kept but never filled (D55).
 function ciRecurIndex(rows, phoneReal){
   var by = {};
   (rows || []).slice().sort(function(a, b){ return (b.id || 0) - (a.id || 0); }).forEach(function(r){
     if (!r || r.isOfflinePending) return;
     var toks = mkNormTokens(r.name); if (toks.length < 2) return;
-    var k = toks.join(' '), g = by[k];
-    if (!g) g = by[k] = { key: k, toks: toks, name: String(r.name || '').trim().toUpperCase().replace(/\s+/g, ' '), phone: '', car: '', color: '', plate: '', visits: 0, lastId: r.id || 0 };
+    var k = mkFamKey(r.name), g = by[k];
+    if (!g) g = by[k] = { key: k, toks: toks, name: String(r.name || '').trim().toUpperCase().replace(/\s+/g, ' '), phone: '', car: '', color: '', plate: '', visits: 0, lastId: r.id || 0, alts: [] };
     g.visits++;
-    if (!g.phone && phoneReal(r.phone)) g.phone = r.phone;
+    var real = phoneReal(r.phone), d10 = real ? String(r.phone).replace(/\D/g, '').slice(-10) : '';
+    var alt = d10 ? g.alts.filter(function(a){ return a.d10 === d10; })[0] : null;
+    if (d10 && !alt) { alt = { d10: d10, phone: r.phone, car: '', color: '', lastId: r.id || 0 }; g.alts.push(alt); }
+    if (alt && !alt.car && String(r.car || '').trim()) { alt.car = r.car; alt.color = r.color || ''; }
+    if (!g.phone && real) g.phone = r.phone;
     if (!g.car && String(r.car || '').trim()) { g.car = r.car; g.color = r.color || ''; g.plate = r.plate || ''; }
   });
   return by;
+}
+// The same past guest seen through one of their phones (for the "2 phones on file — ask" lines).
+function ciRecurAlt(g, a){
+  return { key: g.key + '|' + a.d10, toks: g.toks, name: g.name, phone: a.phone, car: a.car, color: a.color, plate: '', visits: g.visits, lastId: a.lastId, alts: [a], multi: true };
 }
 // Adendo C (owner 12/08): a past guest on a Makers flight = ONE suggestion (phone + last car + flight).
 // Joined only when it is certain: the same normalized full name, ONE past guest with it, ONE person with it on the
 // next flights, and (if a phone is typed already) the same phone. Otherwise both lines show, side by side (family,
 // two people with the same name: never joined by guess — D35, D65).
+// Joined only with ONE distinct real phone on file for that exact name (suffix kept). Two or more phones =
+// the Makers line + one line per phone, each marked "2 phones on file — ask" (multi).
 function mkJoin(found, idx, allRows, nowMs, typedDigits){
   var twins = {};
-  (allRows || []).forEach(function(r){ if (mkVisible(r, nowMs)) { var k = r.toks.join(' '); twins[k] = (twins[k] || 0) + 1; } });
+  (allRows || []).forEach(function(r){ if (mkVisible(r, nowMs)) { var k = r.fk || mkFamKey(r.name); twins[k] = (twins[k] || 0) + 1; } });
   var used = {}, items = found.map(function(f){
-    var k = f.row.toks.join(' '), g = idx[k], digits = g ? String(g.phone || '').replace(/\D/g, '').slice(-10) : '';
+    var k = f.row.fk || mkFamKey(f.row.name), g = idx[k], digits = g ? String(g.phone || '').replace(/\D/g, '').slice(-10) : '';
+    var multi = !!g && (g.alts || []).length >= 2;
     var phoneOk = !typedDigits || !digits || typedDigits.slice(-10) === digits;
-    var join = !!g && twins[k] === 1 && phoneOk;
+    var join = !!g && twins[k] === 1 && !multi && phoneOk;
     if (join) used[k] = true;
-    return { mk: f.row, score: f.score, rec: join ? g : null, twin: twins[k] > 1, pastSameName: !!g && !join };
+    return { mk: f.row, score: f.score, rec: join ? g : null, twin: twins[k] > 1, multi: multi ? g : null, pastSameName: !!g && !join && !multi };
   });
   return { items: items, used: used };
 }
 // Pre-check-in (Adendo C): past guests on the flights of the next 36 h, already joined to phone and car.
+// A name with 2+ phones on file shows too, marked (multi), and fills no phone; two people with the name on the
+// next flights (twin) do not show (nothing to suggest).
 function mkExpected(rows, idx, nowMs){
-  var j = mkJoin((rows || []).filter(function(r){ return mkVisible(r, nowMs) && idx[r.toks.join(' ')]; }).map(function(r){ return { row: r, score: 0 }; }), idx, rows, nowMs, '');
-  return j.items.filter(function(x){ return x.rec; }).sort(function(a, b){ return (a.mk.depMs == null) - (b.mk.depMs == null) || (a.mk.depMs || 0) - (b.mk.depMs || 0) || (a.mk.name < b.mk.name ? -1 : 1); });
+  var j = mkJoin((rows || []).filter(function(r){ return mkVisible(r, nowMs) && idx[r.fk || mkFamKey(r.name)]; }).map(function(r){ return { row: r, score: 0 }; }), idx, rows, nowMs, '');
+  return j.items.filter(function(x){ return x.rec || (x.multi && !x.twin); }).sort(function(a, b){ return (a.mk.depMs == null) - (b.mk.depMs == null) || (a.mk.depMs || 0) - (b.mk.depMs || 0) || (a.mk.name < b.mk.name ? -1 : 1); });
+}
+// The return on file is offered ("Yes, Fri 12/12") only when it is after the flight out the guest is on now and
+// not in the past (critique C #2: a frequent flyer's LAST trip came back 12/08). ISO dates; out may be ''.
+function mkRetOk(ret, out, today){
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ret || ''))) return false;
+  if (today && ret < today) return false;
+  if (out && ret <= out) return false;
+  return true;
 }
 // AE04 (aeroporto #4): "5:15" typed means 5:15 PM for every Makers/Ascend arrival at FXE — no flight lands 1–6 AM.
 // Hours 01–06 are asked (AM or PM?); others pass as typed. "HH:MM" in, true when a question is needed.

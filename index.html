@@ -9355,17 +9355,20 @@ function ci2Suggest(q){
   var idx = ci2RecurIdx(), qt = mkNormTokens(q), now = Date.now();
   var j = mkJoin(mkNamesMatch(q).slice(0, 6), idx, _mkNames.list, now, ci2Digits(ci2El('ci2Phone').value));
   var rec = [];
-  if (q.length >= 2) Object.keys(idx).forEach(function(k){ if (j.used[k]) return; var s = mkNameScore(qt, idx[k].toks); if (s) rec.push({ g: idx[k], s: s }); });
-  rec.sort(function(a, b){ return b.s - a.s || b.g.lastId - a.g.lastId; });
+  // A name with 2+ phones on file (critique C #1) = one line per phone, each "2 phones on file — ask".
+  if (q.length >= 2) Object.keys(idx).forEach(function(k){ if (j.used[k]) return; var g = idx[k], s = mkNameScore(qt, g.toks); if (!s) return;
+    if ((g.alts || []).length >= 2) g.alts.forEach(function(a){ rec.push({ g: ciRecurAlt(g, a), s: s }); }); else rec.push({ g: g, s: s }); });
+  rec.sort(function(a, b){ return b.s - a.s || (a.g.name < b.g.name ? -1 : a.g.name > b.g.name ? 1 : 0) || b.g.lastId - a.g.lastId; });
   rec = rec.slice(0, j.items.length ? 3 : 5);
   if (!j.items.length && !rec.length) { drop.hidden = true; return; }
   drop.innerHTML = j.items.map(function(it, i){
     if (it.rec) return '<button type="button" class="ci2-ac-i ci2-ac-mk ci2-ac-both" data-j="' + i + '"><b>' + escapeHTML(it.rec.name) + '</b>'
       + '<span class="ci2-ac-fl">' + ci2FlHtml(it.mk) + '</span><span>Returning guest · ' + escapeHTML(ci2RecLine(it.rec)) + '</span></button>';
     return '<button type="button" class="ci2-ac-i ci2-ac-mk" data-j="' + i + '"><b>' + escapeHTML(it.mk.name) + '</b><span class="ci2-ac-fl">' + ci2FlHtml(it.mk) + '</span>'
-      + (it.twin ? '<span class="ci2-ac-warn">Same name on another flight — ask which one</span>' : it.pastSameName ? '<span class="ci2-ac-warn">A past guest has this name — check the phone</span>' : '') + '</button>';
+      + (it.twin ? '<span class="ci2-ac-warn">Same name on another flight — ask which one</span>' : it.multi ? '<span class="ci2-ac-warn">2 phones on file — ask</span>' : it.pastSameName ? '<span class="ci2-ac-warn">A past guest has this name — check the phone</span>' : '') + '</button>';
   }).join('') + rec.map(function(x, i){
-    return '<button type="button" class="ci2-ac-i" data-i="' + i + '"><b>' + escapeHTML(x.g.name) + '</b><span>' + escapeHTML(ci2RecLine(x.g)) + '</span></button>';
+    return '<button type="button" class="ci2-ac-i" data-i="' + i + '"><b>' + escapeHTML(x.g.name) + '</b><span>' + escapeHTML(ci2RecLine(x.g)) + '</span>'
+      + (x.g.multi ? '<span class="ci2-ac-warn">2 phones on file — ask</span>' : '') + '</button>';
   }).join('');
   drop.querySelectorAll('.ci2-ac-i').forEach(function(b){ b.addEventListener('mousedown', function(e){ e.preventDefault(); }); });   // keep focus so the list does not close first
   drop.querySelectorAll('[data-j]').forEach(function(b){ b.addEventListener('click', function(){ var it = j.items[+b.dataset.j]; drop.hidden = true; ci2UseGuest(it.rec, it.mk); }); });
@@ -9384,6 +9387,7 @@ function ci2UseGuest(g, mk){
   ci2MkFlight(mk ? { name: nameEl.value.trim(), row: mk } : null);
   ci2MirrorChecks(); ci2VehSum(false); ci2ExpRender(); ci2DraftSave();
   if (mk && !_ci.ret && !_ci.noDate) ci2MkReturn(nameEl.value.trim().toUpperCase());
+  else if (!mk) { var bx = ci2El('ci2MkRet'); if (bx) bx.hidden = true; }
 }
 // The flight the guest is leaving on, under the name (team only; it goes nowhere else).
 function ci2MkFlight(pick){
@@ -9394,9 +9398,9 @@ function ci2MkFlight(pick){
 // MB08: the return is asked also when the typed full name is ONE Makers passenger (exact, no doubt) — not only on a tap.
 function ci2MkAuto(){
   if (!_ci || _ci.created || _ci.ret || _ci.noDate) return;
-  var v = ci2El('ci2Name').value.trim().toUpperCase(), k = mkNormTokens(v).join(' ');
+  var v = ci2El('ci2Name').value.trim().toUpperCase(), k = mkFamKey(v);
   if (!k || k.indexOf(' ') < 0 || _ci.mkAsk === v) return;
-  var hits = _mkNames.list.filter(function(r){ return mkVisible(r, Date.now()) && r.toks.join(' ') === k; });
+  var hits = _mkNames.list.filter(function(r){ return mkVisible(r, Date.now()) && (r.fk || mkFamKey(r.name)) === k; });
   if (hits.length !== 1) return;
   if (!_ci.mkPick) ci2MkFlight({ name: v, row: hits[0] });
   ci2MkReturn(v);
@@ -9412,6 +9416,7 @@ function ci2ExpRender(){
   var max = _ci.expAll ? list.length : 4;
   box.hidden = false;
   box.innerHTML = '<div class="ci2-exp-h">Expected · past guests on the next flights</div>' + list.slice(0, max).map(function(it, i){
+    if (!it.rec) return '<button type="button" class="ci2-exp-i" data-x="' + i + '"><b>' + escapeHTML(it.mk.name) + '</b><span class="ci2-exp-t">' + ci2FlHtml(it.mk) + '</span><small class="ci2-ac-warn">2 phones on file — ask</small></button>';
     return '<button type="button" class="ci2-exp-i" data-x="' + i + '"><b>' + escapeHTML(it.rec.name) + '</b><span class="ci2-exp-t">' + ci2FlHtml(it.mk) + '</span><small>' + escapeHTML(ci2RecLine(it.rec)) + '</small></button>';
   }).join('') + (list.length > max ? '<button type="button" class="ci2-exp-more" data-more="1">Show all ' + list.length + '</button>' : '');
   box.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = function(){ var it = list[+b.dataset.x]; ci2UseGuest(it.rec, it.mk); }; });
@@ -9427,16 +9432,29 @@ function ci2ExpRender(){
 var CI2_MK_ERR = { BUSY: 'Robot busy — choose the date below.', STOPPED: 'Makers robot is stopped. Choose the date below.',
   TOO_MANY: 'Makers check paused for a few minutes. Choose the date below.', NOT_CONFIGURED: '', FORBIDDEN: '', NETWORK: 'No connection. Choose the date below.' };
 function ci2MkShort(iso){ var d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + (d.getMonth() + 1) + '/' + d.getDate(); }
+// Pós-crítica C: the search uses the MAKERS spelling of the flight picked (not our history's), sends that flight's
+// day (out_date) so the robot reads THIS trip, never offers a return in the past or before that flight, and two
+// people with the name on the next flights get no "Yes" at all.
+function ci2MkOut(){
+  var pk = _ci && _ci.mkPick, r = pk && pk.row; if (!r) return { q: '', out: '', twin: false };
+  var k = r.fk || mkFamKey(r.name), now = Date.now();
+  var twin = _mkNames.list.filter(function(x){ return mkVisible(x, now) && (x.fk || mkFamKey(x.name)) === k; }).length > 1;
+  var ms = r.depMs != null ? r.depMs : r.hideMs;
+  var out = ms != null ? ci2Iso(new Date(ms)) : ci2Iso(ci2AddDays(r.day || 0));
+  return { q: r.name, out: out, twin: twin };
+}
 async function ci2MkReturn(name, again){
   var box = ci2El('ci2MkRet'); if (!box || !name) return;
   if (navigator.onLine === false) { box.hidden = true; return; }
   clearTimeout(_ci.mkRetry);
+  var ctx = ci2MkOut();
   _ci.mkAsk = name; box.hidden = false; box.className = 'ci2-mkret';
+  if (ctx.twin) { box.innerHTML = '<span>Two people with this name on the next flights — ask the date.</span>'; return; }
   box.innerHTML = '<span class="ci2-mk-wait">' + (again ? 'Checking the return again…' : 'Checking the return on file…') + '</span>';
   var res;
   try {
     var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, 30000);
-    res = await smsApi('/functions/v1/makers-sync', { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ lookup: 'return', name: name }), signal: ctl.signal });
+    res = await smsApi('/functions/v1/makers-sync', { method: 'POST', headers: sbHeaders(), body: JSON.stringify(ctx.out ? { lookup: 'return', name: ctx.q || name, out_date: ctx.out } : { lookup: 'return', name: ctx.q || name }), signal: ctl.signal });
     clearTimeout(t);
   } catch (e) { res = { ok: false, error: { code: e && e.status === 403 ? 'FORBIDDEN' : 'NETWORK' } }; }
   if (!_ci || _ci.created || _ci.mkAsk !== name || ci2El('ci2Name').value.trim().toUpperCase() !== name) return;   // name changed meanwhile
@@ -9452,6 +9470,9 @@ async function ci2MkReturn(name, again){
     box.innerHTML = '<span>' + escapeHTML(msg) + '</span>'; return;
   }
   var r = res.result;
+  if (r.state === 'found' && (!mkRetOk(r.ret, ctx.out, ci2Iso(ci2AddDays(0))) || (ctx.out && r.out_date && r.out_date !== ctx.out))) {
+    box.innerHTML = '<span>Ask the guest when they come back.</span>'; return;
+  }
   if (r.state === 'found') {
     var nice = ci2Nice(r.ret, { weekday: 'long', month: 'short', day: 'numeric' }), short = ci2MkShort(r.ret), dn = new Date(r.ret + 'T12:00:00').getDate();
     box.className = 'ci2-mkret found';
@@ -9459,7 +9480,7 @@ async function ci2MkReturn(name, again){
       + '<span class="ci2-mk-ask">Confirm with the guest: “Coming back ' + escapeHTML(ci2Nice(r.ret, { weekday: 'long' })) + ', the ' + dn + ordinalSuffix(dn) + '?”</span>'
       + '<span class="ci2-mk-fl">Flight ' + escapeHTML(r.flight) + ' · ' + escapeHTML(String(r.route || '').replace('-', ' → ')) + '</span>'
       + '<div class="ci2-btnrow"><button type="button" class="ci2-btn" id="ci2MkYes">Yes, ' + escapeHTML(short) + '</button><button type="button" class="ci2-btn line" id="ci2MkNo">Other date</button></div>';
-    ci2El('ci2MkYes').onclick = function(){ box.className = 'ci2-mkret ok'; box.innerHTML = '<span>✓ Return ' + escapeHTML(nice) + ' — confirmed with the guest.</span>'; ci2SetRet(r.ret); };
+    ci2El('ci2MkYes').onclick = function(){ box.className = 'ci2-mkret ok'; box.innerHTML = '<span>✓ Return ' + escapeHTML(nice) + ' — confirmed with the guest.</span>'; ci2SetRet(r.ret); ci2AfterDate(); };
     // Other date: the calendar opens empty (nothing is chosen for them).
     ci2El('ci2MkNo').onclick = function(){ box.hidden = true; _ci.calOpen['1'] = true; ci2RenderPickers(); var c = document.querySelector('#ci2Step .ci2-retpick[data-n="1"] .ci2-cal'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   } else if (r.state === 'no_return') {
@@ -9839,14 +9860,14 @@ function ci2CalHtml(n){
 async function ci2SetRet(v){
   var prev = { ret: _ci.ret, noDate: _ci.noDate };
   _ci.ret = v; _ci.noDate = false; _ci.calOpen = {}; _ci.calMonth = {};
-  ci2RenderPickers(); ci2RenderCard(); ci2AfterDate();
+  ci2RenderPickers(); ci2RenderCard(); ci2DraftSave();
   if (!_ci.created || (prev.ret === v && !prev.noDate)) return;
   if (await ci2SaveReturn(v)) ci2PassUpdated('Return date saved. Same valet pass updated, no new text.');
   else { _ci.ret = prev.ret; _ci.noDate = prev.noDate; ci2RenderPickers(); ci2RenderCard(); }
 }
-// v2-C (valet #7a, VA07): in the kiosk, with the name and a valid phone, choosing the return (a day, the calendar,
-// "No date" or "Yes" on the return on file) goes straight to Texts: −1 tap. The date itself is never skipped
-// (D37/D45) and "‹ Guest" goes back. A Day trip stays to ask about the key first.
+// v2-C (valet #7a, VA07): in the kiosk, with the name and a valid phone, "Yes, <date>" on the return on file
+// (a Makers return) goes straight to Texts: −1 tap. Only there (critique C #5): a day, the calendar or "No date"
+// keep the Next button, so "Returning with another airline" and the Early Return warning stay in sight.
 function ci2AfterDate(){
   ci2DraftSave();
   if (!_ci || _ci.created || !document.body.classList.contains('av-kiosk')) return;
@@ -9866,7 +9887,7 @@ async function ci2SetKeyGuest(on){
 async function ci2SetNoDate(){
   var prev = { ret: _ci.ret, noDate: _ci.noDate };
   _ci.ret = ''; _ci.noDate = true; _ci.calOpen = {};
-  ci2RenderPickers(); ci2RenderCard(); ci2AfterDate();
+  ci2RenderPickers(); ci2RenderCard(); ci2DraftSave();
   if (!_ci.created || !prev.ret) return;
   if (await ci2SaveReturn('')) ci2PassUpdated('No return date. Same valet pass, no new text.');
   else { _ci.ret = prev.ret; _ci.noDate = prev.noDate; ci2RenderPickers(); ci2RenderCard(); }
@@ -9894,12 +9915,7 @@ async function ci2SetOther(on){
 }
 function ci2SaveTime(v, ok){
   if (v && /^\d:\d{2}$/.test(v)) v = '0' + v;
-  if (v && !ok && depTimeAsk(v) && isValidDepTime(v)) {   // v2-C AE04: 01–06 asks AM or PM
-    var el = ci2El('ci2Time'), was = _ci.timeSaved || '';
-    if (el) el.value = was;
-    depTimeConfirm(v, function(t){ if (!_ci) return; if (el) el.value = t; ci2SaveTime(t, true); }, function(){ if (el) el.value = was; });
-    return;
-  }
+  // (no AM/PM question here: this is a type=time field and the iOS wheel already shows AM/PM — critique C #7)
   if (_ci) _ci.timeSaved = v || '';
   ci2RenderPickers(); ci2RenderCard();
   if (!_ci.created) return;
@@ -10997,7 +11013,9 @@ function carPhotoFull(url){
 function cpViewer(list, start){
   var old = document.getElementById('cpViewer'); if (old) old.remove();
   var ov = document.createElement('div'); ov.className = 'cp-full cp-viewer'; ov.id = 'cpViewer'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Photos');
-  var canShare = !!navigator.share;
+  // Share sends the photo FILE only, never its link (D57: signed links are never made public). A phone that
+  // cannot share files gets no Share button.
+  var canShare = !!(navigator.share && navigator.canShare);
   ov.innerHTML = '<div class="cp-vtrack">' + list.map(function(ph){ return '<figure class="cp-vslide"><div class="cp-vzoom"><img src="' + escapeHTML(ph.url) + '" alt="" draggable="false"></div></figure>'; }).join('') + '</div>'
     + '<div class="cp-vtop"><span class="cp-vcount"></span><button type="button" class="cp-x" aria-label="Close">✕</button></div>'
     + '<div class="cp-vbot"><span class="cp-vcap"></span>' + (canShare ? '<button type="button" class="cp-vshare">Share</button>' : '') + '</div>';
@@ -11011,29 +11029,74 @@ function cpViewer(list, start){
   };
   requestAnimationFrame(function(){ track.scrollLeft = cur * track.clientWidth; cap(); });
   track.addEventListener('scroll', function(){ cap(); }, { passive: true });
-  var close = function(){ ov.remove(); document.removeEventListener('keydown', key, true); };
+  var close = function(){ ov.dispatchEvent(new Event('cpclose')); ov.remove(); document.removeEventListener('keydown', key, true); };
   var key = function(e){
     if (e.key === 'Escape') { e.stopPropagation(); close(); }
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') track.scrollTo({ left: (cur + (e.key === 'ArrowRight' ? 1 : -1)) * track.clientWidth, behavior: 'smooth' });
   };
   document.addEventListener('keydown', key, true);
   ov.querySelector('.cp-x').onclick = close;
-  // Zoom: double tap (or double click) toggles 2.5×; pinch on iOS (gesture events) scales 1–4×.
+  // Zoom (pós-crítica C #6): double tap / double click zooms 2.5× ON the point touched; pinch zooms 1–4× around
+  // the fingers; zoomed, one finger (or the mouse) drags the photo, kept inside its edges. Back to 1× = swipe again.
   ov.querySelectorAll('.cp-vzoom').forEach(function(z){
-    var img = z.querySelector('img'), s = 1, base = 1, lastTap = 0;
-    var set = function(v){ s = Math.max(1, Math.min(4, v)); img.style.transform = s > 1 ? 'scale(' + s + ')' : ''; z.classList.toggle('z', s > 1); track.style.overflowX = s > 1 ? 'hidden' : ''; };
-    z.addEventListener('dblclick', function(){ set(s > 1 ? 1 : 2.5); });
-    z.addEventListener('touchend', function(e){ if (e.touches && e.touches.length) return; var t = Date.now(); if (t - lastTap < 300) { e.preventDefault(); set(s > 1 ? 1 : 2.5); lastTap = 0; } else lastTap = t; });
-    z.addEventListener('gesturestart', function(e){ e.preventDefault(); base = s; });
-    z.addEventListener('gesturechange', function(e){ e.preventDefault(); set(base * (e.scale || 1)); });
+    var img = z.querySelector('img'), s = 1, tx = 0, ty = 0, lastTap = 0, g = null, md = null;
+    var clamp = function(){
+      var mx = Math.max(0, (img.offsetWidth * s - z.clientWidth) / 2), my = Math.max(0, (img.offsetHeight * s - z.clientHeight) / 2);
+      tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
+    };
+    var apply = function(anim){
+      clamp(); img.style.transition = anim ? '' : 'none';
+      img.style.transform = s > 1 ? 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')' : '';
+      z.classList.toggle('z', s > 1); track.style.overflowX = s > 1 ? 'hidden' : '';
+    };
+    // New scale v, the screen point (cx, cy) stays under the finger.
+    var zoomAt = function(v, cx, cy, anim){
+      v = Math.max(1, Math.min(4, v));
+      var r = z.getBoundingClientRect(), px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2;
+      tx = px - (px - tx) * (v / s); ty = py - (py - ty) * (v / s); s = v;
+      if (s === 1) { tx = 0; ty = 0; }
+      apply(anim);
+    };
+    var dist = function(a, b){ return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); };
+    z.addEventListener('dblclick', function(e){ zoomAt(s > 1 ? 1 : 2.5, e.clientX, e.clientY, true); });
+    z.addEventListener('touchstart', function(e){
+      if (e.touches.length === 2) g = { pinch: true, d: dist(e.touches[0], e.touches[1]) || 1, s: s, moved: true };
+      else if (e.touches.length === 1) g = { x: e.touches[0].clientX, y: e.touches[0].clientY, tx: tx, ty: ty, moved: false };
+    }, { passive: true });
+    z.addEventListener('touchmove', function(e){
+      if (!g) return;
+      if (g.pinch && e.touches.length === 2) {
+        e.preventDefault();
+        var a = e.touches[0], b = e.touches[1];
+        zoomAt(g.s * dist(a, b) / g.d, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, false);
+      } else if (!g.pinch && e.touches.length === 1 && s > 1) {
+        e.preventDefault();
+        tx = g.tx + e.touches[0].clientX - g.x; ty = g.ty + e.touches[0].clientY - g.y; g.moved = true; apply(false);
+      } else if (!g.pinch && e.touches.length === 1 && Math.abs(e.touches[0].clientX - g.x) + Math.abs(e.touches[0].clientY - g.y) > 10) g.moved = true;
+    }, { passive: false });
+    z.addEventListener('touchend', function(e){
+      if (e.touches.length === 1) { g = { x: e.touches[0].clientX, y: e.touches[0].clientY, tx: tx, ty: ty, moved: true }; return; }
+      if (e.touches.length) return;
+      var was = g; g = null;
+      if (was && was.moved) { lastTap = 0; return; }
+      var t = Date.now(), c = e.changedTouches && e.changedTouches[0];
+      if (t - lastTap < 300 && c) { e.preventDefault(); zoomAt(s > 1 ? 1 : 2.5, c.clientX, c.clientY, true); lastTap = 0; } else lastTap = t;
+    });
+    z.addEventListener('gesturestart', function(e){ e.preventDefault(); });   // iOS: no page zoom; the touch events above do it
+    z.addEventListener('gesturechange', function(e){ e.preventDefault(); });
+    z.addEventListener('mousedown', function(e){ if (s > 1 && e.button === 0) { e.preventDefault(); md = { x: e.clientX, y: e.clientY, tx: tx, ty: ty }; } });
+    var mm = function(e){ if (!md) return; tx = md.tx + e.clientX - md.x; ty = md.ty + e.clientY - md.y; apply(false); };
+    var mu = function(){ md = null; };
+    window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu);
+    ov.addEventListener('cpclose', function(){ window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); });
   });
   var sh = ov.querySelector('.cp-vshare');
   if (sh) sh.onclick = async function(){
     var ph = list[cur]; if (!ph) return;
     try {
       var blob = await (await fetch(ph.url)).blob(), f = new File([blob], 'car-photo-' + (ph.angle || 'photo') + '.jpg', { type: blob.type || 'image/jpeg' });
-      if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] });
-      else await navigator.share({ url: ph.url });
+      if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f] });
+      else showMsg('This phone cannot share the photo file.', true);   // never the link (D57)
     } catch(e) { if (e && e.name !== 'AbortError') showMsg('Could not share this photo.', true); }
   };
 }
