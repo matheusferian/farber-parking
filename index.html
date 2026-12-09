@@ -3867,6 +3867,7 @@ function kioskWanted(){
   try{
     var q=new URLSearchParams(location.search).get('kiosk');
     if(q==='0') localStorage.setItem(KIOSK_OFF_KEY,'1'); else if(q==='1') localStorage.removeItem(KIOSK_OFF_KEY);
+    if(typeof isTvMode==='function'&&isTvMode()) return false;   // HISTORICO D85: the TV never uses the Kiosk
     return localStorage.getItem(KIOSK_OFF_KEY)!=='1';
   }catch(e){ return true; }
 }
