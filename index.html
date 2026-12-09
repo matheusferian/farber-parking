@@ -22180,7 +22180,8 @@ function tv4LegFacts(L){
   else if(st.k === 'landed'){ s = st.stage === 'taxi' ? '<span class="tv4-fst tv4-taxi"><i></i>COMING TO HANGAR 19</span>'
       : '<span class="tv4-fst tv4-landed"><i></i>'+(st.stage === 'h19' ? 'AT HANGAR 19' : st.stage === 'customs' ? 'AT CUSTOMS' : 'LANDED')+'</span>';
     meta.push('landed <b>'+st.mins+' min</b> ago'); }
-  else { s = '<span class="tv4-fst">SCHEDULED</span>'; meta.push('<span class="tv4-eta">leaves <b>'+L.dep12+'</b></span>'); meta.push('lands <b>'+L.arr12+'</b>'); }
+  // Owner 2026-12-09 (TV photo): "SCHEDULED" under "IN THE AIR" looked like the plane had already left. Say it plainly.
+  else { s = '<span class="tv4-fst tv4-wait">NOT LEFT YET</span>'; meta.push('<span class="tv4-eta">leaves <b>'+L.dep12+'</b></span>'); meta.push('lands <b>'+L.arr12+'</b>'); }
   return {s:s, meta:meta};
 }
 // Island bag-tag code (TYM = Staniel Cay): owner 2026-11-06 — tail + tag only, the island name is not repeated.
@@ -22189,19 +22190,24 @@ function tv4BagTag(code){ return '<span class="tv4-bagtag" style="'+tvMakersTag(
 // Other Makers arrivals (no cars of ours): one line each — tail, island, NO CARS · N PAX, one fact, status.
 function tv4OtherRow(L){
   var st = L.st, f = tv4LegFacts(L), p = st.k === 'landed' ? 1 : (st.p || 0);
-  return '<div class="tv4-fc tv4-fc-other'+(st.k === 'live' || st.k === 'way' ? ' tv4-moving' : '')+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
+  return '<div class="tv4-fc tv4-fc-other'+(st.k === 'live' || st.k === 'way' ? ' tv4-moving' : (st.k === 'landed' ? '' : ' tv4-fc-wait'))+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
     '<div class="tv4-fc-top">'+tv4Chip(L.code, L.tail)+tv4BagTag(L.code)+'<span class="tv4-nocars">NO CARS &middot; '+L.pax+' PAX</span>'+f.s+'</div>'+
     '<div class="tv4-route"><span class="tv4-track"><span class="tv4-done"></span><span class="tv4-pl">&#9992;</span></span><span class="tv4-dst"><img src="assets/makers-air-logo-white.png" alt="Makers Air (FXE)"></span></div>'+
     '<div class="tv4-fc-meta">'+f.meta.map(function(m){ return '<span>'+m+'</span>'; }).join('')+'</div></div>';
 }
 function tv4AirHtml(){
   var legs = tv4PanelLegs(), others = tv4OtherLegs(); if(!legs.length && !others.length) return '';
-  var html = '<div class="tv4-air"><div class="tv4-air-h"><b>IN THE AIR &middot; TO FXE</b></div>';
+  // Owner 2026-12-09: the title follows the planes — "IN THE AIR" only when one really is flying.
+  var all = legs.concat(others), fly = all.some(function(L){ return L.st.k === 'live' || L.st.k === 'way'; }),
+      wait = all.some(function(L){ return L.st.k !== 'live' && L.st.k !== 'way' && L.st.k !== 'landed'; }),
+      land = all.some(function(L){ return L.st.k === 'landed'; });
+  var title = fly ? (wait || land ? 'FLIGHTS TO FXE' : 'IN THE AIR &middot; TO FXE') : (land && !wait ? 'LANDED AT FXE' : (land ? 'FLIGHTS TO FXE' : 'COMING LATER &middot; NOT LEFT YET'));
+  var html = '<div class="tv4-air"><div class="tv4-air-h"><b>' + title + '</b></div>';
   legs.forEach(function(L){
     var st = L.st, f = tv4LegFacts(L), p = st.k === 'landed' ? 1 : (st.p || 0);
     var who = L.guests.map(function(r){ return escapeHTML(tvShortName(r.name)); }).join(', ');
     var onb = tv4InboundPax(L.flight, L.reg); if(onb && st.k !== 'landed') f.meta.push('<b>'+onb+' pax</b>');
-    html += '<div class="tv4-fc'+(st.k === 'live' || st.k === 'way' ? ' tv4-moving' : '')+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
+    html += '<div class="tv4-fc'+(st.k === 'live' || st.k === 'way' ? ' tv4-moving' : (st.k === 'landed' ? '' : ' tv4-fc-wait'))+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
       '<div class="tv4-fc-top">'+tv4Chip(L.code, L.tail)+tv4BagTag(L.code)+(L.ascend ? '<img src="assets/ascend-logo.png" alt="Ascend">' : '')+f.s+'</div>'+
       '<div class="tv4-route"><span class="tv4-track"><span class="tv4-done"></span><span class="tv4-pl">&#9992;</span></span><span class="tv4-dst"><img src="assets/makers-air-logo-white.png" alt="Makers Air (FXE)"></span></div>'+
       '<div class="tv4-fc-meta">'+f.meta.map(function(m){ return '<span>'+m+'</span>'; }).join('')+(who ? '<span class="tv4-who"><i class="fa-solid fa-car-side" aria-hidden="true"></i> '+who+'</span>' : '')+'</div></div>';
