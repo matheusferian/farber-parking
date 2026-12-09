@@ -130,3 +130,35 @@ test('XML escapes passenger text', () => {
   const xml = ctx.tagPageXml(key(rec({ name: 'A&B <TEST>' })).rows);
   assert.ok(xml.includes('A&amp;B &lt;TEST&gt;') && !xml.includes('<TEST>'));
 });
+
+// Owner 2026-12-08: NAME, HANGAR and RETURN TIME bigger (read from across the lot); the date keeps
+// its black bar; car / phone / notes smaller; a long name may take 2 lines but is never cut.
+test('key copy: name, hangar and return time are the big items', () => {
+  const lay = key(rec({ departure_time: '17:30' }));
+  assertSound(lay, 'big three');
+  const seg = (x) => lay.rows.flatMap((l) => [...(l.L || []), ...(l.R || [])]).find((s) => s.t.trim() === x || s.t.includes(x));
+  for (const x of ['ANA LIMA', 'HANGAR 7']) assert.ok(seg(x).w === 2 && seg(x).h === 3 && seg(x).em, x + ' = double width, triple height');
+  assert.ok(seg('5:30 PM').w === 2 && seg('5:30 PM').h === 2, 'return time = double size');
+  assert.ok(seg('FRI OCT 30').rev && seg('FRI OCT 30').h === 3, 'date keeps the big black bar');
+  assert.ok(seg('TESLA MODEL Y · WHITE').font === 'B' && seg('TESLA MODEL Y · WHITE').em, 'car line smaller, still bold');
+});
+test('key copy: a long name takes 2 lines at double width, every word whole', () => {
+  const name = 'MARIA FERNANDA OLIVEIRA';
+  const lay = key(rec({ name }));
+  const t = assertSound(lay, 'two-line name');
+  const rows = lay.rows.filter((l) => !l.feed && l.L && l.L[0].w === 2 && /MARIA|OLIVEIRA/.test(l.L[0].t));
+  assert.equal(rows.length, 2, 'two rows');
+  for (const w of name.split(' ')) assert.ok(t.split(/[\n|]/).some((l) => l.split(' ').includes(w)), w + ' printed whole');
+  for (const n of ['MAXIMILIAN ALEXANDER VON HOHENBERG-SCHWARZENEGGER III', 'MARIA FERNANDA DE OLIVEIRA SANTOS']) {
+    const tt = assertSound(key(rec({ name: n })), n);
+    for (const w of n.split(' ')) assert.ok(tt.split(/[\n|]/).some((l) => l.split(' ').includes(w)), w + ' never cut');
+  }
+});
+test('Ascend label is white on black (key copy) and bold reverse (flight tag)', () => {
+  const k = key(rec({ ticket: 'A-1027-5', return_operator: 'ASCEND' }), { ascend: true });
+  const ks = k.rows.flatMap((l) => [...(l.L || []), ...(l.R || [])]).find((s) => s.t === 'ASCEND · PRIVATE FLIGHT');
+  assert.ok(ks.rev && ks.em);
+  const f = flight(rec({ ticket: 'A-1027-5', return_operator: 'ASCEND', return_flight: 'N88AS' }), { ascend: true });
+  const fs = f.rows.flatMap((l) => l.L || []).find((s) => s.t === 'ASCEND · FLIGHT');
+  assert.ok(fs.rev && fs.em);
+});

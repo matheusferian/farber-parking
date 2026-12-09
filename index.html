@@ -205,6 +205,17 @@
 </div>
 <div class="pane on" id="pane-day">
   <button type="button" class="kv-on" id="kioskOnBtn" onclick="kioskSet(true)"><i class="fa-solid fa-table-columns" aria-hidden="true"></i> Kiosk view</button>
+  <!-- QUICK REPRINT (owner 2026-12-08): check-ins of the last 60 min, newest first, Key tag / Dash tag in one
+       tap. Kiosk (iPad + iPhone): it heads the Arrived column / tab, so Coming back today and Deliver never move.
+       Classic Dashboard: one slim line on top, closed on the iPhone. -->
+  <section class="qrp" id="qrpBoard" aria-labelledby="qrpTitle">
+    <div class="qrp-h"><h2 id="qrpTitle">Just checked in</h2><span class="qrp-sub" id="qrpSub">Last 60 min</span></div>
+    <div class="qrp-list" id="qrpList" role="list" aria-label="Cars to reprint"></div>
+    <div class="qrp-q" role="search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input id="qrpQ" type="search" placeholder="Name or ticket" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search" aria-label="Find a car to reprint by name or ticket" maxlength="40" oninput="qrpRender()">
+      <button type="button" id="qrpClear" class="qrp-clear" hidden aria-label="Clear search" onclick="qrpClearQ()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+    <button type="button" class="qrp-tg" id="qrpToggle" aria-expanded="false" aria-label="Show all recent check-ins and search" onclick="qrpToggle()"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+  </section>
   <section class="asc-board" id="ascendBoard" aria-live="polite" hidden></section>
   <section class="jr-board" id="rideBoard" aria-live="polite" hidden></section>
   <!-- DAILY TIPS (owner 2026-10-28): cash the team recorded + online (Stripe) = total recorded.
@@ -2812,10 +2823,9 @@ function buildKeyTicketXml(r) {
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
     // ── Header ──────────────────────────────────────────────────
-    + '<text align="center" em="true">'+(isAscend(r)?'ASCEND':'AIRVALET')+'&#10;</text>'
-    + '<text align="center" em="false" font="font_b">by Farber Parking&#10;</text>'
-    + '<text align="center" font="font_a">------------------------&#10;</text>'
-    + '<text align="center">KEY COPY / INTERNAL&#10;</text>'
+    + tagBrandStdXml()
+    + (isAscend(r)?'<text align="center" font="font_a" em="true">ASCEND&#10;</text>':'<text align="center" font="font_a" em="false">------------------------&#10;</text>')
+    + '<text align="center" em="false">KEY COPY / INTERNAL&#10;</text>'
     + (isAscend(r)?'<text align="center" em="true">PRIVATE FLIGHT&#10;</text>':'')
     + '<text align="center">------------------------&#10;</text>'
     // ── Name + Hangar + Return + Ticket ─────────────────────────
@@ -2864,11 +2874,9 @@ function buildDashboardTicketXml(r) {
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
     // ── Header ──────────────────────────────────────────────────
-    + '<text align="center" em="true">'+(isAscend(r)?'ASCEND':'AIRVALET BY FARBER PARKING')+'&#10;</text>'
-    + (isAscend(r)?'<text align="center" em="false" font="font_b">by Farber Parking&#10;</text>':'')
-    + '<text align="left" font="font_a" em="false">----------------&#10;</text>'
-    + '<text align="center">DASHBOARD COPY&#10;</text>'
-    + (isAscend(r)?'<text align="center" em="true">PRIVATE FLIGHT&#10;</text>':'')
+    + tagBrandStdXml()
+    + '<text align="center" font="font_a" em="false">DASHBOARD COPY&#10;</text>'
+    + (isAscend(r)?'<text align="center" em="true">ASCEND · PRIVATE FLIGHT&#10;</text>':'')
     + '<text align="left">----------------&#10;</text>'
     + ''
     // ── Ticket number (reduced width for portrait) ────────────────
@@ -2918,12 +2926,13 @@ function buildFlightBagXml(r) {
   return '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">'
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
+    + tagBrandStdXml() + '<feed unit="6"/>'
     + '<text align="center" em="true" height="2" width="2">' + escapeHTML(flightLine) + '&#10;</text>'
-    + '<text align="center" height="1" width="1">&#10;</text>'
-    + '<text align="center" em="true">' + escapeHTML(nameDisp) + '&#10;</text>'
-    + '<text align="center" height="1" width="1">&#10;</text>'
-    + '<text align="center">TICKET ' + escapeHTML(r.ticket || '') + '&#10;</text>'
-    + '<text align="center" height="1" width="1">&#10;</text>'
+    + '<feed unit="12"/>'
+    + '<text align="center" em="true" height="1" width="1">' + escapeHTML(nameDisp) + '&#10;</text>'
+    + '<feed unit="12"/>'
+    + '<text align="center" em="true">TICKET ' + escapeHTML(r.ticket || '') + '&#10;</text>'
+    + '<feed unit="12"/>'
     + '<text align="center">' + escapeHTML(locDisp) + '&#10;</text>'
     + '<feed line="2"/>'
     + '<cut type="feed"/>'
@@ -3147,9 +3156,9 @@ async function buildDashboardTicketXmlV2(r){
   var ret = d ? d.label + (d.year !== new Date().getFullYear() ? ' ' + d.year : '') : 'NO DATE';
   return '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
-    + '<text align="center" font="font_b" width="1" height="1" em="false" reverse="false">' + (isAscend(r) ? 'ASCEND · PRIVATE FLIGHT' : 'AIRVALET BY FARBER PARKING') + '&#10;</text>'
-    + '<feed unit="8"/>' + dashTicketImage(String(r.ticket || '—'), 150, false)
-    + '<feed unit="10"/><text align="center" font="font_b" width="1" height="1">RETURN&#10;</text>'
+    // Brand raster 36 dots + feed 2 = the old text line (30) + feed 8: same length (owner 2026-12-08).
+    + tagBrandStdXml() + '<feed unit="2"/>' + dashTicketImage(String(r.ticket || '—'), 150, false)
+    + '<feed unit="10"/><text align="center" font="font_b" width="1" height="1" em="false" reverse="false">' + (isAscend(r) ? 'ASCEND · PRIVATE FLIGHT · RETURN' : 'RETURN') + '&#10;</text>'
     + dashTicketImage(ret, 62, true)
     + '<feed line="2"/><cut type="feed"/></epos-print></s:Body></s:Envelope>';
 }
@@ -4201,6 +4210,7 @@ function renderDay() {
     document.getElementById('forgotSection').style.display='none';
   }
   kioskGlance(arrived,lt,lm,forgot,ls);
+  try { qrpRender(); } catch(e) { console.warn('Quick reprint:', e); }
   thumbKick();
 }
 (function(){
@@ -4214,7 +4224,7 @@ function renderDay() {
 // It only MOVES the existing nodes (renderDay keeps filling them by id) and
 // puts them back when turned off, so no card or button logic is duplicated.
 // On/off per device: the button on the Dashboard, or ?kiosk=1 / ?kiosk=0.
-var KIOSK_KEY='av_kiosk', KIOSK_IDS=['ascendBoard','rideBoard','stripeTipsKpi','titleToday','subToday','dToday','titleTomorrow','subTomorrow','dTomorrow','titleArrived','subArrived','dArrived','titleSunday','subSunday','dSunday','forgotSection'], _kioskSpots=null;
+var KIOSK_KEY='av_kiosk', KIOSK_IDS=['qrpBoard','ascendBoard','rideBoard','stripeTipsKpi','titleToday','subToday','dToday','titleTomorrow','subTomorrow','dTomorrow','titleArrived','subArrived','dArrived','titleSunday','subSunday','dSunday','forgotSection'], _kioskSpots=null;
 // v2-A (2026-12-08, PLAN "já decidido"): the Kiosk is the layout on every device; the Classic button is gone.
 // ?kiosk=0 still turns it off on one device (hidden escape hatch, nothing visible offers it).
 // av_kiosk no longer says "this is the hangar iPad": that is slipDevice() now (INVENTARIO P1-a).
@@ -4273,7 +4283,7 @@ function kioskApply(on){
   var fresh=on&&!_kioskSpots;
   if(fresh) kioskBuild();
   if(!_kioskSpots) return;
-  var dest={ascendBoard:'kvAscend',rideBoard:'kvRides',stripeTipsKpi:'kvTips',titleToday:'kvColToday',dToday:'kvColToday',titleTomorrow:'kvColTomorrow',dTomorrow:'kvColTomorrow',
+  var dest={qrpBoard:'kvColArrived',ascendBoard:'kvAscend',rideBoard:'kvRides',stripeTipsKpi:'kvTips',titleToday:'kvColToday',dToday:'kvColToday',titleTomorrow:'kvColTomorrow',dTomorrow:'kvColTomorrow',
     titleArrived:'kvColArrived',subArrived:'kvColArrived',dArrived:'kvColArrived',subToday:'kvColToday',subTomorrow:'kvColTomorrow',titleSunday:'kvColSunday',subSunday:'kvColSunday',dSunday:'kvColSunday',forgotSection:'kvColLate'};
   KIOSK_IDS.forEach(function(id){
     var el=document.getElementById(id), ph=_kioskSpots[id]; if(!el||!ph) return;
@@ -4317,6 +4327,95 @@ function kioskJump(id){
   var c=document.getElementById(id); if(!c) return;
   c.scrollIntoView({behavior:'smooth',block:'start'});
   c.classList.add('kv-flash'); setTimeout(function(){ c.classList.remove('kv-flash'); },1400);
+}
+
+// ── QUICK REPRINT (owner 2026-12-08) ───────────────────────────
+// "a equipe faz o check-in no iPad, tira a foto pelo iPhone e volta ao iPad… precisa descer a lista
+//  procurando o nome para reimprimir": today's check-ins, newest first (8), each with Key tag and
+// Dash tag. The search finds any car on the lot by name or ticket. Prints go through the same
+// printKeyTicket / printDashboardTicket as the car card (print queue included), one job at a time.
+var QRP_MAX = 8, QRP_RECENT_MIN = 60, _qrpOpen = false;
+// Check-in time in ms: checkin_date / created_at, else ts ('12/8/2026, 2:05:13 PM').
+function qrpTime(r){
+  var t = Date.parse(r.checkin_date || '') || Date.parse(r.created_at || '');
+  if (t) return t;
+  var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)?/i.exec(String(r.ts || '').trim());
+  if (m) { var h = +m[4] % 12 + (/p/i.test(m[7] || '') ? 12 : 0); if (!m[7]) h = +m[4]; return new Date(+m[3], +m[1] - 1, +m[2], h, +m[5], +(m[6] || 0)).getTime(); }
+  return Date.parse(r.ts || '') || 0;
+}
+function qrpTicketNo(r){ var m = /(\d+)\D*$/.exec(String(r.ticket || '')); return m ? +m[1] : 0; }
+function qrpAgo(t){
+  if (!t) return '';
+  var m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (m < 1) return 'now';
+  if (m < 60) return m + ' min ago';
+  var d = new Date(t); return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+function qrpRows(q){
+  var newest = function(a, b){ return (qrpTime(b) - qrpTime(a)) || (qrpTicketNo(b) - qrpTicketNo(a)); };
+  // No search: only cars checked in during the last 60 min (critic 12/08: the strip must not push Deliver down).
+  if (!q) return data.filter(function(r){ var t = qrpTime(r); return t && Date.now() - t < QRP_RECENT_MIN * 60000 && isArrToday(r.ts) && r.status !== 'ARCHIVED' && r.status !== 'DELIVERED'; }).sort(newest).slice(0, QRP_MAX);
+  var Q = q.toUpperCase(), D = q.replace(/\D/g, '');
+  return data.filter(function(r){
+    if (r.status === 'ARCHIVED') return false;
+    var tk = String(r.ticket || '').toUpperCase();
+    return String(r.name || '').toUpperCase().indexOf(Q) >= 0 || tk.indexOf(Q) >= 0 || (D.length >= 2 && tk.replace(/\D/g, '').indexOf(D) >= 0);
+  }).sort(function(a, b){
+    return ((a.status === 'DELIVERED') - (b.status === 'DELIVERED')) || ((isArrToday(b.ts) ? 1 : 0) - (isArrToday(a.ts) ? 1 : 0)) || newest(a, b);
+  }).slice(0, QRP_MAX);
+}
+var QRP_KEY_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L20 3"/><path d="M16 7l3 3"/></svg>';
+var QRP_DASH_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11"/><path d="M3 11h18v6H3z"/><path d="M6.5 17v2"/><path d="M17.5 17v2"/></svg>';
+function qrpRender(){
+  var list = document.getElementById('qrpList'); if (!list) return;
+  var box = document.getElementById('qrpBoard');
+  var qi = document.getElementById('qrpQ'), q = qi ? qi.value.trim() : '';
+  var cl = document.getElementById('qrpClear'); if (cl) cl.hidden = !q;
+  if (q && !_qrpOpen) qrpToggle(true);
+  var rows = qrpRows(q);
+  var sub = document.getElementById('qrpSub'); if (sub) sub.textContent = q ? 'Search' : 'Last 60 min';
+  if (box) box.classList.toggle('qrp-empty', !rows.length);
+  if (!rows.length) { list.innerHTML = '<p class="qrp-none">' + (q ? 'No car matches “' + escapeHTML(q) + '”.' : 'No check-ins in the last hour · search to reprint any car') + '</p>'; return; }
+  list.innerHTML = rows.map(function(r){
+    var parts = String(r.name || '').trim().split(/\s+/).filter(Boolean), last = parts.length ? parts[parts.length - 1] : '—';
+    var veh = formatVehicleLine(r), del = r.status === 'DELIVERED';
+    var meta = [veh || 'Car not set', isArrToday(r.ts) ? qrpAgo(qrpTime(r)) : '', del ? 'Delivered' : ''].filter(Boolean).join(' · ');
+    return '<div class="qrp-i' + (del ? ' qrp-del' : '') + '" role="listitem">'
+      + '<div class="qrp-tx"><span class="qrp-l1"><b class="qrp-tk">' + escapeHTML(r.ticket || '—') + '</b>'
+      + (isAscend(r) ? '<em class="qrp-asc">Ascend</em>' : '') + '<strong class="qrp-nm">' + escapeHTML(last.toUpperCase()) + '</strong></span>'
+      + '<span class="qrp-car">' + escapeHTML(meta) + '</span></div>'
+      + '<button type="button" class="qrp-b" onclick="qrpPrint(this,\'key\',' + r.id + ')" aria-label="Print key tag for ' + escapeHTML(r.ticket || '') + '">' + QRP_KEY_SVG + '<span>Key tag</span></button>'
+      + '<button type="button" class="qrp-b" onclick="qrpPrint(this,\'dash\',' + r.id + ')" aria-label="Print dashboard tag for ' + escapeHTML(r.ticket || '') + '">' + QRP_DASH_SVG + '<span>Dash tag</span></button>'
+      + '</div>';
+  }).join('');
+}
+// Classic Dashboard on the iPhone: the strip starts closed (newest car + its 2 buttons); the chevron opens it.
+function qrpToggle(open){
+  _qrpOpen = typeof open === 'boolean' ? open : !_qrpOpen;
+  var box = document.getElementById('qrpBoard'), tg = document.getElementById('qrpToggle');
+  if (box) box.classList.toggle('qrp-open', _qrpOpen);
+  if (tg) tg.setAttribute('aria-expanded', String(_qrpOpen));
+}
+function qrpClearQ(){ var q = document.getElementById('qrpQ'); if (!q) return; q.value = ''; qrpRender(); q.focus(); }
+// Same one-job-at-a-time lock as the car card buttons (panelPrintOnce); the button says how it went.
+async function qrpPrint(btn, kind, id){
+  if (_panelPrinting) return;
+  var r = data.find(function(x){ return x.id === id; });
+  if (!r) { showMsg('Car not found. Pull down to refresh.', true); return; }
+  _panelPrinting = true;
+  var box = btn.parentElement, all = box ? box.querySelectorAll('.qrp-b') : [btn], label = btn.querySelector('span'), was = label ? label.textContent : '';
+  Array.prototype.forEach.call(all, function(b){ b.disabled = true; });
+  btn.classList.remove('ok', 'wait', 'bad'); btn.classList.add('busy'); if (label) label.textContent = 'Printing…';
+  var res = false;
+  try { res = kind === 'key' ? await printKeyTicket(r) : await printDashboardTicket(r); }
+  catch(e) { console.error('Quick reprint:', e); }
+  finally {
+    _panelPrinting = false;
+    Array.prototype.forEach.call(all, function(b){ b.disabled = false; });
+    btn.classList.remove('busy'); btn.classList.add(res === true ? 'ok' : res === 'queued' ? 'wait' : 'bad');
+    if (label) label.textContent = res === true ? 'Printed' : res === 'queued' ? 'Waiting' : 'Try again';
+    setTimeout(function(){ if (label && btn.isConnected) { label.textContent = was; btn.classList.remove('ok', 'wait', 'bad'); } }, 4000);
+  }
 }
 
 // Updates the New Entry location pills' "(N)" counts in place — cheap
@@ -5171,9 +5270,8 @@ function buildRentalLogXml(r) {
   return '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">'
     + '<s:Body>'
     + '<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">'
-    + '<text align="center" em="true">AIRVALET&#10;</text>'
-    + '<text align="center" font="font_b">by Farber Parking&#10;</text>'
-    + '<text align="center">------------------------&#10;</text>'
+    + tagBrandStdXml()
+    + '<text align="center" font="font_a" em="false">------------------------&#10;</text>'
     + '<text align="center" em="true">RENTAL LOG&#10;</text>'
     + '<text align="center">OFFICE COPY&#10;</text>'
     + '<text align="center">------------------------&#10;</text>'
@@ -11517,12 +11615,16 @@ function showDet(id){
     sec('dxTip','Tip',r.tip_received===true?'Yes':r.tip_received===false?'No':'Not recorded','<div id="tipsSec"></div>')+
     sec('dxPk','Pickup by',r.released_to_name?'Released':hasPickupAuth(r)?'Authorized person':'Guest','<div class="dgrid">'+pickupAuthPanelHtml(r)+'</div>')+
     sec('dxMove','Move hangar',escapeHTML(r.loc||'—'),'<div class="hgrid">'+hangH+'</div>')+
-    sec('dxPr','Messages &amp; print','Customer · Key copy',
+    // Owner 2026-12-08: the customer copy (welcome tag) is not used any more: out of the main row, still
+    // one tap away under More (with Print all, which also prints it). Nothing removed.
+    sec('dxPr','Messages &amp; print','Key copy · Dashboard',
       '<div class="dx-pg">'+
+        printBtn('printKeyTicket','Key copy')+printBtn('printDashboardTicket','Dashboard')+
         (r.phone?'<button type="button" class="dx-pb'+(dxBlk?' dx-b-off':'')+'" onclick="sendWelcomeSms('+r.id+')">Welcome text'+(dxBlk?' · '+escapeHTML(dxBlk.label):'')+'</button>':'')+
-        printBtn('printCustomerCopyForRecord','Customer copy')+printBtn('printKeyTicket','Key copy')+
-        printBtn('printDashboardTicket','Dashboard')+printBtn('printAllTickets','Print all')+
         '<button type="button" class="dx-pb" onclick="gxOpenForPassenger('+r.id+')">Passenger profile</button>'+
+        '<details class="dx-more"><summary>More <span aria-hidden="true">⋯</span></summary><div class="dx-pg">'+
+          printBtn('printCustomerCopyForRecord','Customer copy')+printBtn('printAllTickets','Print all 3')+
+        '</div></details>'+
       '</div>')+
     (hist.length>1?sec('dxHist','Guest history',hist.length+' visits',histH):'')+
     sec('dxChg','Changes','','<div id="pchSection" class="dx-chg">Loading passenger history...</div>')+
