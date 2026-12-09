@@ -12906,7 +12906,9 @@ function ci2TrvRender(){
   if (sec) {
     sec.hidden = !on;
     var v = ci2El('ci2STrvV'); if (v) v.textContent = _ci.trv.length ? _ci.trv.length + (_ci.trv.length === 1 ? ' person' : ' people') : 'No one';
-    var body = ci2El('ci2TrvBody'); if (body && on) { body.innerHTML = trvEditorHtml(_ci.trv, sugg, true); trvBind(body, api); }
+    var body = ci2El('ci2TrvBody'), ae = document.activeElement;
+    var typing = body && ae && body.contains(ae) && ae.hasAttribute('data-trv-in') && ae.value;   // the Makers list refreshed mid-typing: keep the field
+    if (body && on && !typing) { body.innerHTML = trvEditorHtml(_ci.trv, sugg, true); trvBind(body, api); }
   }
 }
 // Another Makers passenger picked (or the name cleared): names that came from the OLD flight's suggestions go away;
