@@ -104,6 +104,8 @@ select l.passenger_id, l.created_at, l.expires_at, l.first_opened_at, l.last_ope
  where l.revoked_at is null;
 revoke all on public.airvalet_sms_pass_status from public, anon, authenticated;
 grant select on public.airvalet_sms_pass_status to authenticated, service_role;
+-- prod 2026-12-09 also had service_role=arwdDxtm on the view (default privileges): put it back exactly.
+grant all on public.airvalet_sms_pass_status to service_role;
 
 revoke all on function public.airvalet_pass_mint(bigint) from public, anon, authenticated;
 revoke all on function public.airvalet_pass_restore_after_failed_send(bigint, text) from public, anon, authenticated;
