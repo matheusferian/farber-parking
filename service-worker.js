@@ -162,7 +162,8 @@
 // v277: every SMS starts with the Twilio-registered sender "Makers Air Valet:"; consent script = the registered one (owner 12/09).
 // v278: every car without a rear photo listed (not 3), full names (owner 12/09).
 // v279: no calls to server functions whose migration is not applied (no 404 in the console); no background calls offline; ?tv=1 opens TV.
-var CACHE_VERSION = 'v279';
+// v280: Tesla key (card with us / phone key on Makers iPhone / guest kept it) at check-in and on the car card; prints in the notes (owner 12/09).
+var CACHE_VERSION = 'v280';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [

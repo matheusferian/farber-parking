@@ -140,7 +140,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v279</div>
+  <div class="sb-version" id="sbVersion">AirValet v280</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -10359,6 +10359,7 @@ function ci2VehLine(){ return [_ci.color, ci2VehCar()].filter(Boolean).join(' ')
 function ci2VehSum(save){
   var s = ci2VehLine(), v = ci2El('ci2SVehV'); v.textContent = s || 'From the photo'; v.className = 'v' + (s ? ' done' : '');
   ci2RenderCard(); ci2Need();
+  if (_ci && _ci.created) ci2RenderTesla();   // the car can turn out to be a Tesla after the photo
   if (save && _ci.created && ci2LocalOnly()) { ci2OfflinePatch({ car: ci2VehCar(), color: _ci.color || null }); return; }
   if (save && _ci.created) ci2Save({ car: ci2VehCar(), color: _ci.color || null }, 'ci2SVeh', 'Vehicle → ' + (s || '—'));
 }
@@ -10369,6 +10370,30 @@ function ci2RenderWash(){
     var val = (opts.find(function(o){ return o[1] === label; }) || opts[0])[0], prev = _ci.wash;
     _ci.wash = val; ci2RenderWash();
     if (_ci.created && !(await ci2Save({ carwash_status: val || null }, 'ci2SMore', 'Car wash → ' + label))) { _ci.wash = prev; ci2RenderWash(); }
+  });
+}
+// Tesla key (owner 12/09: "quando for Tesla, se a gente tá com a chave ou não… deixou compartilhado no iPhone da Makers").
+// Kept in the notes (obs) as its first item, so it prints on both tags ("OBS: TESLA KEY: …") and shows on the card. No migration.
+var TESLA_KEYS = [['CARD WITH US', 'Key card with us'], ['ON MAKERS IPHONE', 'Phone key on Makers iPhone'], ['GUEST HAS IT', 'Guest kept the key']];
+function teslaKeyOf(obs){ var m = /^TESLA KEY: ([A-Z ]+?)(?: · |$)/.exec(String(obs || '').toUpperCase()); return m ? m[1] : ''; }
+function teslaObsSet(obs, val){
+  var rest = String(obs || '').replace(/^TESLA KEY: [A-Z ]+?(?: · |$)/i, '').trim();
+  return val ? 'TESLA KEY: ' + val + (rest ? ' · ' + rest : '') : rest;
+}
+function ci2RenderTesla(){
+  var w = ci2El('ci2TeslaW'); if (!w) return;
+  var on = /\bTESLA\b/.test(ci2VehCar());
+  w.hidden = !on; if (!on) return;
+  var r = data.find(function(x){ return x.id === _ci.id; }), obs = r ? r.obs : ci2El('ci2Notes').value, cur = teslaKeyOf(obs);
+  var lab = (TESLA_KEYS.find(function(k){ return k[0] === cur; }) || [])[1] || '';
+  ci2ChipSet(ci2El('ci2Tesla'), TESLA_KEYS.map(function(k){ return k[1]; }), lab, async function(label){
+    var val = (TESLA_KEYS.find(function(k){ return k[1] === label; }) || [])[0] || '';
+    if (val === cur) val = '';   // a second tap clears it
+    var now = data.find(function(x){ return x.id === _ci.id; }), prev = now ? now.obs : ci2El('ci2Notes').value, next = teslaObsSet(prev, val);
+    ci2El('ci2Notes').value = next;
+    if (ci2LocalOnly()) { ci2OfflinePatch({ obs: next || null }); ci2RenderTesla(); return; }
+    if (!(await ci2Save({ obs: next || null }, 'ci2SMore', 'Tesla key → ' + (label && val ? label : 'cleared')))) ci2El('ci2Notes').value = prev || '';
+    ci2RenderTesla();
   });
 }
 function ci2SaveNotes(v){ if (_ci.created) ci2Save({ obs: v.toUpperCase() }, 'ci2SMore', 'Notes updated'); }
@@ -10838,6 +10863,7 @@ function ci2QuickHtml(){
     + '<div class="ci2-qhead"><h3>Hangar</h3><span class="ci2-qsaved" id="ci2QSaved" role="status" aria-live="polite"></span></div>'
     + '<div class="ci2-qhangars" id="ci2QHangars"></div>'
     + '<div class="ci2-qstale" id="ci2QStale" role="status" hidden></div>'
+    + '<div id="ci2TeslaW" hidden><div class="ci2-qhead"><h3>Tesla key</h3></div><div class="ci2-chipset ci2-tesla" id="ci2Tesla"></div></div>'
     + '<div class="ci2-qhead"><h3>Print tags</h3></div>'
     + '<div class="ci2-qprint">'
     +   '<button type="button" class="ci2-qtag" id="ci2QKey" onclick="ci2Print(\'key\')">' + CI2_QI.key + '<b>Key tag</b><small id="ci2QKeyS"></small></button>'
@@ -10880,6 +10906,7 @@ function ci2QuickRender(){
   var box = ci2El('ci2Quick'); if (!box || !_ci) return;
   box.hidden = !_ci.created;
   if (!_ci.created) return;
+  ci2RenderTesla();
   var counts = computeHangarCounts(), hs = ci2El('ci2QHangars');
   hs.innerHTML = HANGARS.map(function(h){
     var on = h === _ci.hangar, n = counts[h] || 0;
@@ -11500,6 +11527,24 @@ function dxReprintAsk(r, old, h){
     if (!ok) showMsg('A tag did not print. Check the printer and use Reprint.', true);
   }; });
 }
+// Tesla key on the car card (owner 12/09), same notes item as the check-in.
+function dxTeslaHtml(r){
+  var cur = teslaKeyOf(r.obs);
+  return '<div class="di dx-tesla" style="grid-column:1/-1"><div class="di-l">Tesla key</div><div class="di-v ci2-chipset ci2-tesla">'
+    + TESLA_KEYS.map(function(k){ return '<button type="button" aria-pressed="' + (k[0] === cur) + '" onclick="dxTeslaKey(' + Number(r.id) + ',\'' + k[0] + '\')">' + escapeHTML(k[1]) + '</button>'; }).join('')
+    + '</div></div>';
+}
+async function dxTeslaKey(id, val){
+  var r = data.find(function(x){ return x.id === id; }); if (!r) return;
+  if (r.isOfflinePending) { showMsg(OFFLINE_PENDING_SYNC_MSG, true); return; }
+  if (teslaKeyOf(r.obs) === val) val = '';
+  var next = teslaObsSet(r.obs, val);
+  try {
+    await sbUpdate(id, { obs: next || null }); r.obs = next;
+    sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'Tesla key → ' + (val || 'cleared'), { passenger_id: id });
+    render(); showDet(id); showMsg(val ? 'Tesla key saved. Reprint the key tag if it is already printed.' : 'Tesla key cleared.', false);
+  } catch(e) { showMsg('Not saved: ' + e.message, true); }
+}
 async function dxQuickHangar(id, h){
   var r = data.find(function(x){ return x.id === id; }); if (!r || r.loc === h) return;
   if (r.isOfflinePending) { showMsg(OFFLINE_PENDING_SYNC_MSG, true); return; }
@@ -11637,6 +11682,7 @@ function showDet(id){
       (r.plate?'<div class="di" style="grid-column:1/-1"><div class="di-l">Plate</div><div class="di-v">'+escapeHTML(r.plate+(r.plate_state?' · '+r.plate_state:''))+'</div></div>':'')+
       '<div class="di editable" style="grid-column:1/-1" data-field="color"><div class="di-l">Color ✎</div><div class="di-v">'+escapeHTML(r.color||'—')+'</div></div>'+
       '<div class="di editable" style="grid-column:1/-1" data-field="loc" data-raw="'+escapeHTML(r.loc||'')+'"><div class="di-l">Location ✎</div><div class="di-v">'+escapeHTML(r.loc||'—')+'</div></div>'+
+      (/\bTESLA\b/i.test(String(r.car||'')) ? dxTeslaHtml(r) : '')+
       '<div class="di editable" style="grid-column:1/-1" data-field="obs"><div class="di-l">Notes ✎</div><div class="di-v" style="font-size:var(--fz12,12px)">'+escapeHTML(r.obs||'—')+'</div></div>'+
       '<div class="di" style="grid-column:1/-1"><div class="di-l">Car wash</div>'+
         '<div class="di-v"><div class="lbs" id="editCarwashGroup" data-current="'+(r.carwash_status||'')+'">'+

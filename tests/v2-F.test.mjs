@@ -112,10 +112,10 @@ test('#10 Tasks and the old Report have no visible entry; pages, functions and d
 });
 
 // ── #11 version ──
-test('#11 v279 once, in the service worker and in the side menu', () => {
-  assert.equal((sw.match(/var CACHE_VERSION = '([^']+)'/) || [])[1], 'v279');
-  assert.match(sw, /\/\/ v279: /);
-  assert.ok(html.includes('<div class="sb-version" id="sbVersion">AirValet v279</div>'));
+test('#11 v280 once, in the service worker and in the side menu', () => {
+  assert.equal((sw.match(/var CACHE_VERSION = '([^']+)'/) || [])[1], 'v280');
+  assert.match(sw, /\/\/ v280: /);
+  assert.ok(html.includes('<div class="sb-version" id="sbVersion">AirValet v280</div>'));
 });
 
 // ── #8 family phase 1 ──
@@ -156,7 +156,7 @@ vm.runInContext(between('function pickupTravelers(', 'function pickupReleaseRend
 vm.runInContext(between('function hasPickupAuth(', '\n'), fam);
 vm.runInContext(between('function pickupReleaseChoice(', '\nasync function deliverWithTip('), fam);
 
-test('v279: while 20261173 is not applied (SRV_ON.travelers=false) the app never calls the travelers RPCs', async () => {
+test('v280: while 20261173 is not applied (SRV_ON.travelers=false) the app never calls the travelers RPCs', async () => {
   let calls = 0; fam.SRV_ON = { travelers: false }; fam.vpRpc = async () => { calls++; return []; };
   assert.equal(await fam.trvLoad(true), false); assert.equal(calls, 0); assert.equal(fam.trvOn(), false);
   assert.match(html, /var SRV_ON = \{ names_v2: false[^}]*travelers: false[^}]*sms_decline: false/);
@@ -251,4 +251,19 @@ test('#8 check-in wiring: chips on the first screen (Kiosk guest step), saved af
   assert.ok(html.includes("vpRpc('airvalet_car_travelers_add', { p_passenger_id: r.id, p_name: trvNorm(m.manifest_name), p_source: 'MANIFEST_FAMILY' })"));
   // never required: Next / consent / Print do not look at it
   for (const f of ['function kioskNeSyncNext(', 'function ci2Need(']) assert.ok(!/trv/i.test(between(f, '\n}\n')), f);
+});
+
+test('Tesla key (owner 12/09): first item of the notes, set / change / clear keeps the rest, prints on the tag', () => {
+  const src = between('var TESLA_KEYS', 'function ci2RenderTesla(');
+  const c = {}; vm.createContext(c); vm.runInContext(src, c);
+  assert.equal(c.teslaObsSet('', 'ON MAKERS IPHONE'), 'TESLA KEY: ON MAKERS IPHONE');
+  assert.equal(c.teslaObsSet('APPROX DATE', 'CARD WITH US'), 'TESLA KEY: CARD WITH US · APPROX DATE');
+  assert.equal(c.teslaObsSet('TESLA KEY: CARD WITH US · APPROX DATE', 'ON MAKERS IPHONE'), 'TESLA KEY: ON MAKERS IPHONE · APPROX DATE');
+  assert.equal(c.teslaObsSet('TESLA KEY: CARD WITH US · APPROX DATE', ''), 'APPROX DATE');
+  assert.equal(c.teslaKeyOf('TESLA KEY: GUEST HAS IT'), 'GUEST HAS IT');
+  assert.equal(c.teslaKeyOf('NOTHING'), '');
+  assert.match(html, /\/\\bTESLA\\b\/i\.test\(String\(r\.car\|\|''\)\) \? dxTeslaHtml\(r\)/);
+  const u = { console }; vm.createContext(u); vm.runInContext(utils, u);
+  const rows = u.tagObsRows({ obs: 'TESLA KEY: ON MAKERS IPHONE' }, 40, 3, (t) => ({ t }), (t) => ({ t }), 26);
+  assert.match(rows.map(r => r.L.map(s => s.t).join('')).join(' '), /TESLA KEY: ON MAKERS IPHONE/);
 });
