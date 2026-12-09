@@ -369,6 +369,25 @@ Deno.serve(async (req) => {
     } catch (e) { console.log(JSON.stringify({ event: 'ascend_sync.error', msg: (e as Error)?.name })); }
   };
 
+  // Check-in name list (v2-C 2026-12-09): replaced in ONE step by the server (airvalet_makers_names_put), from the
+  // full run AND every 5-minute live reading, so a booking made this morning shows up within minutes. An empty
+  // reading never wipes the list (a bad read is not "nobody flies"). Before the migration 20261172 is applied
+  // the old delete + insert runs. Never in the scan result or in a response. Never fails the robot.
+  const saveNames = async (day: string, names: SyncResult['names'], allowEmpty: boolean): Promise<number> => {
+    try {
+      const rows = names.map((n) => ({ name: n.name, flight: n.flight, dep_time: n.time, dest: n.dest, tail: n.tail }));
+      const { data, error } = await admin.rpc('airvalet_makers_names_put', { p_day: day, p_rows: rows, p_allow_empty: allowEmpty });
+      if (!error) return typeof data === 'number' ? Math.max(data, 0) : 0;
+      if (error.code !== 'PGRST202' && error.code !== '42883') { console.log(JSON.stringify({ event: 'makers_names.error', code: error.code })); return 0; }
+      if (!names.length && !allowEmpty) return 0;
+      await admin.from('airvalet_makers_names').delete().lt('service_date', etDay(0));
+      await admin.from('airvalet_makers_names').delete().eq('service_date', day);
+      if (!names.length) return 0;
+      const { error: iErr } = await admin.from('airvalet_makers_names').insert(names.map((n) => ({ service_date: day, name: n.name, flight: n.flight, dep_time: n.time, dest: n.dest })));
+      return iErr ? 0 : names.length;
+    } catch { return 0; }
+  };
+
   if (liveRun) {
     const days = [etDay(0), etDay(1)];
     const out: Record<string, unknown>[] = [];
@@ -404,7 +423,8 @@ Deno.serve(async (req) => {
         await pushMoves(moves, day);
         await alertOpChecks(r.match.matches, pool, day);
         await saveAscend(day, r.ascend);
-        out.push({ date: day, inbound: r.inbound.length, outbound: r.outbound.length, matches: r.match.matches.length, moves: moves.length, changes: changes ? changes.items.length : 0 });
+        const names = await saveNames(day, r.names, false);
+        out.push({ date: day, inbound: r.inbound.length, outbound: r.outbound.length, matches: r.match.matches.length, moves: moves.length, changes: changes ? changes.items.length : 0, names });
       }
       // Live readings are kept 2 days (the TV only needs today and tomorrow).
       await admin.from('airvalet_manifest_scans').delete().eq('usage->>mode', 'makers_live').lt('created_at', new Date(Date.now() - 2 * 864e5).toISOString());
@@ -563,15 +583,8 @@ Deno.serve(async (req) => {
   await saveAscend(date, ascendOfRun(result.outbound));
   // Check-in name suggestions (owner 2026-11-06): this day's FXE departures, name only, replaced on every
   // reading; anything older than today is deleted. Never in the scan result or in this response.
-  let namesSaved = 0;
-  try {
-    await admin.from('airvalet_makers_names').delete().lt('service_date', today);
-    await admin.from('airvalet_makers_names').delete().eq('service_date', date);
-    if (result.names.length) {
-      const { error } = await admin.from('airvalet_makers_names').insert(result.names.map((n) => ({ service_date: date, name: n.name, flight: n.flight, dep_time: n.time, dest: n.dest })));
-      if (!error) namesSaved = result.names.length;
-    }
-  } catch { /* suggestions are a convenience: never fail the robot */ }
+  // A full run that read the day fine may clear it (everyone cancelled); the live reading may not.
+  const namesSaved = await saveNames(date, result.names, true);
   if (isCron && summaryRun) {
     await notifyCategory(deps, 'DAILY', { title: `Makers ${date === today ? 'today' : 'tomorrow'} · ${dayLabel(date)}`,
       body: summaryText(result) + (moves.length ? ` Flight changes since last reading: ${moves.length}.` : ''), url: '/?mf=1', tag: `makers-sync-${date}` });

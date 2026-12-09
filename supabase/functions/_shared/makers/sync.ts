@@ -36,7 +36,29 @@ export function finalDest(r: PaxRow, islandLegs: PaxRow[]): string {
   }
   return to;
 }
-export type HeldCar = Candidate & { checkin?: string | null };   // check-in day, YYYY-MM-DD
+export type HeldCar = Candidate & { checkin?: string | null };
+
+// Check-in name list (owner 2026-11-06; v2-C 2026-12-09). First + last only, upper case. Accents are letters:
+// JOSÉ → JOSE (it used to become "JOS"). The time and plane are THIS person's leg (legFor): two planes under one
+// number and no way to tell = time '' (unsure, D67), never the first leg found. dest = the island they end at.
+// tail = the plane's registration (N146WM): the app shows the last two letters and the server hides the flight
+// once Spidertracks sees that plane leave. Never stored in the scan result.
+export type MakersName = { name: string; flight: string; time: string; dest: string; tail: string };
+export function paxName(first: string, last: string): string {
+  return `${first} ${last}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    .replace(/[\u2018\u2019`]/g, "'").replace(/[^A-Z' -]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+export function namesOf(L: Leg[], outPax: PaxRow[], islandLegs: PaxRow[] = []): MakersName[] {
+  const names: MakersName[] = [], seen = new Set<string>();
+  for (const r of outPax) {
+    const name = paxName(r.first, r.last), leg = legFor(L, r, 'out');
+    if (name.length < 3 || !name.includes(' ') || leg === undefined || seen.has(name + '|' + r.flight)) continue;
+    seen.add(name + '|' + r.flight);
+    const dest = (r.to ? finalDest(r, islandLegs) : '') || (leg ? leg.to : '');
+    names.push({ name, flight: r.flight, time: leg ? leg.dep : '', dest, tail: leg ? leg.tail : '' });
+  }
+  return names;
+}   // check-in day, YYYY-MM-DD
 // time = FXE arrival (inbound) or FXE departure (outbound); dep = departure from the island (inbound only),
 // used by the TV to show ON THE WAY before the aircraft is in radar range (owner 2026-11-06).
 // ids (outbound only): anonymous passenger keys (changes.ts) to tell cancelled from moved between readings.
@@ -63,7 +85,7 @@ export type SyncResult = {
   followup_seen: FollowUpSeen[];
   // Owner 2026-11-06: names (first + last only) of everyone leaving FXE that day, for the check-in name
   // suggestions. NEVER stored in the scan result: makers-sync writes them to airvalet_makers_names (one day).
-  names: { name: string; flight: string; time: string; dest: string }[];
+  names: MakersName[];
 };
 
 export const isoToMdy = (iso: string) => { const [y, m, d] = iso.split('-'); return `${+m}/${+d}/${y}`; };
@@ -230,14 +252,17 @@ export async function runWatch(suite: SuiteLike, o: { date: string; pool: HeldCa
 // today AND tomorrow — that day's schedule, its arrivals at FXE (matched with our cars: who moved or cancelled)
 // and its departures (counts + anonymous keys, no names). 4 read-only searches a day; never the per-car return
 // lookups of the full run (those stay on the full runs).
-export async function runLive(suite: SuiteLike, o: { date: string; pool: HeldCar[]; feedback: Feedback[]; keySecret?: string }): Promise<{ inbound: FlightSummary[]; outbound: FlightSummary[]; match: MatchResult; ascend: AscendOut[]; warnings: string[] }> {
+// v2-C: it also returns that day's check-in names (no extra read), so the list is at most 5 minutes old.
+export async function runLive(suite: SuiteLike, o: { date: string; pool: HeldCar[]; feedback: Feedback[]; keySecret?: string }): Promise<{ inbound: FlightSummary[]; outbound: FlightSummary[]; match: MatchResult; ascend: AscendOut[]; warnings: string[]; names: MakersName[] }> {
   const warnings: string[] = [];
   const L = await suite.schedule(isoToMdy(o.date));
   const inPax = (await suite.passengers(isoToMdy(o.date), { to: 'FXE' })).filter((r) => !isPetRow(r));
   const outPax = (await suite.passengers(isoToMdy(o.date), { from: 'FXE' })).filter((r) => !isPetRow(r));
   const inbound = inboundOf(L, inPax);
-  const outbound = await departuresOf(suite, o.date, L, inPax, outPax, o.keySecret, warnings);
-  return { inbound, outbound, match: matchManifest(pagesOf(inbound, inPax, o.date, L), o.pool, o.feedback), ascend: ascendOut(L, outPax), warnings };
+  const sink: { islandLegs?: PaxRow[] } = {};
+  const outbound = await departuresOf(suite, o.date, L, inPax, outPax, o.keySecret, warnings, sink);
+  return { inbound, outbound, match: matchManifest(pagesOf(inbound, inPax, o.date, L), o.pool, o.feedback), ascend: ascendOut(L, outPax), warnings,
+    names: namesOf(L, outPax, sink.islandLegs) };
 }
 
 // Ascend flights leaving FXE with people on board, earliest first (Ascend reminders). dest = where most of them go.
@@ -270,14 +295,15 @@ export async function runSync(suite: SuiteLike, o: { date: string; today: string
   const L = await legs(o.date), inPax = await arrivals(o.date), outPax = humans(await suite.passengers(isoToMdy(o.date), { from: 'FXE' }));
   // The report can list the same person twice (both legs of one booking): count each name once.
   const inbound = inboundOf(L, inPax);
-  const outbound = await departuresOf(suite, o.date, L, inPax, outPax, o.keySecret, warnings);
+  const sink: { islandLegs?: PaxRow[] } = {};
+  const outbound = await departuresOf(suite, o.date, L, inPax, outPax, o.keySecret, warnings, sink);
   const match = matchManifest(pagesOf(inbound, inPax, o.date, L), o.pool, o.feedback);
-  return await runSyncRest(suite, o, { L, inbound, outbound, match, outPax, warnings, arrivals });
+  return await runSyncRest(suite, o, { L, inbound, outbound, match, outPax, warnings, arrivals, islandLegs: sink.islandLegs || [] });
 }
 
 // Departures from FXE that day, one line per flight, with anonymous passenger keys (changes.ts) — shared by the
 // full run and the live reading (owner 2026-12-05).
-export async function departuresOf(suite: SuiteLike, date: string, L: Leg[], inPax: PaxRow[], outPax: PaxRow[], keySecret: string | undefined, warnings: string[]): Promise<FlightSummary[]> {
+export async function departuresOf(suite: SuiteLike, date: string, L: Leg[], inPax: PaxRow[], outPax: PaxRow[], keySecret: string | undefined, warnings: string[], sink?: { islandLegs?: PaxRow[] }): Promise<FlightSummary[]> {
   const humans = (rows: PaxRow[]) => rows.filter((r) => !isPetRow(r));
   const o = { date, keySecret };
   // Departures: one line per flight (owner: destination only, no stops). Each passenger is counted once;
@@ -295,6 +321,7 @@ export async function departuresOf(suite: SuiteLike, date: string, L: Leg[], inP
       warnings.push('final destinations not read (first stop shown)');
     }
   }
+  if (sink) sink.islandLegs = islandLegs;
   const outbound: FlightSummary[] = L.filter((l) => l.from === 'FXE').map((l) => {
     const people = new Map<string, PaxRow>();
     for (const r of outPax) if (r.flight === l.flight && legFor(L, r, 'out') === l) people.set(`${r.last}|${r.first}`, r);
@@ -317,7 +344,7 @@ export async function departuresOf(suite: SuiteLike, date: string, L: Leg[], inP
 
 // The rest of the full run (surname checks, return dates of every car we hold, follow-up guests, check-in names).
 async function runSyncRest(suite: SuiteLike, o: { date: string; today: string; pool: HeldCar[]; feedback: Feedback[]; maxLookups?: number; keySecret?: string },
-  r: { L: Leg[]; inbound: FlightSummary[]; outbound: FlightSummary[]; match: MatchResult; outPax: PaxRow[]; warnings: string[]; arrivals: (iso: string) => Promise<PaxRow[]> }): Promise<SyncResult> {
+  r: { L: Leg[]; inbound: FlightSummary[]; outbound: FlightSummary[]; match: MatchResult; outPax: PaxRow[]; warnings: string[]; arrivals: (iso: string) => Promise<PaxRow[]>; islandLegs?: PaxRow[] }): Promise<SyncResult> {
   const { L, inbound, outbound, match, outPax, warnings, arrivals } = r;
   if (suite.passengersByLast) {
     let n = 0;
@@ -401,14 +428,7 @@ async function runSyncRest(suite: SuiteLike, o: { date: string; today: string; p
     const leg = L.find((l) => l.flight === hit.flight && l.from === 'FXE');
     followup_seen.push({ passenger_id: c.id, ticket: c.ticket, system_name: c.name, direction: 'out', flight: hit.flight, route: leg ? `FXE-${leg.to}` : `FXE-${hit.to || ''}`, time: leg ? leg.dep : '' });
   }
-  const names: SyncResult['names'] = [], seenName = new Set<string>();
-  for (const r of outPax) {
-    const name = `${r.first} ${r.last}`.toUpperCase().replace(/[^A-Z' -]/g, ' ').replace(/\s+/g, ' ').trim();
-    const leg = L.find((l) => l.flight === r.flight && l.from === 'FXE');
-    if (name.length < 3 || !name.includes(' ') || !leg || seenName.has(name + '|' + r.flight)) continue;
-    seenName.add(name + '|' + r.flight);
-    names.push({ name, flight: r.flight, time: leg.dep, dest: leg.to });
-  }
+  const names = namesOf(L, outPax, r.islandLegs || []);
   return { date: o.date, inbound, outbound, match, date_diffs, no_return, not_found_list, checked, not_found, warnings, followup_seen, names };
 }
 

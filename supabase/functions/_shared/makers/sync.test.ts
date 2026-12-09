@@ -1,6 +1,6 @@
 // deno test supabase/functions/_shared/makers/  — synthetic names only.
 import { assertEquals } from 'jsr:@std/assert@1';
-import { HeldCar, isAscendFlight, lookupNextLanding, lookupReturn, pickTrip, runSync, SuiteLike, tripFromFlights } from './sync.ts';
+import { HeldCar, isAscendFlight, lookupNextLanding, lookupReturn, namesOf, paxName, pickTrip, runLive, runSync, SuiteLike, tripFromFlights } from './sync.ts';
 import type { Leg, PaxRow, Trip } from './suite.ts';
 
 const LEGS: Leg[] = [
@@ -112,7 +112,50 @@ Deno.test('check-in name list: everyone leaving FXE, first + last, once per flig
     trips: async () => [],
   };
   const r = await runSync(suite, { date: '2026-11-07', today: '2026-11-06', pool: [], feedback: [] });
-  assertEquals(r.names, [{ name: 'PEDRO AUGUSTO', flight: '2404', time: '08:00', dest: 'COX' }, { name: "MARY ANN O'NEIL", flight: '2404', time: '08:00', dest: 'COX' }]);
+  assertEquals(r.names, [{ name: 'PEDRO AUGUSTO', flight: '2404', time: '08:00', dest: 'COX', tail: 'N208JH' }, { name: "MARY ANN O'NEIL", flight: '2404', time: '08:00', dest: 'COX', tail: 'N208JH' }]);
+});
+
+// v2-C 2026-12-09 — synthetic names only.
+Deno.test('check-in names: accents are letters (JOSÉ → JOSE, not JOS), curly apostrophe kept', () => {
+  assertEquals(paxName('José', "D’Amostra"), "JOSE D'AMOSTRA");
+  assertEquals(paxName('Zoë Ana', 'Müller-Ñandú'), 'ZOE ANA MULLER-NANDU');
+  assertEquals(paxName('Ana', 'Exemplo Jr.'), 'ANA EXEMPLO JR');
+});
+
+Deno.test('check-in names: the plane of that person\'s leg; two planes under one number = time unsure, never the first leg', () => {
+  const L = [
+    { date: '12/10/2026', dep: '06:45', arr: '07:40', flight: '701', from: 'FXE', to: 'MHH', tail: 'N146WM' },
+    { date: '12/10/2026', dep: '09:30', arr: '10:20', flight: '702', from: 'FXE', to: 'TCB', tail: 'N740RV' },
+    { date: '12/10/2026', dep: '11:00', arr: '11:50', flight: '702', from: 'FXE', to: 'TCB', tail: 'N821DD' },
+  ];
+  const pax = (first: string, last: string, flight: string, to: string) => ({ date: '12/10/2026', flight, from: 'FXE', to, last, first, retDate: '' });
+  const n = namesOf(L, [pax('Alice', 'Exemplo', '701', 'MHH'), pax('William', 'Testwell', '702', 'TCB'), pax('Nobody', 'Ghost', '999', 'COX'), pax('Cher', '', '701', 'MHH')]);
+  assertEquals(n, [
+    { name: 'ALICE EXEMPLO', flight: '701', time: '06:45', dest: 'MHH', tail: 'N146WM' },
+    { name: 'WILLIAM TESTWELL', flight: '702', time: '', dest: 'TCB', tail: '' },
+  ]);
+});
+
+Deno.test('check-in names: the island they end at (FXE → ELH → TYM shows TYM)', () => {
+  const L = [{ date: '12/10/2026', dep: '08:00', arr: '09:00', flight: '3225', from: 'FXE', to: 'ELH', tail: 'N512DH' }];
+  const out = [{ date: '12/10/2026', flight: '3225', from: 'FXE', to: 'ELH', last: 'Fakerson', first: 'John', retDate: '' }];
+  const isl = [{ date: '12/10/2026', flight: '3225', from: 'ELH', to: 'TYM', last: 'Fakerson', first: 'John', retDate: '' }];
+  assertEquals(namesOf(L, out, isl)[0].dest, 'TYM');
+  assertEquals(namesOf(L, out)[0].dest, 'ELH');
+});
+
+Deno.test('live reading returns the check-in names too (no extra Makers read)', async () => {
+  let reads = 0;
+  const suite = {
+    schedule: async () => { reads++; return [{ date: '12/10/2026', dep: '06:45', arr: '07:40', flight: '701', from: 'FXE', to: 'MHH', tail: 'N146WM' }]; },
+    passengers: async (_d: string, dir: { to?: string; from?: string }) => { reads++; return dir.from === 'FXE'
+      ? [{ date: '12/10/2026', flight: '701', from: 'FXE', to: 'MHH', last: 'Exemplo', first: 'Alice', retDate: '' }] : []; },
+    trips: async () => [],
+  };
+  // deno-lint-ignore no-explicit-any
+  const r = await runLive(suite as any, { date: '2026-12-10', pool: [], feedback: [] });
+  assertEquals(r.names, [{ name: 'ALICE EXEMPLO', flight: '701', time: '06:45', dest: 'MHH', tail: 'N146WM' }]);
+  assertEquals(reads, 3);
 });
 
 Deno.test('pets are not passengers (owner 2026-11-07: dog, cat, bird, parrot, parakeet…)', async () => {
