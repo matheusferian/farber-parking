@@ -112,4 +112,14 @@ test('TV panel: never "IN THE AIR" when nothing flies; a plane on the island say
   assert.match(html, /fly = all\.some\(function\(L\)\{ return L\.st\.k === 'live'; \}\)/);
 });
 
-test('v281 cache bump', () => { assert.match(sw, /CACHE_VERSION = 'v281'/); });
+test('v282 cache bump', () => { assert.match(sw, /CACHE_VERSION = 'v282'/); });
+
+test('v282 No date (owner 12/09, flight cancelled): Status NO DATE clears the date, clearing the date sets NO DATE, Return tappable', () => {
+  const sv = html.slice(html.indexOf('async function saveEdits('), html.indexOf('async function saveEdits(') + 1600);
+  assert.match(sv, /_editChanges\.status==='NO DATE' && _editChanges\.ret===undefined && String\(r\.ret\|\|''\)\.trim\(\)\) _editChanges\.ret='';/);
+  assert.match(sv, /_editChanges\.ret==='' && _editChanges\.status===undefined && r\.status==='PENDING'\) _editChanges\.status='NO DATE';/);
+  assert.ok(sv.indexOf("_editChanges.ret=''") < sv.indexOf('var retChanged'));
+  assert.match(html, /r\.status!=='DELIVERED'&&r\.status!=='ARCHIVED'\s*\?'<button type="button" class="dx-ret dx-tap" onclick="dxPickRet/);
+  assert.match(html, /'Set to No date on the car card'/);
+  assert.match(html, /class="arr-name" onclick="showDet\(/);
+});

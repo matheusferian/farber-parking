@@ -140,7 +140,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v281</div>
+  <div class="sb-version" id="sbVersion">AirValet v282</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -11584,7 +11584,10 @@ async function dxQuickRet(id, iso){
   if ((r.ret ? tsToDateInput(r.ret) : '') === (iso || '')) { dxSheetClose(); return; }
   document.querySelectorAll('#dxSheet button').forEach(function(b){ b.disabled = true; });
   try {
-    var row = await changePassengerReturnDate(id, iso ? d2us(iso) : '', 'Changed on the car card right after check-in', false);
+    // The audited reason is written for the tap (owner: few taps); the activity log still shows old → new.
+    var why = (Date.now() - new Date(r.checkin_date || r.ts || 0).getTime() < 30 * 60000) ? 'Changed on the car card right after check-in'
+      : (iso ? 'Changed on the car card' : 'Set to No date on the car card');
+    var row = await changePassengerReturnDate(id, iso ? d2us(iso) : '', why, false);
     var r0 = Array.isArray(row) ? row[0] : row;
     if (r0) { r.ret = r0.ret; r.status = r0.status; r.obs = r0.obs; }
     if (!iso && r0 && r0.status === 'PENDING') { await sbUpdate(id, { status: 'NO DATE' }); r.status = 'NO DATE'; }
@@ -11668,7 +11671,10 @@ function showDet(id){
         '<div class="dx-meta"><button type="button" class="dx-hg dx-tap" onclick="dxPickHangar('+r.id+')">'+escapeHTML(r.loc||'Add hangar')+'<i aria-hidden="true">▾</i></button>'+
           '<button type="button" class="dx-ret dx-tap" onclick="dxPickRet('+r.id+')"><small>Return</small> <b>'+escapeHTML(r.ret?retLine:'No date')+'</b><i aria-hidden="true">▾</i></button></div>'
       :'<div class="dx-meta"><span class="dx-hg">'+escapeHTML(r.loc||'No location')+'</span>'+
-        '<span class="dx-ret"><small>Return</small> <b style="'+retCDark+'">'+escapeHTML(retLine)+'</b></span></div>')+
+        // Owner 12/09: changing the return (e.g. "No date" after a cancelled flight) is one tap here, any day.
+        (r.status!=='DELIVERED'&&r.status!=='ARCHIVED'
+          ?'<button type="button" class="dx-ret dx-tap" onclick="dxPickRet('+r.id+')"><small>Return</small> <b style="'+retCDark+'">'+escapeHTML(retLine)+'</b><i aria-hidden="true">▾</i></button></div>'
+          :'<span class="dx-ret"><small>Return</small> <b style="'+retCDark+'">'+escapeHTML(retLine)+'</b></span></div>'))+
     '</div>'+
     (fresh?dxFreshHtml(r):'')+
     // Just arrived and not leaving today: no Deliver / Customs / Lockbox on the card (owner 11/21: "o cara acabou de chegar").
@@ -13747,6 +13753,10 @@ async function saveEdits(rid){
     return;
   }
   var prevLoc=r.loc;
+  // Owner 2026-12-09 (flight cancelled): Status → NO DATE used to keep today's date, so the car stayed in
+  // "Coming back today". NO DATE now also clears the date (same audited RPC); clearing the date sets NO DATE.
+  if(_editChanges.status==='NO DATE' && _editChanges.ret===undefined && String(r.ret||'').trim()) _editChanges.ret='';
+  if(_editChanges.ret==='' && _editChanges.status===undefined && r.status==='PENDING') _editChanges.status='NO DATE';
 
   // Manual return-date changes are handled first, atomically, through the
   // change_passenger_return_date_with_reason() RPC — see the migration
@@ -21348,7 +21358,9 @@ function arrRender(fromPoll){
       '<div class="arr-t"><b>' + it.head + '</b><span class="arr-when">' + it.when + '</span>' + rows + '</div>' +
       '<div class="arr-b">' + btns + '<button type="button" class="arr-later" onclick="arrLater(' + i + ')">Later (10 min)</button></div></div>';
   }).join('');
-  if (_arr.loose.length) html += '<div class="arr-loose"><i class="fa-solid fa-circle-question" aria-hidden="true"></i> Back today with Makers, no flight linked yet: ' + arrNames(_arr.loose) + '</div>';
+  // Owner 12/09: tap a name to open the car (e.g. flight cancelled → Return → No date, one tap there).
+  if (_arr.loose.length) html += '<div class="arr-loose"><i class="fa-solid fa-circle-question" aria-hidden="true"></i> Back today with Makers, no flight linked yet: ' +
+    _arr.loose.map(function(r){ return '<button type="button" class="arr-name" onclick="showDet(' + r.id + ')">' + escapeHTML(r.name || ('#' + (r.ticket || ''))) + '</button>'; }).join(', ') + '</div>';
   if (_arr.err) html += '<div class="arr-loose">Could not read ' + _arr.err + ' Valet Pass ' + (_arr.err === 1 ? 'status' : 'statuses') + ' — retrying.</div>';
   // Badge on "Cars" (iPhone bottom bar + iPad side menu): seen from any screen, not only the Dashboard.
   var todo = items.reduce(function(n, it){ return n + it.notReady.length + it.cusOpen.length + (it.wbLocked ? (it.wb.length ? 1 : 0) : it.wb.length); }, 0);
