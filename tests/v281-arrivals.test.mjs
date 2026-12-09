@@ -116,10 +116,59 @@ test('v282 cache bump', () => { assert.match(sw, /CACHE_VERSION = 'v282'/); });
 
 test('v282 No date (owner 12/09, flight cancelled): Status NO DATE clears the date, clearing the date sets NO DATE, Return tappable', () => {
   const sv = html.slice(html.indexOf('async function saveEdits('), html.indexOf('async function saveEdits(') + 1600);
-  assert.match(sv, /_editChanges\.status==='NO DATE' && _editChanges\.ret===undefined && String\(r\.ret\|\|''\)\.trim\(\)\) _editChanges\.ret='';/);
+  assert.match(sv, /_editChanges\.status==='NO DATE' && \(_editChanges\.ret===undefined \? String\(r\.ret\|\|''\)\.trim\(\) : String\(_editChanges\.ret\|\|''\)\.trim\(\)\)\) _editChanges\.ret='';/);
   assert.match(sv, /_editChanges\.ret==='' && _editChanges\.status===undefined && r\.status==='PENDING'\) _editChanges\.status='NO DATE';/);
   assert.ok(sv.indexOf("_editChanges.ret=''") < sv.indexOf('var retChanged'));
   assert.match(html, /r\.status!=='DELIVERED'&&r\.status!=='ARCHIVED'\s*\?'<button type="button" class="dx-ret dx-tap" onclick="dxPickRet/);
   assert.match(html, /'Set to No date on the car card'/);
   assert.match(html, /class="arr-name" onclick="showDet\(/);
+});
+
+// Runs the real dxQuickRet with stubs (critic v282: the tests must execute the paths, not only read the text).
+function qr({ r, rpcRow, sbFail = 0 }) {
+  const calls = { rpc: [], sb: [], msg: [], print: 0, reason: 0 };
+  const c = { console, Date, Promise, setTimeout: (f) => f(), data: [r], OFFLINE_PENDING_SYNC_MSG: 'x' };
+  vm.createContext(c);
+  const i = html.indexOf('async function dxQuickRet('), j = html.indexOf('// Opens one section of the car card', i);
+  vm.runInContext(html.slice(i, j), c);
+  c.tsToDateInput = v => v ? '2026-12-09' : '';
+  c.d2us = iso => '12/10/2026';
+  c.ci2Nice = x => x;
+  c.dxSheetClose = () => {}; c.render = () => {}; c.showDet = () => {}; c.loading = () => {};
+  c.showMsg = (m, e) => calls.msg.push([m, !!e]);
+  c.isActiveValetPassenger = () => true;
+  c.showReturnDatePrintPrompt = () => { calls.print++; };
+  c.changePassengerReturnDate = async (id, d, reason) => { calls.rpc.push([d, reason]); return [Object.assign({}, r, rpcRow)]; };
+  c.requestReturnDateChangeReason = async (ctx, fn) => { calls.reason++; return fn('typed reason'); };
+  let fails = sbFail;
+  c.sbUpdate = async (id, u) => { calls.sb.push(u); if (fails > 0) { fails--; throw new Error('net'); } };
+  return { c, calls };
+}
+const old = { id: 7, name: 'TESTA', ticket: '1206-9', status: 'PENDING', ret: '12/9/2026', checkin_date: '2026-12-06T10:00:00Z' };
+
+test('v282 run: No date on an old car = RPC clears the date with its reason, then status NO DATE', async () => {
+  const { c, calls } = qr({ r: Object.assign({}, old), rpcRow: { ret: '', status: 'PENDING' } });
+  await c.dxQuickRet(7, '');
+  assert.equal(JSON.stringify(calls.rpc), JSON.stringify([['', 'Set to No date on the car card']]));
+  assert.equal(JSON.stringify(calls.sb), JSON.stringify([{ status: 'NO DATE' }]));
+  assert.equal(c.data[0].status, 'NO DATE'); assert.equal(c.data[0].ret, '');
+});
+
+test('v282 run: status save failing twice says so (never "not saved" when the date is already cleared); tapping again fixes it', async () => {
+  const r = Object.assign({}, old);
+  const a = qr({ r, rpcRow: { ret: '', status: 'PENDING' }, sbFail: 2 });
+  await a.c.dxQuickRet(7, '');
+  assert.match(a.calls.msg.at(-1)[0], /cleared, but the status is still PENDING/);
+  const b = qr({ r, rpcRow: {} });
+  await b.c.dxQuickRet(7, '');
+  assert.equal(b.calls.rpc.length, 0); assert.equal(JSON.stringify(b.calls.sb), JSON.stringify([{ status: 'NO DATE' }]));
+});
+
+test('v282 run: a real date on an old car asks the reason (audit) and offers the reprint; delivered/archived are blocked', async () => {
+  const { c, calls } = qr({ r: Object.assign({}, old, { status: 'NO DATE', ret: '' }), rpcRow: { ret: '12/10/2026', status: 'PENDING' } });
+  await c.dxQuickRet(7, '2026-12-10');
+  assert.equal(calls.reason, 1); assert.equal(calls.rpc[0][1], 'typed reason'); assert.equal(calls.print, 1);
+  const d = qr({ r: Object.assign({}, old, { status: 'DELIVERED' }), rpcRow: {} });
+  await d.c.dxQuickRet(7, '');
+  assert.equal(d.calls.rpc.length, 0); assert.match(d.calls.msg[0][0], /reopen it first/);
 });

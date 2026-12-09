@@ -11581,20 +11581,48 @@ async function dxQuickHangar(id, h){
 async function dxQuickRet(id, iso){
   var r = data.find(function(x){ return x.id === id; }); if (!r) return;
   if (r.isOfflinePending) { showMsg(OFFLINE_PENDING_SYNC_MSG, true); return; }
-  if ((r.ret ? tsToDateInput(r.ret) : '') === (iso || '')) { dxSheetClose(); return; }
-  document.querySelectorAll('#dxSheet button').forEach(function(b){ b.disabled = true; });
-  try {
-    // The audited reason is written for the tap (owner: few taps); the activity log still shows old → new.
-    var why = (Date.now() - new Date(r.checkin_date || r.ts || 0).getTime() < 30 * 60000) ? 'Changed on the car card right after check-in'
-      : (iso ? 'Changed on the car card' : 'Set to No date on the car card');
-    var row = await changePassengerReturnDate(id, iso ? d2us(iso) : '', why, false);
+  if (r.status === 'DELIVERED' || r.status === 'ARCHIVED') { dxSheetClose(); showMsg('This car is ' + r.status.toLowerCase() + ' — reopen it first.', true); return; }
+  var same = (r.ret ? tsToDateInput(r.ret) : '') === (iso || '');
+  // Same "No date" again on a car left PENDING without a date (a status save failed before): just fix the status.
+  if (same && !(iso === '' && r.status === 'PENDING')) { dxSheetClose(); return; }
+  var fresh = Date.now() - new Date(r.checkin_date || r.ts || 0).getTime() < 30 * 60000;
+  async function setNoDateStatus(){
+    for (var t = 0; t < 2; t++) {
+      try { await sbUpdate(id, { status: 'NO DATE' }); r.status = 'NO DATE'; return true; }
+      catch(e) { if (t) return false; await new Promise(function(ok){ setTimeout(ok, 800); }); }
+    }
+  }
+  async function save(reason){
+    var row = await changePassengerReturnDate(id, iso ? d2us(iso) : '', reason, false);
     var r0 = Array.isArray(row) ? row[0] : row;
     if (r0) { r.ret = r0.ret; r.status = r0.status; r.obs = r0.obs; }
-    if (!iso && r0 && r0.status === 'PENDING') { await sbUpdate(id, { status: 'NO DATE' }); r.status = 'NO DATE'; }
+    return r0;
+  }
+  dxSheetClose();
+  try {
+    if (!same) {
+      if (iso && !fresh) {
+        // A real date change on an older car keeps the audited reason (same modal as Edit); "No date" and a change
+        // right after check-in write their reason themselves (owner: few taps).
+        var row2 = await requestReturnDateChangeReason({ passengerName: r.name, ticket: r.ticket, oldDate: r.ret, newDate: d2us(iso) },
+          function(reason){ loading(true); return changePassengerReturnDate(id, d2us(iso), reason, false).finally(function(){ loading(false); }); });
+        var r1 = Array.isArray(row2) ? row2[0] : row2; if (r1) { r.ret = r1.ret; r.status = r1.status; r.obs = r1.obs; }
+      } else {
+        await save(fresh ? 'Changed on the car card right after check-in' : 'Set to No date on the car card');
+      }
+    }
+    if (!iso && r.status === 'PENDING' && !(await setNoDateStatus())) {
+      render(); showDet(id);
+      showMsg('Return date cleared, but the status is still PENDING — tap Return → No date again.', true); return;
+    }
     if (iso && r.status === 'NO DATE') { await sbUpdate(id, { status: 'PENDING' }); r.status = 'PENDING'; }
-    dxSheetClose(); render(); showDet(id);
+    render(); showDet(id);
     showMsg(iso ? 'Return: ' + ci2Nice(iso) + '.' : 'Return: no date yet.', false);
-  } catch(e) { dxSheetClose(); showMsg('Return date not saved: ' + e.message, true); showDet(id); }
+    if (iso && typeof showReturnDatePrintPrompt === 'function' && isActiveValetPassenger(r)) showReturnDatePrintPrompt(r);
+  } catch(e) {
+    if (e && /cancel/i.test(String(e.message || e))) return;   // reason modal cancelled: nothing written
+    showMsg('Return date not saved: ' + (e && e.message || e), true); showDet(id);
+  }
 }
 // Opens one section of the car card and brings it into view (header Edit, Move).
 function dxOpen(id){
@@ -13755,7 +13783,7 @@ async function saveEdits(rid){
   var prevLoc=r.loc;
   // Owner 2026-12-09 (flight cancelled): Status → NO DATE used to keep today's date, so the car stayed in
   // "Coming back today". NO DATE now also clears the date (same audited RPC); clearing the date sets NO DATE.
-  if(_editChanges.status==='NO DATE' && _editChanges.ret===undefined && String(r.ret||'').trim()) _editChanges.ret='';
+  if(_editChanges.status==='NO DATE' && (_editChanges.ret===undefined ? String(r.ret||'').trim() : String(_editChanges.ret||'').trim())) _editChanges.ret='';   // NO DATE always wins: never "NO DATE + a date"
   if(_editChanges.ret==='' && _editChanges.status===undefined && r.status==='PENDING') _editChanges.status='NO DATE';
 
   // Manual return-date changes are handled first, atomically, through the
