@@ -181,6 +181,11 @@ test('return on file: "Yes" only after the flight picked and not in the past; tw
   assert.match(f, /Ask the guest when they come back\./);
   assert.match(f, /out_date: ctx\.out/);
   assert.match(f, /mkRetOk\(r\.ret, ctx\.out/);
+  // father and JR son on the next flights = twins for the return (the robot ignores the suffix): no Yes
+  assert.match(f, /var k = r\.toks\.join\(' '\)/);
+  const fs = ctx.mkRowsFrom([{ name: 'JOHN FAKERSON', flight: '701', d: 1, time: '06:45' }, { name: 'JOHN FAKERSON JR', flight: '905', d: 1, time: '09:30' }], NOW);
+  assert.equal(fs[0].toks.join(' '), fs[1].toks.join(' '));
+  assert.notEqual(fs[0].fk, fs[1].fk);
 });
 test('time unsure: hidden after the LAST possible leg (hide_at), still shown as "Time unsure"', () => {
   const u = ctx.mkRowsFrom([{ name: 'UNA SEGURA', flight: '905', d: 0, time: '', hide_at: new Date(NOW - 40 * 60e3).toISOString() },

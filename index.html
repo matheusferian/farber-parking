@@ -9437,8 +9437,10 @@ function ci2MkShort(iso){ var d = new Date(iso + 'T12:00:00'); return d.toLocale
 // people with the name on the next flights get no "Yes" at all.
 function ci2MkOut(){
   var pk = _ci && _ci.mkPick, r = pk && pk.row; if (!r) return { q: '', out: '', twin: false };
-  var k = r.fk || mkFamKey(r.name), now = Date.now();
-  var twin = _mkNames.list.filter(function(x){ return mkVisible(x, now) && (x.fk || mkFamKey(x.name)) === k; }).length > 1;
+  // Twins counted WITHOUT the suffix (critique C r2): the robot's name match ignores JR, so a father and his JR son
+  // flying the same days would get each other's return — both are asked the date instead.
+  var k = r.toks.join(' '), now = Date.now();
+  var twin = _mkNames.list.filter(function(x){ return mkVisible(x, now) && x.toks.join(' ') === k; }).length > 1;
   var ms = r.depMs != null ? r.depMs : r.hideMs;
   var out = ms != null ? ci2Iso(new Date(ms)) : ci2Iso(ci2AddDays(r.day || 0));
   return { q: r.name, out: out, twin: twin };
