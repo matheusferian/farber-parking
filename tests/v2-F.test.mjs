@@ -112,10 +112,10 @@ test('#10 Tasks and the old Report have no visible entry; pages, functions and d
 });
 
 // ── #11 version ──
-test('#11 v278 once, in the service worker and in the side menu', () => {
-  assert.equal((sw.match(/var CACHE_VERSION = '([^']+)'/) || [])[1], 'v278');
-  assert.match(sw, /\/\/ v278: /);
-  assert.ok(html.includes('<div class="sb-version" id="sbVersion">AirValet v278</div>'));
+test('#11 v279 once, in the service worker and in the side menu', () => {
+  assert.equal((sw.match(/var CACHE_VERSION = '([^']+)'/) || [])[1], 'v279');
+  assert.match(sw, /\/\/ v279: /);
+  assert.ok(html.includes('<div class="sb-version" id="sbVersion">AirValet v279</div>'));
 });
 
 // ── #8 family phase 1 ──
@@ -156,7 +156,17 @@ vm.runInContext(between('function pickupTravelers(', 'function pickupReleaseRend
 vm.runInContext(between('function hasPickupAuth(', '\n'), fam);
 vm.runInContext(between('function pickupReleaseChoice(', '\nasync function deliverWithTip('), fam);
 
+test('v279: while 20261173 is not applied (SRV_ON.travelers=false) the app never calls the travelers RPCs', async () => {
+  let calls = 0; fam.SRV_ON = { travelers: false }; fam.vpRpc = async () => { calls++; return []; };
+  assert.equal(await fam.trvLoad(true), false); assert.equal(calls, 0); assert.equal(fam.trvOn(), false);
+  assert.match(html, /var SRV_ON = \{ names_v2: false[^}]*travelers: false[^}]*sms_decline: false/);
+  assert.match(html, /useV2 = SRV_ON\.names_v2 &&/);
+  assert.match(html, /if \(SRV_ON\.sms_decline\) try \{ vpRpc\('airvalet_sms_staff_opt_out'/);
+  assert.match(html, /if \(SRV_ON\.sms_decline\) try \{ vpRpc\('airvalet_sms_record_decline'/);
+});
+
 test('#8 without the table (migration not applied) everything stays hidden and delivery is as before', async () => {
+  fam.SRV_ON = { travelers: true };
   fam.vpRpc = async () => { const e = new Error('Could not find the function public.airvalet_car_travelers_active'); e.status = 404; throw e; };
   assert.equal(await fam.trvLoad(true), false);
   assert.equal(fam.trvOn(), false);

@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><!-- owner 12/08 (iPhone photo): solid black status bar; the translucent one let iOS draw a light glass smear over the header -->
 <script>/* v272 (owner 12/09 iPad photo): iPadOS ignores "black" and draws a light status bar over the app. On iPad only,
    "black-translucent" puts the solid black header (it already pads env(safe-area-inset-top)) under the clock. iPhone keeps "black". */
@@ -139,7 +140,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v278</div>
+  <div class="sb-version" id="sbVersion">AirValet v279</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -593,7 +594,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
 
 <button class="fab" onclick="openAdd()"><i class="fa-solid fa-circle-plus"></i> New Entry</button>
 <!-- iPhone tab bar (owner 2026-11-20): the things the team does all day, one tap, thumb reach.
-     v2-A: navigation only (Cars · Search · Messages · More); New check-in moved to the "+" in the top bar, always visible. -->
+     v2-A7: Cars · Search · New (+, center) · Messages · More. On iPad New check-in sits next to the page title (v276). -->
 <nav class="ibar" id="iBar" aria-label="Main" hidden>
   <button type="button" data-go="day"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span></button>
   <button type="button" data-go="all"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Search</span></button>
@@ -2520,7 +2521,7 @@ function ftaTxt(flight, time){
   return [f, t].filter(Boolean).join(' ');
 }
 async function ftaLoad(){
-  if (isTvMode() || !_authToken || document.hidden) return;
+  if (isTvMode() || !_authToken || document.hidden || navigator.onLine === false) return;
   var rows;
   try { rows = await smsApi('/rest/v1/rpc/airvalet_flight_tag_alerts_open', { method: 'POST', body: '{}' }); } catch(e) { return; }
   if (!Array.isArray(rows)) return;
@@ -3862,7 +3863,7 @@ function thumbWatch(){
   els.forEach(function(el){ var b = thumbBox(el); b._avThumb = el; _thumb.io.observe(b); });
 }
 async function thumbKick(){
-  if (!thumbOn()) return;
+  if (!thumbOn() || navigator.onLine === false) return;
   if (_thumb.busy) { _thumb.again = true; return; }
   var ids = [], lazy = typeof IntersectionObserver === 'function';
   Array.prototype.forEach.call(document.querySelectorAll('.dc-ph[data-thumb]'), function(el){ var n = Number(el.getAttribute('data-thumb')); if (n > 0 && ids.indexOf(n) < 0 && (!lazy || thumbNear(el))) ids.push(n); });
@@ -3919,6 +3920,7 @@ function finCands(arrived){
   return (arrived || []).filter(function(r){ return (r.status === 'PENDING' || r.status === 'NO DATE') && !r.isOfflinePending && typeof r.id === 'number'; });
 }
 async function finPoll(ids){
+  if (navigator.onLine === false) return;
   var key = ids.join(','); if (_fin.busy || (key === _fin.ids && Date.now() - _fin.at < 10000)) return;
   _fin.busy = true;
   try {
@@ -7015,7 +7017,7 @@ function smsMarkOptedOut(pid){
   var e = smsE164(r.phone); _smsBlocks.pids[pid] = 2; _smsBlocks.local[pid] = Date.now(); if (e) _smsBlocks.tel[e] = { v: 2, pid: pid }; smsBlocksSave();
   try { sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'Passenger asked to stop texts (marked by the team)', { passenger_id: pid, field_name: 'sms_consent', old_value: '', new_value: 'opted_out' }); } catch(e) {}
   // Server opt-out (STOP list) once migration 20261171 is applied; until then this call fails quietly.
-  try { vpRpc('airvalet_sms_staff_opt_out', { p_passenger_id: pid }).catch(function(){}); } catch(e) {}
+  if (SRV_ON.sms_decline) try { vpRpc('airvalet_sms_staff_opt_out', { p_passenger_id: pid }).catch(function(){}); } catch(e) {}
   showMsg('Saved. No more texts to this passenger from the app.', false);
   if (_ibx.open === pid) renderThread(pid, false);
   renderInboxList();
@@ -7040,7 +7042,7 @@ function smsRecordDecline(pid, name, ticket, phone){
   var e = smsE164(phone || (paxById(pid) || {}).phone);
   _smsBlocks.pids[pid] = 1; _smsBlocks.local[pid] = Date.now(); if (e && !(_smsBlocks.tel[e] && _smsBlocks.tel[e].v >= 1)) _smsBlocks.tel[e] = { v: 1, pid: pid }; smsBlocksSave();
   try { sbLog('EDITED', name || '', ticket || '', '', 'Passenger chose no texts at check-in', { passenger_id: pid, field_name: 'sms_consent', old_value: '', new_value: 'declined' }); } catch(e) {}
-  try { vpRpc('airvalet_sms_record_decline', { p_passenger_id: pid }).catch(function(){}); } catch(e) {}
+  if (SRV_ON.sms_decline) try { vpRpc('airvalet_sms_record_decline', { p_passenger_id: pid }).catch(function(){}); } catch(e) {}
 }
 function smsConsentAgain(pid){
   var r = paxById(pid) || { id: pid };
@@ -9291,11 +9293,14 @@ function ci2Close(){
 // v2 RPC (migration 20261172, not applied yet): tail, exact departure and "the plane left" from Spidertracks;
 // until it exists the v1 list is used, exactly as before. Rows are normalized by mkRowsFrom (utils.js).
 var _mkNames = { at: 0, list: [], busy: false, v2: null, ver: '' };
+// v279 (critic 8): server features that need a migration not yet applied in prod. false = the app never calls them
+// (no red 404 in the console). Flip to true in the version that ships right after the migration is applied.
+var SRV_ON = { names_v2: false /* 20261172 */, travelers: false /* 20261173 */, sms_decline: false /* 20261171 */ };
 var MK_NAMES_TTL = 2 * 60000;
 function mkNamesLoad(force){
   if (_mkNames.busy || (!force && Date.now() - _mkNames.at < MK_NAMES_TTL) || isTvMode()) return;
   _mkNames.busy = true;
-  var useV2 = _mkNames.v2 !== false, retryV1 = false;
+  var useV2 = SRV_ON.names_v2 && _mkNames.v2 !== false, retryV1 = false;
   (useV2 ? vpRpc('airvalet_makers_names_get_v2', { p_ver: _mkNames.ver || null }) : vpRpc('airvalet_makers_names_get', {})).then(function(res){
     if (useV2) {
       _mkNames.v2 = true;
@@ -9854,7 +9859,7 @@ function ci2NameHistory(name){
       box.hidden = true; box.innerHTML = '';
       showMsg('Phone filled from the last visit — confirm it with the passenger.', false);
       // The newest car and color of that guest too (the photo AI still replaces them if the car changed).
-      gxRpc('airvalet_guest_lookup_phone', { p_phone: x.phone }).then(function(lr){
+      if (navigator.onLine !== false) gxRpc('airvalet_guest_lookup_phone', { p_phone: x.phone }).then(function(lr){
         var gs = (lr && lr.guests) || [], nm = gxName(x.name);
         var gg = gs.filter(function(y){ return gxName(y.name) === nm; })[0] || (gs.length === 1 ? gs[0] : null);
         if (!gg || !gg.car || !_ci || _ci.created || _ci.make || _ci.vehText) return;
@@ -12780,6 +12785,7 @@ function gxCheckinHint(){
   if (String(phone).replace(/\D/g, '').length < 10) { box.hidden = true; box.innerHTML = ''; return; }
   _gxCi.t = setTimeout(async function(){
     var my = ++_gxCi.seq, r;
+    if (navigator.onLine === false) return;
     try { r = await gxRpc('airvalet_guest_lookup_phone', { p_phone: phone }); } catch(e) { return; }   // never in the way of a check-in
     if (my !== _gxCi.seq) return;
     var g = (r && r.guests) || [];
@@ -12820,6 +12826,7 @@ var TRV_ROLES = ['ADMIN', 'IPAD_OPS', 'IPHONE_OPS', 'MANAGER'], TRV_TTL = 60000,
 function trvOn(){ return _trv.on === true && !isTvMode() && TRV_ROLES.indexOf(_currentUserRole) >= 0; }
 // One read of the lists of the cars with us. 404 / PGRST202 = the migration is not there: hide everything.
 function trvLoad(force){
+  if (!SRV_ON.travelers) { _trv.on = false; return Promise.resolve(false); }
   if (isTvMode() || TRV_ROLES.indexOf(_currentUserRole) < 0 || !_authToken || navigator.onLine === false) return Promise.resolve(false);
   if (_trv.busy) return _trv.busy;
   if (!force && _trv.on !== null && Date.now() - _trv.at < TRV_TTL) return Promise.resolve(_trv.on === true);
@@ -19761,7 +19768,7 @@ function rpOpenOld(){
 // ══════════════════════════════════════════════════════════════
 
 function isTvMode(){
-  return /(^|[?&])mode=tv(&|$)/.test(location.search) || location.hash === '#tv';
+  return /(^|[?&])(mode=tv|tv=1)(&|$)/.test(location.search) || location.hash === '#tv';
 }
 
 var _tv = {
