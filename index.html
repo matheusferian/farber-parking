@@ -5972,7 +5972,7 @@ function renderInboxList(){
       '<span class="ibx-dot" aria-hidden="true"></span><div class="ibx-av" aria-hidden="true">' + escapeHTML(ibxInitials(c.passenger_name)) + '</div>' +
       '<div class="ibx-row-main"><div class="ibx-row-top"><span class="ibx-name">' + escapeHTML(ibxName(c.passenger_name)) + '</span>' +
       '<span class="ibx-when">' + escapeHTML(ibxListTime(c.last_message_at)) + '</span><i class="fa-solid fa-chevron-right ibx-chev" aria-hidden="true"></i></div>' +
-      '<div class="ibx-row-sub"><span class="ibx-tk">' + escapeHTML(c.ticket || '') + '</span>' + (p.car ? '<span class="ibx-car">' + escapeHTML(ibxName(p.car)) + '</span>' : '') + '</div>' +
+      '<div class="ibx-row-sub"><span class="ibx-tk">' + escapeHTML(c.ticket || '') + '</span>' + (p.car ? '<span class="ibx-car">' + escapeHTML(p.car) + '</span>' : '') + '</div>' +
       '<div class="ibx-last">' + (unread ? '<span class="sr-only">Unread. </span>' : '') + (c.last_direction === 'outbound' ? 'You: ' : '') + escapeHTML(c.last_body || '') + '</div>' +
       (tags ? '<div class="ibx-tags">' + tags + '</div>' : '') + '</div></div>';
   }).join('') : '<div class="ibx-empty">' + (_ibx.loadError ? 'Could not load texts. Retrying.' : q ? 'No conversation matches.' : seg === 'unread' ? 'No unread messages.' : 'No text conversations yet.') + '</div>';
@@ -6142,7 +6142,7 @@ function ibxRetLabel(p){
 }
 function ibxCarStrip(p){
   if (!p || !p.id) return '';
-  var car = [p.car ? ibxName(p.car) : '', p.color ? ibxName(p.color) : '', p.plate || ''].filter(Boolean).join(' · ');
+  var car = [p.car || '', p.color || '', p.plate || ''].filter(Boolean).join(' · ');
   var pk = pickupLocation(p);
   var pills = [
     p.ticket ? '<span class="ibx-pill ink">' + escapeHTML(p.ticket) + '</span>' : '',
