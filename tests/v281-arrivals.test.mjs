@@ -183,3 +183,10 @@ test('v282 card area (owner 12/09 "fica escondido"): Hangar + Return one tap on 
   // delivered/archived keep the old editable Return (reopen flow)
   assert.match(sd, /'<div class="di editable" data-field="ret" data-raw=/);
 });
+
+test('v282 critic P2: status Change starts on the real status and an unchanged value queues nothing', () => {
+  assert.match(html, /class="di dx-stcell" data-field="status" data-raw="'\+escapeHTML\(r\.status\|\|''\)\+'"/);
+  assert.match(html, /\(rawVal\|\|cur\)===v\?' selected':''/);
+  assert.match(html, /if\(field==='status'&&rawVal&&el\.value===rawVal\)\{ delete _editChanges\.status; return; \}/);
+  assert.match(html, /if\(field==='status'&&_raw&&val===_raw\)\{ delete _editChanges\.status;/);
+});

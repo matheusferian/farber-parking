@@ -11669,7 +11669,7 @@ function showDet(id){
   var dp=document.getElementById('detPanel');
   var openSecs={}; if(dp&&+dp.dataset.rid===r.id) dp.querySelectorAll('details.dx-sec[open]').forEach(function(d){ openSecs[d.id]=1; });
   var active=r.status!=='DELIVERED'&&r.status!=='ARCHIVED';
-  var stTxt=r.status==='DELIVERED'?'Delivered':r.status==='ARCHIVED'?'Archived':String(r.loc||'').toUpperCase()==='CUSTOMS'?'At Customs':'Parked';
+  var stTxt=r.status==='DELIVERED'?'Delivered':r.status==='ARCHIVED'?'Archived':String(r.loc||'').toUpperCase()==='CUSTOMS'?'At Customs':r.status==='NO DATE'?'Parked · No date':'Parked';
   var stCls=r.status==='DELIVERED'?'dx-st-del':r.status==='ARCHIVED'?'dx-st-arc':'dx-st-on';
   var ph4=String(r.phone||'').replace(/\D/g,'').slice(-4);
   var carLine=[formatVehicleLine(r), r.plate?(r.plate+(r.plate_state?' '+r.plate_state:'')):''].filter(Boolean).join(' · ');
@@ -11701,7 +11701,7 @@ function showDet(id){
       // Owner 12/09 ("fica escondido… temos que rever esse conceito"): on every active car, Hangar and Return
       // are one tap at the top; "No date" lives in Return. The old Details list only keeps the text fields.
       :(active&&!r.isOfflinePending
-        ?'<div class="dx-meta dx-meta-tap"><button type="button" class="dx-hg dx-tap" onclick="dxPickHangar('+r.id+')"><small>Hangar</small> <b>'+escapeHTML(r.loc||'Add hangar')+'</b><i aria-hidden="true">▾</i></button>'+
+        ?'<div class="dx-meta dx-meta-tap"><button type="button" class="dx-hg dx-tap" onclick="dxPickHangar('+r.id+')"><b>'+escapeHTML(r.loc||'Add hangar')+'</b><i aria-hidden="true">▾</i></button>'+
           '<button type="button" class="dx-ret dx-tap" onclick="dxPickRet('+r.id+')"><small>Return</small> <b style="'+retCDark+'">'+escapeHTML(r.ret?retLine:'No date')+'</b><i aria-hidden="true">▾</i></button></div>'
         :'<div class="dx-meta"><span class="dx-hg">'+escapeHTML(r.loc||'No location')+'</span>'+
           '<span class="dx-ret"><small>Return</small> <b style="'+retCDark+'">'+escapeHTML(retLine)+'</b></span></div>'))+
@@ -11731,7 +11731,7 @@ function showDet(id){
       ((active&&!r.isOfflinePending)
         // Active car: status is shown, not typed (No date comes from Return, Delivered from Deliver). "Change" keeps the
         // old manual status select (never lose a function); saveEdits keeps NO DATE and the date consistent.
-        ?'<div class="di dx-stcell" data-field="status"><div class="di-l">Status</div><div class="di-v">'+escapeHTML(r.status==='NO DATE'?'No date yet':r.status==='PENDING'?'Parked':(r.status||'—'))+
+        ?'<div class="di dx-stcell" data-field="status" data-raw="'+escapeHTML(r.status||'')+'"><div class="di-l">Status</div><div class="di-v">'+escapeHTML(r.status==='NO DATE'?'No date yet':r.status==='PENDING'?'Parked':(r.status||'—'))+
             ' <button type="button" class="dx-stchg" onclick="event.stopPropagation();makeEditable(this.closest(\'.di\'),\'status\')">Change</button></div></div>'+
           '<button type="button" class="di dx-retcell" onclick="dxPickRet('+r.id+')"><span class="di-l">Return ▾</span><span class="di-v" style="font-size:var(--fz12,12px);'+retC+'">'+escapeHTML(r.ret?retDisp:'No date')+'</span></button>'
         :'<div class="di editable" data-field="status"><div class="di-l">Status ✎</div><div class="di-v">'+escapeHTML(r.status||'—')+'</div></div>'+
@@ -13713,7 +13713,7 @@ function makeEditable(cell,field){
   var ctrl;
   if(field==='status'){
     ctrl='<select class="di-input" id="inp-'+field+'" onclick="event.stopPropagation()">'+
-      ['PENDING','NO DATE','DELIVERED'].map(function(v){return '<option value="'+v+'"'+(cur===v?' selected':'')+'>'+v+'</option>';}).join('')+
+      ['PENDING','NO DATE','DELIVERED'].map(function(v){return '<option value="'+v+'"'+((rawVal||cur)===v?' selected':'')+'>'+v+'</option>';}).join('')+
     '</select>';
   } else if(field==='loc'){
     ctrl='<select class="di-input" id="inp-'+field+'" onclick="event.stopPropagation()">'+
@@ -13731,7 +13731,11 @@ function makeEditable(cell,field){
   valEl.innerHTML=ctrl;
   var el=valEl.querySelector('input,select');
   if(field==='ret'||field==='ts'||field==='status'||field==='loc'){
-    el.addEventListener('change',function(){markDirty(field,el.value);});
+    el.addEventListener('change',function(){
+      // v282: picking the value the car already has queues nothing (status cell shows "Parked", raw PENDING)
+      if(field==='status'&&rawVal&&el.value===rawVal){ delete _editChanges.status; return; }
+      markDirty(field,el.value);
+    });
     el.addEventListener('blur',function(){commitEdit(field,el);});
   } else {
     el.focus(); if(el.select) el.select();
@@ -13755,6 +13759,9 @@ function commitEdit(field,el){
     }
   }
   if(field==='color') val=val.trim()||null;
+  // v282 (critic): leaving the status select on the car's own status writes nothing
+  var _cell=el&&el.closest?el.closest('.di'):null, _raw=_cell?_cell.getAttribute('data-raw'):null;
+  if(field==='status'&&_raw&&val===_raw){ delete _editChanges.status; if(el&&el.parentElement) el.parentElement.textContent=_raw==='NO DATE'?'No date yet':_raw==='PENDING'?'Parked':_raw; return; }
   _editChanges[field]=val;
   var valEl=el?el.parentElement:null;
   if(valEl) valEl.textContent=val||'—';
