@@ -40,19 +40,19 @@
     busy = true; var b = document.getElementById('pay'); b.disabled = true; b.textContent = 'Opening secure payment…';
     try {
       var r = await post({ action: 'tip_checkout', t: TOKEN, amount_cents: cents, ck: ck() });
-      if (r.state === 'expired') return msg('This link has expired', 'Thank you for riding with Makers Air Valet.');
+      if (r.state === 'expired') return msg('This link has expired', 'Thank you for riding with AirValet by Farber Parking.');
       if (r.url) { location.href = r.url; return; }
       err.textContent = 'Payment is not available right now. Please try again.'; err.hidden = false;
     } catch (e) { err.textContent = 'No connection. Please try again.'; err.hidden = false; }
     busy = false; b.disabled = false; b.textContent = 'Pay';
   }
   async function start() {
-    if (RET && RET[1] === 'thanks') { document.getElementById('title').textContent = 'Thank you!'; return msg('Your tip was received', 'Thank you for riding with Makers Air Valet. You can close this page.'); }
+    if (RET && RET[1] === 'thanks') { document.getElementById('title').textContent = 'Thank you!'; return msg('Your tip was received', 'Thank you for riding with AirValet by Farber Parking. You can close this page.'); }
     if (!TOKEN) return msg('Link not found', 'Please use the link from your text message.');
     try {
       var r = await post({ action: 'tip_info', t: TOKEN });
       if (r.state === 'ok') return form();
-      if (r.state === 'expired') return msg('This link has expired', 'Thank you for riding with Makers Air Valet.');
+      if (r.state === 'expired') return msg('This link has expired', 'Thank you for riding with AirValet by Farber Parking.');
       return msg('Link not found', 'Please use the link from your text message.');
     } catch (e) { msg('No connection', 'Check your connection and try again.'); }
   }
