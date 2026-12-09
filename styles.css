@@ -4629,3 +4629,10 @@ body:not(.tv-active) .dx .dx-edit{min-width:44px;min-height:44px}
 body:not(.tv-active) .vps-tg{min-height:44px}
 body:not(.tv-active) .dx #dxRet>summary .dx-sv{white-space:normal;text-overflow:clip;line-height:1.3;padding:6px 0}
 body:not(.tv-active) .tabs .sb-version{color:var(--l2)}
+/* v2-A7 (critique D3, D7): html stays Farber black (owner 12/08, status bar black). On iOS 16+ the rubber-band
+   bounce would show that black above the black bar (fine) and BELOW the ivory page, as a black band under the
+   floating tab bar. The app scrolls inside itself, so the page does not bounce. Test on the hangar iPad/iPhone. */
+html:has(body:not(.tv-active)){overscroll-behavior-y:none}
+/* While the iPhone menu drawer is open, the tab bar shows More as the current tab, not the page behind it */
+body.nav-open:not(.tv-active) .ibar button[aria-current="page"]:not([data-go="more"]){background:none;color:var(--l2)}
+body.nav-open:not(.tv-active) .ibar button[data-go="more"]{color:var(--ink);background:var(--fill)}
