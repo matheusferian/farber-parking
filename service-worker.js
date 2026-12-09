@@ -159,7 +159,8 @@
 // v274: iPad top bar 16 pt taller so its buttons sit below the iPadOS gray fade (owner 12/09 screenshot).
 // v275: iPad side menu starts below the iPadOS fade (owner 12/09 screenshot).
 // v276: iPad — New check-in next to the page title (big, black), out of the top bar (owner 12/09).
-var CACHE_VERSION = 'v276';
+// v277: every SMS starts with the Twilio-registered sender "Makers Air Valet:"; consent script = the registered one (owner 12/09).
+var CACHE_VERSION = 'v277';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [
