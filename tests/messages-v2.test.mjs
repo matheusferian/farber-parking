@@ -26,9 +26,11 @@ vm.runInContext('var _tpl_ = _tpl; var QR = QR_BUILTIN; var SUG = TPL_SUGGESTED;
 
 const NAME_VAR = /\{(first_?name|last_?name|name|guest|passenger)\}/i;
 
-test('prefix "Farber Parking:" on replies is behind a flag that is OFF (needs the owner)', () => {
-  assert.equal(ctx.SMS_PREFIX_ON, false);
-  assert.equal(ctx.smsFinalBody('Noted, thank you!', true), 'Noted, thank you!');
+test('prefix "Farber Parking:" on replies is ON (owner 2026-12-09, RESUMO_TDAH #2); chat never gets it', () => {
+  assert.equal(ctx.SMS_PREFIX_ON, true);
+  assert.equal(ctx.smsFinalBody('Noted, thank you!', true), 'Farber Parking: Noted, thank you!');
+  assert.equal(ctx.smsFinalBody('Noted, thank you!', false), 'Noted, thank you!');
+  assert.equal(ctx.smsFinalBody('Farber Parking: Noted', true), 'Farber Parking: Noted');
   assert.equal(ctx.smsStripPrefix('Farber Parking: Noted, thank you!'), 'Noted, thank you!');
 });
 

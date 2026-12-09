@@ -13038,9 +13038,10 @@ async function pickupAuthRevoke(id){
   }catch(e){ showMsg('Not saved: '+e.message,true); }
 }
 function pickupReleaseChoice(r){
-  var auth=hasPickupAuth(r), trv=pickupTravelers(r);
+  var auth=hasPickupAuth(r), trv=typeof pickupTravelers==='function'?pickupTravelers(r):[];   // typeof: older test sandboxes load this alone
+  if(!auth && !trv.length) return null;   // as before: nothing to record
   var box=document.getElementById('tipPickup');
-  if(!auth && (!trv.length || !box || box.hidden || +box.dataset.pid!==r.id)) return null;   // as before: nothing to record
+  if(!auth && (!box || box.hidden || +box.dataset.pid!==r.id)) return null;   // the list arrived after the sheet: as before
   var ok=document.getElementById('relIdOk');
   var pick=document.querySelector('input[name="relWho"]:checked');
   if(!pick) return auth?{error:'Choose who is picking up the car.'}:null;
