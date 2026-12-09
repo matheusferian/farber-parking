@@ -505,6 +505,7 @@
     #pane-reports .rp-kv span small{display:block;font:400 13px/17px var(--ui);color:var(--l2)}
     #pane-reports .rp-kv.sub{padding-left:14px;color:var(--l2);font-size:15px}#pane-reports .rp-kv.sub b{font-weight:400}
     #pane-reports .rp-kv.tot b{font:700 20px/24px var(--display)}
+    #pane-reports .rp-kv.warn b{color:var(--st-today);font-weight:600}
     #pane-reports .rp-pill{display:inline-block;font:600 12px/16px var(--ui);padding:3px 8px;border-radius:6px;white-space:nowrap}
     #pane-reports .rp-pill.ok{background:var(--ok-bg);color:var(--ok)}#pane-reports .rp-pill.warn{background:var(--st-today-bg);color:var(--st-today)}
     #pane-reports .rp-pill.bad{background:var(--st-late-bg);color:var(--st-late)}#pane-reports .rp-pill.mute{background:var(--fill);color:var(--l2)}
@@ -515,7 +516,8 @@
     #pane-reports .rp-li .t{flex:none;font-weight:600;font-variant-numeric:tabular-nums;min-width:56px;text-align:right}
     #pane-reports .rp-li > i{color:var(--chev);font-size:13px}
     #pane-reports .rp-li.on .d{color:var(--tint)}
-    #pane-reports .rp-actions{display:flex;gap:8px;margin:4px 0 18px}
+    #pane-reports .rp-actions{display:flex;gap:8px;margin:0 0 12px}
+    #pane-reports .rp-actions .rp-btn{min-height:44px;font-size:16px}
     #pane-reports .rp-actions[hidden]{display:none}
     #pane-reports .rp-btn{flex:1;min-height:50px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font:600 17px/22px var(--ui);display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:0 16px}
     #pane-reports .rp-btn-pri{background:var(--ink);color:var(--ivory)}
@@ -537,7 +539,7 @@
     #pane-reports .rp-link > i:last-child{color:var(--chev);font-size:13px}
     /* iPad landscape: two columns, the period picker centred */
     @media (min-width:900px){#pane-reports .rp{max-width:1040px}#pane-reports .rp-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}
-      #pane-reports .rp-seg,#pane-reports .rp-nav{max-width:640px;margin-left:auto;margin-right:auto}}
+      #pane-reports .rp-seg,#pane-reports .rp-nav,#pane-reports .rp-actions{max-width:640px;margin-left:auto;margin-right:auto}}
     /* the old Report leaves the menu; it shows there only while it is open (from Debug or Reports → Old Report) */
     body:not(.tv-active) .tabs .tab.tab-legacy:not(.on){display:none}
   </style>
@@ -552,11 +554,12 @@
       <div class="rp-when"><b id="rpWhen">—</b><small id="rpWhenSub"></small></div>
       <button type="button" class="rp-arrow" id="rpNext" aria-label="Next" onclick="rpStep(1)"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
     </div>
-    <div id="rpBody"></div>
+    <!-- critique D6: the two buttons sit right under the period, not below the fold -->
     <div class="rp-actions" id="rpActions" hidden>
       <button type="button" class="rp-btn rp-btn-pri" id="rpPdfBtn" onclick="rpSharePdf()"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Share PDF</button>
       <button type="button" class="rp-btn" id="rpPhotoBtn" onclick="rpSharePhoto()"><i class="fa-solid fa-image" aria-hidden="true"></i> <span id="rpPhotoLbl">Closing photo</span></button>
     </div>
+    <div id="rpBody"></div>
     <div class="rp-group" id="rpHistoryWrap" hidden>
       <div class="rp-gh">Recent closings</div>
       <div class="rp-card" id="rpHistory"></div>
@@ -18050,8 +18053,14 @@ function rpClosedTime(iso){
 }
 function rpName(n){ n = String(n || '').trim(); return n ? n.toLowerCase().replace(/(^|[\s\-'])([a-z])/g, function(m, p, c){ return p + c.toUpperCase(); }) : ''; }
 
+// A day counts as closed when the Closing saved it (closed_at), or when the old Daily Closing v1 (Jul 12 – Sep 30)
+// finalized it: those rows have status FINALIZED and no closed_at (the column exists since Sep 30).
+function rpIsV1(r){ return !!(r && !r.closed_at && String(r.status || '').toUpperCase() === 'FINALIZED'); }
+function rpIsClosed(r){ return !!(r && (r.closed_at || rpIsV1(r))); }
+function rpV1Cents(v){ var n = parseFloat(v); return isNaN(n) || n < 0 ? 0 : Math.round(n * 100); }   // v1 money columns are dollars
 // ── figures: the SAME rules as the Closing photo (crBuildExportMarkup) ──
 function rpDayFigures(r){
+  if (rpIsV1(r)) return rpDayFiguresV1(r);
   var stripe = Number(r.stripe_tips_cents) || 0, other = Number(r.other_tips_cents) || 0;
   var smart = r.cash_counted_cents != null;          // Smart Tips closing (cash counted typed); older ones: Other Tips typed
   var valets = (Array.isArray(r.attendants) ? r.attendants : []).filter(function(a){ return a && a.name && String(a.name).trim(); })
@@ -18072,6 +18081,17 @@ function rpDayFigures(r){
     valetMin:valets.reduce(function(s, v){ return s + v.min; }, 0)
   };
 }
+// Old form (v1): the numbers it saved, as its own report showed them (dcBuildExportMarkup): cash, card, Venmo,
+// Cash App, Zelle and their total; total cars; no cash count, no custody count, no leaving-tomorrow count.
+// Cash goes where older closings keep the cash in hand (other); card + apps go with the online money (stripe).
+function rpDayFiguresV1(r){
+  var f = rpDayFigures(Object.assign({}, r, { status:'', closed_at:r.finalized_at || null, cash_counted_cents:null, stripe_tips_cents:0, other_tips_cents:0, total_tips_cents:0, in_custody_count:0, leaving_tomorrow_count:0, cash_custodian_name:'' }));
+  var pay = { cash:rpV1Cents(r.cash), card:rpV1Cents(r.card), venmo:rpV1Cents(r.venmo), cashApp:rpV1Cents(r.cash_app), zelle:rpV1Cents(r.zelle) };
+  f.v1 = pay; f.closedAt = r.finalized_at || null;
+  f.other = pay.cash; f.stripe = pay.card + pay.venmo + pay.cashApp + pay.zelle; f.total = f.other + f.stripe;
+  f.inCustody = null; f.totalCars = Number(r.total_cars) || 0; f.moneyLeft = rpV1Cents(r.money_left);
+  return f;
+}
 // The money in the hand at closing: Smart Tips = cash counted; older closings = the Other Tips typed by hand.
 function rpCashOf(f){ return f.smart ? f.cashCounted : f.other; }
 // A week or a month = the closed days added up. Days with no closing are listed as such, never as zeros.
@@ -18081,11 +18101,11 @@ function rpPeriodFigures(rows, from, to, today, limit){
   (rows || []).forEach(function(r){ if (r && r.report_date >= from && r.report_date <= to) by[r.report_date] = r; });
   var all = rpDays(from, to), list = [];
   var t = { from:from, to:to, nDays:all.length, closedDays:0, openDays:0, futureDays:0, checkins:0, delivered:0, stripe:0, other:0,
-            total:0, cash:0, cashCounted:0, ticketCash:0, smartDays:0, shortDays:0, shortCents:0, valetMin:0, inCustody:null, lastClosed:null, team:[], list:list };
+            total:0, cash:0, cashCounted:0, ticketCash:0, smartDays:0, shortDays:0, shortCents:0, v1Days:0, valetMin:0, inCustody:null, lastClosed:null, team:[], list:list };
   var team = {};
   all.forEach(function(d, i){
     if (limit != null && i >= limit) return;
-    var r = by[d], f = r && r.closed_at ? rpDayFigures(r) : null;
+    var r = by[d], f = rpIsClosed(r) ? rpDayFigures(r) : null;
     var state = f ? 'closed' : (today && d > today ? 'future' : (r ? 'draft' : 'open'));
     list.push({ date:d, f:f, state:state });
     if (!f) { if (state === 'future') t.futureDays++; else t.openDays++; return; }
@@ -18093,8 +18113,10 @@ function rpPeriodFigures(rows, from, to, today, limit){
     t.checkins += f.checkins; t.delivered += f.delivered;
     t.stripe += f.stripe; t.other += f.other; t.total += f.total; t.cash += rpCashOf(f);
     if (f.smart) { t.smartDays++; t.cashCounted += f.cashCounted; t.ticketCash += f.ticketCash; }
+    if (f.v1) t.v1Days++;
     if (f.recon === 'SHORT') { t.shortDays++; t.shortCents += -f.diff; }
-    t.inCustody = f.inCustody; t.lastClosed = d;
+    if (f.inCustody != null) t.inCustody = f.inCustody;
+    t.lastClosed = d;
     f.valets.forEach(function(v){
       var k = v.name.toUpperCase();
       if (!team[k]) team[k] = { name:v.name, days:0, min:0 };
@@ -18114,6 +18136,7 @@ function rpDelta(cur, prev, money){
   return { txt:lead + ' vs ' + (money ? rpMoneyBig(prev) : prev), cls:cls };
 }
 function rpCashState(f){
+  if (f && f.v1) return { cls:'mute', txt:'Closed (old form)' };
   if (!f || !f.smart) return { cls:'mute', txt:'—' };
   if (f.recon === 'SHORT') return { cls:'warn', txt:'Short ' + rpMoney(-f.diff) + (f.reviewed ? ' · reviewed' : '') };
   if (f.recon === 'OTHER_TIPS') return { cls:'ok', txt:'OK · other tips ' + rpMoney(f.other) };
@@ -18126,18 +18149,21 @@ function rpBuildModel(view, anchor, rows, prevRows, today){
   if (view === 'day') {
     var row = (rows || []).filter(function(x){ return x.report_date === anchor; })[0] || null;
     return { view:view, anchor:anchor, range:r, label:rpPeriodLabel(view, anchor), row:row,
-             f:row && row.closed_at ? rpDayFigures(row) : null, draft:!!(row && !row.closed_at) };
+             f:rpIsClosed(row) ? rpDayFigures(row) : null, draft:!!(row && !rpIsClosed(row)) };
   }
   var cur = rpPeriodFigures(rows, r.from, r.to, today);
   var elapsed = cur.list.filter(function(x){ return x.state !== 'future'; }).length;
   var pr = rpPrevRange(view, anchor);
   var partial = elapsed < cur.nDays;
   var prev = rpPeriodFigures(prevRows, pr.from, pr.to, null, partial ? elapsed : null);
-  // Compare only like with like: if the previous period has clearly fewer closed days, a % would mislead (no Δ shown).
-  var comparable = prev.closedDays > 0 && prev.closedDays >= Math.ceil(cur.closedDays * 0.8);
-  var prevName = view === 'week' ? 'last week' : rpFmt(pr.from, { month:'long' });
+  // Compare only like with like: both periods with the same number of closed days (±1). Otherwise a % only measures
+  // the missing closings (critique D1), so no Δ is shown and the screen and the PDF say why.
+  var comparable = prev.closedDays > 0 && Math.abs(prev.closedDays - cur.closedDays) <= 1;
+  var thisName = view === 'week' ? 'this week' : 'this month';
+  var prevName = view === 'week' ? (partial ? 'the same days last week' : 'last week') : (partial ? 'the same days last month' : 'last month');
+  var days = function(n){ return n + ' closed day' + (n === 1 ? '' : 's'); };
   return { view:view, anchor:anchor, range:r, label:rpPeriodLabel(view, anchor), p:cur, prev:comparable ? prev : null, rows:rows || [], today:today,
-           prevNote:!comparable && prev.closedDays ? 'Not compared: ' + prevName + ' has only ' + prev.closedDays + ' closed day' + (prev.closedDays > 1 ? 's' : '') + ' against ' + cur.closedDays + '.' : '',
+           prevNote:comparable ? '' : prev.closedDays ? 'Not compared: ' + thisName + ' has ' + days(cur.closedDays) + ', ' + prevName + ' ' + prev.closedDays + '.' : 'Not compared: ' + prevName + ' has no closings.',
            partial:partial, prevLabel:(view === 'week' ? (partial ? 'same days last week' : 'last week') : (partial ? 'same days last month' : 'last month')) };
 }
 
@@ -18163,8 +18189,8 @@ async function rpOpen(){
     _rp.history = hist;
     if (_rp.view === 'day' && _rp.anchor === today) {
       // Open on the last closed day (in the morning the owner looks at last night's closing).
-      var closed = hist.filter(function(x){ return x.closed_at; });
-      if (closed.length && !hist.some(function(x){ return x.report_date === today && x.closed_at; })) _rp.anchor = closed[closed.length - 1].report_date;
+      var closed = hist.filter(rpIsClosed);
+      if (closed.length && !hist.some(function(x){ return x.report_date === today && rpIsClosed(x); })) _rp.anchor = closed[closed.length - 1].report_date;
     }
   } catch (e) { _rp.history = []; console.error('Reports history', e); }
   return rpLoad();
@@ -18214,21 +18240,31 @@ function rpDayScreen(m){
   var f = m.f;
   if (!f) {
     var today = m.anchor === rpToday();
-    return '<div class="rp-empty"><b>' + (m.draft ? 'Closing started, not finished' : 'No closing for this day') + '</b>' +
-      '<span>' + (today ? 'The day is closed in Closing Report.' : 'Nothing was saved for ' + escapeHTML(rpDayShort(m.anchor)) + '.') + '</span>' +
+    return '<div class="rp-empty"><b>' + (m.draft ? (today ? 'Started, not finished yet' : 'Started, never finished') : 'No closing for this day') + '</b>' +
+      '<span>' + (today ? 'The day is closed in Closing Report.' : m.draft ? 'A closing was started for ' + escapeHTML(rpDayShort(m.anchor)) + ' but never saved as closed. Nothing is counted for it.' : 'Nothing was saved for ' + escapeHTML(rpDayShort(m.anchor)) + '.') + '</span>' +
       (today && rpCanClose() ? '<button type="button" class="rp-btn rp-btn-pri" onclick="var t=document.querySelector(\'.tab[data-t=closingreport]\');if(t)t.click()">Open Closing Report</button>' : '') + '</div>';
   }
   var st = rpCashState(f), h = '';
   h += '<div class="rp-kpis">' +
     rpKpi('Check-ins', f.checkins, 'cars received') +
     rpKpi('Delivered', f.delivered, 'cars handed back') +
-    rpKpi('In custody', f.inCustody, 'at close' + (f.leavingTomorrow ? ' · ' + f.leavingTomorrow + ' leave tomorrow' : '')) +
+    (f.v1 ? rpKpi('Total cars', f.totalCars, 'old form') : rpKpi('In custody', f.inCustody, 'at close' + (f.leavingTomorrow ? ' · ' + f.leavingTomorrow + ' leave tomorrow' : ''))) +
     rpKpi('Total tips', rpMoneyBig(f.total), f.delivered ? rpMoney(Math.round(f.total / f.delivered)) + ' per car delivered' : '', true) + '</div>';
-  h += '<div class="rp-cols"><div class="rp-card"><div class="rp-ch">Tips</div>' + rpRow('Stripe (online)', rpMoney(f.stripe));
-  if (f.smart) {
-    h += rpRow('Cash counted in the tip box', rpMoney(f.cashCounted)) + rpRow('of which on tickets', rpMoney(f.ticketCash), 'sub') + rpRow('of which other tips', rpMoney(f.other), 'sub') +
-      '<div class="rp-kv"><span>Cash</span>' + rpPill(st) + '</div>';
-  } else h += rpRow('Other tips', rpMoney(f.other));
+  h += '<div class="rp-cols"><div class="rp-card"><div class="rp-ch">Tips' + (f.v1 ? ' <small>closed in the old form</small>' : '') + '</div>';
+  if (f.v1) {
+    h += rpRow('Cash', rpMoney(f.v1.cash)) + rpRow('Card', rpMoney(f.v1.card)) + rpRow('Venmo', rpMoney(f.v1.venmo)) + rpRow('Cash App', rpMoney(f.v1.cashApp)) + rpRow('Zelle', rpMoney(f.v1.zelle)) +
+      rpRow('Money left', rpMoney(f.moneyLeft), 'sub');
+  } else {
+    h += rpRow('Stripe (online)', rpMoney(f.stripe));
+    if (f.smart && f.recon === 'SHORT') {
+      // as on the Closing photo: what the tickets say, what was counted, the short (never "of which" bigger than the whole)
+      h += rpRow('Cash tips on tickets', rpMoney(f.ticketCash)) + rpRow('Cash counted', rpMoney(f.cashCounted)) + rpRow('Short', rpMoney(f.diff), 'warn') +
+        '<div class="rp-kv"><span>Cash</span>' + rpPill(st) + '</div>';
+    } else if (f.smart) {
+      h += rpRow('Cash counted in the tip box', rpMoney(f.cashCounted)) + rpRow('of which on tickets', rpMoney(f.ticketCash), 'sub') + rpRow('of which other tips', rpMoney(f.other), 'sub') +
+        '<div class="rp-kv"><span>Cash</span>' + rpPill(st) + '</div>';
+    } else h += rpRow('Other tips', rpMoney(f.other));
+  }
   if (f.custodian) h += rpRow('Cash is with', escapeHTML(rpName(f.custodian)));
   h += rpRow('Total tips', rpMoney(f.total), 'tot') + '</div>';
   h += '<div class="rp-card"><div class="rp-ch">Team <small>valet attendance</small></div>';
@@ -18237,7 +18273,7 @@ function rpDayScreen(m){
   if (f.valets.length > 1) h += rpRow(f.valets.length + ' valets', rpHours(f.valetMin) + ' h', 'tot');
   h += '</div></div>';
   var ct = rpClosedTime(f.closedAt);
-  h += '<p class="rp-foot">Same numbers as the Closing photo of this day' + (ct ? ' (closed ' + escapeHTML(ct) + ')' : '') + '. No guest names or phone numbers.</p>';
+  h += '<p class="rp-foot">' + (f.v1 ? 'Closed in the old Daily Closing form' + (ct ? ' (' + escapeHTML(ct) + ')' : '') + ': the numbers it saved.' : 'Same numbers as the Closing photo of this day' + (ct ? ' (closed ' + escapeHTML(ct) + ')' : '') + '.') + ' No guest names or phone numbers.</p>';
   return h;
 }
 function rpPeriodScreen(m){
@@ -18258,8 +18294,9 @@ function rpPeriodScreen(m){
     h += rpLi(x.date, f, x.state === 'draft');
   });
   h += '</div><div>';
-  h += '<div class="rp-card"><div class="rp-ch">Tips</div>' + rpRow('Stripe (online)', rpMoney(p.stripe)) + rpRow('Cash at closing', rpMoney(p.cash)) +
-    (p.smartDays ? rpRow('of which on tickets', rpMoney(p.ticketCash), 'sub') : '') + rpRow('Other tips', rpMoney(p.other), 'sub') +
+  h += '<div class="rp-card"><div class="rp-ch">Tips</div>' + rpRow(p.v1Days ? 'Stripe / card and apps' : 'Stripe (online)', rpMoney(p.stripe)) + rpRow('Cash at closing', rpMoney(p.cash)) +
+    (p.smartDays ? rpRow('on tickets', rpMoney(p.ticketCash), 'sub') : '') + rpRow('other cash tips', rpMoney(p.other), 'sub') +
+    (p.shortDays ? rpRow('Cash short (reviewed)', rpMoney(-p.shortCents) + ' · ' + p.shortDays + ' day' + (p.shortDays > 1 ? 's' : ''), 'sub warn') : '') +
     (p.perCar != null ? rpRow('Per car delivered', rpMoney(p.perCar)) : '') + rpRow('Total tips', rpMoney(p.total), 'tot') + '</div>';
   h += '<div class="rp-card"><div class="rp-ch">Team <small>hours on the closings</small></div>';
   p.team.forEach(function(v){ h += rpRow(escapeHTML(rpName(v.name)) + '<small>' + v.days + ' day' + (v.days > 1 ? 's' : '') + '</small>', rpHours(v.min) + ' h'); });
@@ -18270,15 +18307,15 @@ function rpPeriodScreen(m){
 }
 // one day in a list: date + cars on two lines, tips and the cash state on the right; tap = open that day
 function rpLi(date, f, draft, on){
-  var st = !f ? { cls:'bad', txt:'Not closed' } : rpCashState(f).cls === 'warn' ? { cls:'warn', txt:'Short' } : f.smart ? { cls:'ok', txt:'OK' } : { cls:'mute', txt:'Closed' };
+  var st = !f ? { cls:'bad', txt:'Not closed' } : f.v1 ? { cls:'mute', txt:'Closed (old form)' } : rpCashState(f).cls === 'warn' ? { cls:'warn', txt:'Short' } : f.smart ? { cls:'ok', txt:'OK' } : { cls:'mute', txt:'Closed' };
   return '<button type="button" class="rp-li' + (on ? ' on' : '') + '" onclick="rpGoDay(\'' + escapeHTML(date) + '\')"><span class="d"><b>' + escapeHTML(rpDayShort(date)) + '</b><small>' +
-    (f ? f.checkins + ' in · ' + f.delivered + ' out' : draft ? 'Started, not finished' : 'No closing saved') + '</small></span>' +
+    (f ? f.checkins + ' in · ' + f.delivered + ' out' : draft ? 'Started, never finished' : 'No closing saved') + '</small></span>' +
     '<span class="t">' + (f ? rpMoneyBig(f.total) : '') + '</span>' + rpPill(st) + '<i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>';
 }
 function rpHistoryHTML(){
   var hist = (_rp.history || []).slice().reverse().slice(0, 14);
   if (!hist.length) return '<div class="rp-none">No closings in the last 6 weeks.</div>';
-  return hist.map(function(r){ return rpLi(r.report_date, r.closed_at ? rpDayFigures(r) : null, true, r.report_date === _rp.anchor && _rp.view === 'day'); }).join('');
+  return hist.map(function(r){ return rpLi(r.report_date, rpIsClosed(r) ? rpDayFigures(r) : null, true, r.report_date === _rp.anchor && _rp.view === 'day'); }).join('');
 }
 function rpPaint(){
   var body = document.getElementById('rpBody'); if (!body) return;
@@ -18286,14 +18323,14 @@ function rpPaint(){
   var when = document.getElementById('rpWhen'), sub = document.getElementById('rpWhenSub');
   if (when) when.textContent = _rp.anchor ? (_rp.view === 'day' ? rpFmt(_rp.anchor, { weekday:'short', month:'short', day:'numeric', year:'numeric' }) : rpPeriodLabel(_rp.view, _rp.anchor)) : '—';
   var m = _rp.model, subTxt = '';
-  if (m && m.view === 'day' && m.f) { var ct = rpClosedTime(m.f.closedAt); subTxt = ct ? 'Closed ' + ct : 'Closed'; }
+  if (m && m.view === 'day' && m.f) { var ct = rpClosedTime(m.f.closedAt); subTxt = (m.f.v1 ? 'Closed (old form)' : 'Closed') + (ct ? ' ' + ct : ''); }
   else if (m && m.view !== 'day') subTxt = (m.view === 'week' ? 'Monday to Sunday · ' : '') + m.p.closedDays + ' of ' + (m.p.nDays - m.p.futureDays) + ' days closed';
   if (sub) sub.textContent = subTxt;
   var nx = document.getElementById('rpNext');
   if (nx && _rp.anchor) { var v = _rp.view, r = rpRange(v, _rp.anchor); var next = v === 'day' ? rpAddDays(_rp.anchor, 1) : rpAddDays(r.to, 1); nx.disabled = rpRange(v, next).from > rpToday(); }
   var acts = document.getElementById('rpActions'), ready = !!(m && (m.view === 'day' ? m.f : m.p.closedDays));
   if (acts) acts.hidden = !ready;
-  var pl = document.getElementById('rpPhotoLbl'); if (pl) pl.textContent = _rp.view === 'day' ? 'Closing photo' : 'Photo (page 1)';
+  var pl = document.getElementById('rpPhotoLbl'); if (pl) pl.textContent = _rp.view === 'day' && !(m && m.f && m.f.v1) ? 'Closing photo' : 'Photo (page 1)';
   if (_rp.loading) body.innerHTML = '<div class="rp-empty"><span>Loading closings…</span></div>';
   else if (_rp.err) body.innerHTML = '<div class="rp-empty"><b>Not loaded</b><span>' + escapeHTML(_rp.err) + ' Nothing is shown as zero.</span><button type="button" class="rp-btn" onclick="rpLoad()">Retry</button></div>';
   else if (m) body.innerHTML = m.view === 'day' ? rpDayScreen(m) : rpPeriodScreen(m);
@@ -18340,6 +18377,7 @@ var RP_PDF_CSS =
   '.rpp .rpx-kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #E4DFD3}' +
   '.rpp .rpx-kv .rpx-v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}' +
   '.rpp .rpx-kv.rpx-sub{padding-left:12px;color:#6B675E}.rpp .rpx-kv.rpx-sub .rpx-v{font-weight:500}' +
+  '.rpp .rpx-kv.rpx-warn .rpx-v{color:#A35F00}' +
   '.rpp .rpx-kv.rpx-big{border-bottom:0}.rpp .rpx-kv.rpx-big .rpx-v{font:800 19px Sora,Inter,Arial,sans-serif}' +
   '.rpp .rpx-st{display:inline-block;font:700 9.5px Inter,Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;padding:2px 6px;border:1px solid currentColor;border-radius:3px;white-space:nowrap}' +
   '.rpp .rpx-st.rpx-ok{color:#1F7A4D}.rpp .rpx-st.rpx-warn{color:#A35F00}.rpp .rpx-st.rpx-bad{color:#B3261E}.rpp .rpx-st.rpx-mute{color:#6B675E}' +
@@ -18383,12 +18421,17 @@ function rpDocDay(m){
   var blocks = [];
   blocks.push('<div class="rpx-kpis">' +
     rpPKpi('Check-ins', f.checkins, 'cars received') + rpPKpi('Delivered', f.delivered, 'cars handed back') +
-    rpPKpi('In custody', f.inCustody, 'at close' + (f.leavingTomorrow ? ' · ' + f.leavingTomorrow + ' leave tomorrow' : '')) +
+    (f.v1 ? rpPKpi('Total cars', f.totalCars, 'old form') : rpPKpi('In custody', f.inCustody, 'at close' + (f.leavingTomorrow ? ' · ' + f.leavingTomorrow + ' leave tomorrow' : ''))) +
     rpPKpi('Total tips', rpMoneyBig(f.total), f.delivered ? rpMoney(Math.round(f.total / f.delivered)) + ' per car delivered' : '', true) + '</div>');
-  var tips = rpSec('Tips', f.smart ? 'cash counted by the closer' : 'typed at closing') + rpPKv('Stripe (online)', rpMoney(f.stripe));
-  if (f.smart) tips += rpPKv('Cash counted in the tip box', rpMoney(f.cashCounted)) + rpPKv('of which recorded on tickets', rpMoney(f.ticketCash), 'sub') +
-    rpPKv('of which other cash tips', rpMoney(f.other), 'sub') + rpPKv('Cash difference', rpMoney(f.diff) + ' ' + rpPSt(st));
-  else tips += rpPKv('Other tips', rpMoney(f.other));
+  var tips = rpSec('Tips', f.v1 ? 'old Daily Closing form' : f.smart ? 'cash counted by the closer' : 'typed at closing');
+  if (f.v1) tips += rpPKv('Cash', rpMoney(f.v1.cash)) + rpPKv('Card', rpMoney(f.v1.card)) + rpPKv('Venmo', rpMoney(f.v1.venmo)) + rpPKv('Cash App', rpMoney(f.v1.cashApp)) + rpPKv('Zelle', rpMoney(f.v1.zelle)) + rpPKv('Money left', rpMoney(f.moneyLeft), 'sub');
+  else {
+    tips += rpPKv('Stripe (online)', rpMoney(f.stripe));
+    if (f.smart && f.recon === 'SHORT') tips += rpPKv('Cash tips on tickets', rpMoney(f.ticketCash)) + rpPKv('Cash counted', rpMoney(f.cashCounted)) + rpPKv('Short', rpMoney(f.diff) + ' ' + rpPSt(st), 'warn');
+    else if (f.smart) tips += rpPKv('Cash counted in the tip box', rpMoney(f.cashCounted)) + rpPKv('of which recorded on tickets', rpMoney(f.ticketCash), 'sub') +
+      rpPKv('of which other cash tips', rpMoney(f.other), 'sub') + rpPKv('Cash difference', rpMoney(f.diff) + ' ' + rpPSt(st));
+    else tips += rpPKv('Other tips', rpMoney(f.other));
+  }
   if (f.custodian) tips += rpPKv('Cash is with', escapeHTML(rpName(f.custodian)));
   tips += rpPKv('Total tips', rpMoney(f.total), 'big');
   var team = rpSec('Team', 'valet attendance') + '<table><thead><tr><th>Valet</th><th>In</th><th>Out</th><th class="rpx-r">Hours</th></tr></thead><tbody>' +
@@ -18397,9 +18440,9 @@ function rpDocDay(m){
     (f.valets.length > 1 ? '<tr class="rpx-tot"><td colspan="3">' + f.valets.length + ' valets</td><td class="rpx-r">' + rpHours(f.valetMin) + '</td></tr>' : '') + '</tbody></table>';
   blocks.push('<div class="rpx-cols"><div>' + tips + '</div><div>' + team + '</div></div>');
   var tmrw = rpFmt(rpAddDays(m.anchor, 1), { weekday:'long', month:'short', day:'numeric' });
-  blocks.push('<div class="rpx-callout"><b>Tomorrow, ' + escapeHTML(tmrw) + ':</b> ' + (f.leavingTomorrow ? f.leavingTomorrow + ' car' + (f.leavingTomorrow > 1 ? 's' : '') + ' leave' + (f.leavingTomorrow > 1 ? '' : 's') + '. The list goes with the Departures picture (Coming back).' : 'no cars were due to leave at closing time.') + '</div>');
+  if (!f.v1) blocks.push('<div class="rpx-callout"><b>Tomorrow, ' + escapeHTML(tmrw) + ':</b> ' + (f.leavingTomorrow ? f.leavingTomorrow + ' car' + (f.leavingTomorrow > 1 ? 's' : '') + ' leave' + (f.leavingTomorrow > 1 ? '' : 's') + '. The list goes with the Departures picture (Coming back).' : 'no cars were due to leave at closing time.') + '</div>');
   return {
-    kind:'Daily closing · FXE', when:m.label, meta:(ct ? 'Closed ' + escapeHTML(ct) + ' · ' : '') + rpPSt(f.smart ? (st.cls === 'warn' ? { cls:'warn', txt:'Cash short · reviewed' } : { cls:'ok', txt:'Cash reconciled' }) : { cls:'mute', txt:'Closed' }),
+    kind:'Daily closing · FXE', when:m.label, meta:(ct ? 'Closed ' + escapeHTML(ct) + ' · ' : '') + rpPSt(f.v1 ? { cls:'mute', txt:'Closed (old form)' } : f.smart ? (st.cls === 'warn' ? { cls:'warn', txt:'Cash short · reviewed' } : { cls:'ok', txt:'Cash reconciled' }) : { cls:'mute', txt:'Closed' }),
     short:'Closing · ' + rpFmt(m.anchor, { month:'short', day:'numeric', year:'numeric' }), blocks:blocks
   };
 }
@@ -18413,7 +18456,8 @@ function rpDocPeriod(m){
     rpPKpi('Tips', rpMoneyBig(p.total), dT.txt, true, dT.cls) +
     rpPKpi('Per car', p.perCar != null ? rpMoneyBig(p.perCar) : '—', p.perCar != null ? dP.txt : '', false, dP.cls) +
     rpPKpi('Days closed', p.closedDays + '<i>of ' + counted + '</i>', p.shortDays ? p.shortDays + ' cash short' : 'no cash short') +
-    rpPKpi('Valet hours', rpHours(p.valetMin), dH.txt, false, dH.cls) + '</div>');
+    rpPKpi('Valet hours', rpHours(p.valetMin), dH.txt, false, dH.cls) + '</div>' +
+    '<div class="rpx-note">' + escapeHTML(prev ? 'Compared with ' + m.prevLabel + '.' : m.prevNote) + (p.v1Days ? ' ' + p.v1Days + ' day' + (p.v1Days > 1 ? 's' : '') + ' closed in the old form (cash, card and app payments as typed then).' : '') + '</div>');
   // charts: one slot per calendar day (a day not closed, or still to come, is an empty slot, never a zero bar)
   var byD = {}; p.list.forEach(function(x){ byD[x.date] = x; });
   var all = rpDays(p.from, p.to);
@@ -18436,19 +18480,22 @@ function rpDocPeriod(m){
   // Day by day
   var rowsHtml = p.list.filter(function(x){ return x.state !== 'future'; }).map(function(x){
     var f = x.f, d = escapeHTML(rpFmt(x.date, { weekday:'short', month:'short', day:'numeric' }));
-    if (!f) return '<tr><td>' + d + '</td><td colspan="6" class="rpx-muted">' + (x.state === 'draft' ? 'Closing started, not finished' : 'No closing') + '</td><td>' + rpPSt({ cls:'bad', txt:'Not closed' }) + '</td></tr>';
+    if (!f) return '<tr><td>' + d + '</td><td colspan="7" class="rpx-muted">' + (x.state === 'draft' ? 'Started, never finished' : 'No closing') + '</td><td>' + rpPSt({ cls:'bad', txt:'Not closed' }) + '</td></tr>';
     var st = rpCashState(f);
-    return '<tr><td>' + d + '</td><td class="rpx-r">' + f.checkins + '</td><td class="rpx-r">' + f.delivered + '</td><td class="rpx-r">' + f.inCustody + '</td><td class="rpx-r">' + rpMoney(f.stripe) + '</td><td class="rpx-r">' + rpMoney(rpCashOf(f)) + '</td><td class="rpx-r"><b>' + rpMoney(f.total) + '</b></td><td>' +
-      rpPSt(st.cls === 'warn' ? { cls:'warn', txt:'Short ' + rpMoney(-f.diff) } : st.cls === 'mute' ? { cls:'mute', txt:'Closed' } : { cls:'ok', txt:'OK' }) + ' <span class="rpx-muted">' + escapeHTML(rpClosedTime(f.closedAt)) + '</span></td></tr>';
+    return '<tr><td>' + d + '</td><td class="rpx-r">' + f.checkins + '</td><td class="rpx-r">' + f.delivered + '</td><td class="rpx-r">' + (f.inCustody == null ? '—' : f.inCustody) + '</td><td class="rpx-r">' + rpMoney(f.stripe) + '</td><td class="rpx-r">' + rpMoney(rpCashOf(f)) + '</td><td class="rpx-r"><b>' + rpMoney(f.total) + '</b></td>' +
+      '<td>' + (f.custodian ? escapeHTML(rpName(f.custodian)) : '<span class="rpx-muted">—</span>') + '</td><td>' +
+      rpPSt(f.v1 ? { cls:'mute', txt:'Old form' } : st.cls === 'warn' ? { cls:'warn', txt:'Short ' + rpMoney(-f.diff) } : st.cls === 'mute' ? { cls:'mute', txt:'Closed' } : { cls:'ok', txt:'OK' }) + ' <span class="rpx-muted">' + escapeHTML(rpClosedTime(f.closedAt)) + '</span></td></tr>';
   }).join('');
-  var dayTable = rpSec('Day by day', 'one row per closing') + '<table' + (wk ? '' : ' class="rpx-compact"') + '><thead><tr><th>Day</th><th class="rpx-r">Check-ins</th><th class="rpx-r">Delivered</th><th class="rpx-r">In custody</th><th class="rpx-r">Stripe</th><th class="rpx-r">Cash</th><th class="rpx-r">Tips</th><th>Cash at closing</th></tr></thead><tbody>' + rowsHtml +
-    '<tr class="rpx-tot"><td>' + (wk ? 'Week' : 'Month') + '</td><td class="rpx-r">' + p.checkins + '</td><td class="rpx-r">' + p.delivered + '</td><td class="rpx-r">' + (p.inCustody == null ? '—' : p.inCustody) + '</td><td class="rpx-r">' + rpMoney(p.stripe) + '</td><td class="rpx-r">' + rpMoney(p.cash) + '</td><td class="rpx-r">' + rpMoney(p.total) + '</td><td>' + p.closedDays + ' of ' + counted + ' closed</td></tr></tbody></table>' +
-    '<div class="rpx-note">In custody = cars with us at that day’s closing (the total = at the last closing). Cash = cash counted in the tip box (older closings: other tips typed). Days without a closing are never counted as zero.</div>';
+  // critique D5: "Cash is with" is a column here (the week fits on one page; no separate Cash custody table)
+  var dayTable = rpSec('Day by day', 'one row per closing') + '<table class="rpx-compact"><thead><tr><th>Day</th><th class="rpx-r">In</th><th class="rpx-r">Out</th><th class="rpx-r">Custody</th><th class="rpx-r">Stripe</th><th class="rpx-r">Cash</th><th class="rpx-r">Tips</th><th>Cash is with</th><th>Cash at closing</th></tr></thead><tbody>' + rowsHtml +
+    '<tr class="rpx-tot"><td>' + (wk ? 'Week' : 'Month') + '</td><td class="rpx-r">' + p.checkins + '</td><td class="rpx-r">' + p.delivered + '</td><td class="rpx-r">' + (p.inCustody == null ? '—' : p.inCustody) + '</td><td class="rpx-r">' + rpMoney(p.stripe) + '</td><td class="rpx-r">' + rpMoney(p.cash) + '</td><td class="rpx-r">' + rpMoney(p.total) + '</td><td></td><td>' + p.closedDays + ' of ' + counted + ' closed</td></tr></tbody></table>' +
+    '<div class="rpx-note">In = check-ins, Out = delivered, Custody = cars with us at that day’s closing (the total = at the last closing). Cash = cash counted in the tip box (older closings: cash typed). Days without a closing are never counted as zero.</div>';
   var weekTable = wk ? '' : rpSec('Week by week', 'Monday to Sunday, cut at the month edges') + '<table><thead><tr><th>Week</th><th class="rpx-r">Check-ins</th><th class="rpx-r">Delivered</th><th class="rpx-r">Tips</th><th class="rpx-r">Per car</th><th class="rpx-r">Days closed</th></tr></thead><tbody>' +
       weeks.map(function(w){ var n = w.nDays - w.futureDays; return '<tr><td>' + escapeHTML(rpFmt(w.from, { month:'short', day:'numeric' }) + ' – ' + rpFmt(w.to, { month:'short', day:'numeric' })) + '</td><td class="rpx-r">' + w.checkins + '</td><td class="rpx-r">' + w.delivered + '</td><td class="rpx-r">' + rpMoney(w.total) + '</td><td class="rpx-r">' + (w.perCar != null ? rpMoney(w.perCar) : '—') + '</td><td class="rpx-r">' + w.closedDays + ' of ' + n + '</td></tr>'; }).join('') + '</tbody></table>';
-  var tips = rpSec('Tips', 'sum of the closings') + rpPKv('Stripe (online)', rpMoney(p.stripe)) + rpPKv('Cash at closing', rpMoney(p.cash)) +
-    (p.smartDays ? rpPKv('of which recorded on tickets', rpMoney(p.ticketCash), 'sub') : '') + rpPKv('Other tips', rpMoney(p.other), 'sub') +
-    rpPKv('Cash short (reviewed)', p.shortDays ? rpMoney(p.shortCents) + ' · ' + p.shortDays + ' day' + (p.shortDays > 1 ? 's' : '') : '$0.00') +
+  // the three sub-rows add up to the cash: on tickets + other cash tips − short
+  var tips = rpSec('Tips', 'sum of the closings') + rpPKv(p.v1Days ? 'Stripe / card and apps' : 'Stripe (online)', rpMoney(p.stripe)) + rpPKv('Cash at closing', rpMoney(p.cash)) +
+    (p.smartDays ? rpPKv('on tickets', rpMoney(p.ticketCash), 'sub') : '') + rpPKv('other cash tips', rpMoney(p.other), 'sub') +
+    rpPKv('Cash short (reviewed)', p.shortDays ? rpMoney(-p.shortCents) + ' · ' + p.shortDays + ' day' + (p.shortDays > 1 ? 's' : '') : '$0.00', 'sub' + (p.shortDays ? ' rpx-warn' : '')) +
     (p.perCar != null ? rpPKv('Per car delivered', rpMoney(p.perCar)) : '') + rpPKv('Total tips', rpMoney(p.total), 'big');
   var team = rpSec('Team', 'hours on the closings') + '<table><thead><tr><th>Valet</th><th class="rpx-r">Days</th><th class="rpx-r">Hours</th><th class="rpx-r">Avg / day</th></tr></thead><tbody>' +
     (p.team.length ? p.team.map(function(v){ return '<tr><td>' + escapeHTML(rpName(v.name)) + '</td><td class="rpx-r">' + v.days + '</td><td class="rpx-r">' + rpHours(v.min) + '</td><td class="rpx-r">' + rpHours(v.min / v.days) + '</td></tr>'; }).join('') +
@@ -18458,11 +18505,7 @@ function rpDocPeriod(m){
   // Week: the days first (7 rows), then money and team; page 2 = cash custody.
   // Month: the weeks, money and team on page 1; the 28–31 days on page 2.
   if (wk) blocks.push(dayTable, money); else blocks.push(weekTable, money, dayTable);
-  if (wk) {
-    blocks.push(rpSec('Cash custody', 'who kept the cash each day') + '<table><thead><tr><th>Day</th><th>Cash is with</th><th class="rpx-r">Cash counted</th><th>Cash at closing</th></tr></thead><tbody>' +
-      p.list.filter(function(x){ return x.f; }).map(function(x){ var f = x.f; return '<tr><td>' + escapeHTML(rpFmt(x.date, { weekday:'short', month:'short', day:'numeric' })) + '</td><td>' + (f.custodian ? escapeHTML(rpName(f.custodian)) : '<span class="rpx-muted">—</span>') + '</td><td class="rpx-r">' + rpMoney(rpCashOf(f)) + '</td><td>' + rpPSt(rpCashState(f)) + '</td></tr>'; }).join('') + '</tbody></table>');
-  }
-  var meta = (wk ? 'Monday to Sunday · ' : '') + p.closedDays + ' of ' + counted + ' days closed' + (prev ? ' · vs. ' + m.prevLabel : m.prevNote ? ' · not compared (' + (wk ? 'last week' : 'last month') + ' not fully closed)' : '');
+  var meta = (wk ? 'Monday to Sunday · ' : '') + p.closedDays + ' of ' + counted + ' days closed' + (prev ? ' · vs. ' + m.prevLabel : ' · not compared');
   return { kind:(wk ? 'Weekly report' : 'Monthly report') + ' · FXE', when:m.label, meta:escapeHTML(meta), short:(wk ? 'Weekly · ' : 'Monthly · ') + m.label, blocks:blocks };
 }
 // Lays the blocks out on Letter pages (a block that does not fit moves to the next page) and returns the page elements.
@@ -18544,7 +18587,7 @@ async function rpSharePhoto(){
   rpBusy(btn, true, 'Making photo…');
   try {
     var canvas;
-    if (m.view === 'day') canvas = await crCaptureCanvas(m.row);
+    if (m.view === 'day' && !m.f.v1) canvas = await crCaptureCanvas(m.row);   // an old-form day has no Closing photo: page 1
     else {
       var big = (await rpCapturePages(true))[0];
       canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = Math.round(big.height * 1080 / big.width);

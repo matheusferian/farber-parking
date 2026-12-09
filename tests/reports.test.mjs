@@ -86,7 +86,15 @@ test('day: Reports screen and PDF show the same numbers as the Closing photo', (
     assert.equal(cents(after(d, 'Total tips', 2)), p.total, label + ' PDF total row');
     assert.equal(cents(after(s, 'Stripe (online)')), p.stripe, label + ' screen stripe');
     assert.equal(cents(after(d, 'Stripe (online)')), p.stripe, label + ' PDF stripe');
-    if (row.cash_counted_cents != null) {
+    if (row.cash_reconciliation === 'SHORT') {
+      // critique D3: as on the Closing photo — tickets, counted, short; never an "of which" bigger than the whole
+      for (const [t, w] of [[s, 'screen'], [d, 'PDF']]) {
+        assert.equal(cents(after(t, 'Cash tips on tickets')), p.ticketCash, label + ' ' + w + ' tickets (short day)');
+        assert.equal(cents(after(t, 'Cash counted')), p.cashCounted, label + ' ' + w + ' counted (short day)');
+        assert.equal(cents(after(t, 'Short')), p.diff, label + ' ' + w + ' short');
+        assert.ok(!t.some(x => /^of which/.test(x)), label + ' ' + w + ': no "of which" on a short day');
+      }
+    } else if (row.cash_counted_cents != null) {
       assert.equal(cents(after(s, 'Cash counted in the tip box')), p.cashCounted, label + ' screen cash counted');
       assert.equal(cents(after(d, 'Cash counted in the tip box')), p.cashCounted, label + ' PDF cash counted');
       assert.equal(cents(after(s, 'of which on tickets')), p.ticketCash, label + ' screen tickets');
@@ -123,7 +131,18 @@ test('week: totals = the sum of the closed days; no closing ≠ zero', () => {
   assert.equal(d.filter(x => x === 'Not closed').length, 2, 'two days shown as Not closed');
   // Thu and Fri appear as no closing, not as a 0 row
   const thu = d.indexOf('Thu, Dec 3'); assert.equal(d[thu + 1], 'No closing');
-  const fri = d.indexOf('Fri, Dec 4'); assert.equal(d[fri + 1], 'Closing started, not finished');
+  const fri = d.indexOf('Fri, Dec 4'); assert.equal(d[fri + 1], 'Started, never finished');
+  // critique D5: "Cash is with" is a column of the day table; no separate Cash custody block
+  assert.ok(d.includes('Cash is with') && !d.includes('Cash custody'));
+  assert.equal(d[d.indexOf('Mon, Nov 30') + 7], 'Alex R', 'cash is with, in the day row');
+  // critique D3: on the screen too the cash lines add up — on tickets + other cash tips − short = cash at closing
+  const sc = tokens(ctx.rpPeriodScreen(m));
+  const cash = cents(after(sc, 'Cash at closing')), tk = cents(after(sc, 'on tickets')), ot = cents(after(sc, 'other cash tips')), sh = cents(after(sc, 'Cash short (reviewed)'));
+  assert.equal(sh, -1200);
+  assert.equal(tk + ot + sh, cash, 'screen: tickets + other − short = cash');
+  assert.equal(cents(after(sc, 'Stripe (online)')) + cash, p.total, 'screen: Stripe + cash = total');
+  const pc = cents(after(d, 'Cash at closing', 2)), ptk = cents(after(d, 'on tickets')), pot = cents(after(d, 'other cash tips')), psh = cents(after(d, 'Cash short (reviewed)'));
+  assert.equal(ptk + pot + psh, pc, 'PDF: tickets + other − short = cash');
   // previous week Nov 23–29 had only 3 closings: not compared (see the Δ test)
   assert.equal(m.prev, null);
 });
@@ -195,14 +214,56 @@ test('old Report: the PDF prints exactly the list the preview shows (Tomorrow, N
   }
 });
 
-test('no misleading Δ: a previous period with clearly fewer closings is not compared', () => {
+test('no misleading Δ: compared only when both periods have the same closed days (±1) — screen and PDF say why', () => {
   const ctx = makeCtx();
-  // November: 4 closed days; October: none → no Δ, no note
+  // November: 4 closed days; October: none
   const nov = ctx.rpBuildModel('month', '2026-11-15', ROWS, ROWS, '2026-12-09');
-  assert.equal(nov.prev, null); assert.equal(nov.prevNote, '');
-  // week Nov 30–Dec 6 (5 closed) vs Nov 23–29 (3 closed): 3 < ceil(5*0.8)=4 → not compared, says why
+  assert.equal(nov.prev, null); assert.equal(nov.prevNote, 'Not compared: last month has no closings.');
+  // week Nov 30–Dec 6 (5 closed) vs Nov 23–29 (3 closed): differ by 2 → not compared
   const wk = ctx.rpBuildModel('week', '2026-12-02', ROWS, ROWS, '2026-12-09');
   assert.equal(wk.prev, null);
-  assert.match(wk.prevNote, /only 3 closed days against 5/);
-  assert.ok(!/ vs /.test(tokens(ctx.rpPeriodScreen(wk)).join(' ').replace('Compared', '')), 'no "vs" figures');
+  assert.equal(wk.prevNote, 'Not compared: this week has 5 closed days, last week 3.');
+  for (const t of [tokens(ctx.rpPeriodScreen(wk)), tokens(ctx.rpDocPeriod(wk).blocks.join(''))]) {
+    assert.ok(t.includes(wk.prevNote), 'the reason is printed');
+    assert.ok(!t.some(x => / vs /.test(x)), 'no Δ figures');
+  }
+  // critique D1 case: the CURRENT week has fewer closings (3 of 7) than last week (6 of 7) → no "−50%"
+  const full = d => smart(d, 10, 10, 60, 10000, 5000, 5000);
+  const prev6 = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21'].map(full);
+  const cur3 = ['2026-11-23', '2026-11-24', '2026-11-25'].map(full);
+  const w3 = ctx.rpBuildModel('week', '2026-11-25', cur3, prev6.concat(cur3), '2026-12-09');
+  assert.equal(w3.prev, null);
+  assert.equal(w3.prevNote, 'Not compared: this week has 3 closed days, last week 6.');
+  assert.ok(!ctx.rpDocPeriod(w3).blocks.join('').includes('−50%'));
+  // ±1 → compared
+  const cur5 = cur3.concat(['2026-11-26', '2026-11-27'].map(full));
+  const w5 = ctx.rpBuildModel('week', '2026-11-25', cur5, prev6.concat(cur5), '2026-12-09');
+  assert.ok(w5.prev && w5.prev.closedDays === 6, '5 vs 6 closed days: compared');
+  assert.equal(w5.prevNote, '');
+});
+
+test('old-form closings (Daily Closing v1, Jul 12 – Sep 30: FINALIZED, no closed_at) count as closed with their own numbers', () => {
+  const ctx = makeCtx();
+  const v1 = (date, extra = {}) => Object.assign({ report_date: date, status: 'FINALIZED', closed_at: null, finalized_at: date + 'T01:40:00Z', total_cars: 48, checked_in_today: 14, delivered_today: 11,
+    cash: 120.5, card: 60, venmo: 25, cash_app: 0, zelle: 10, money_left: 20, attendants: att(['ALEX R', '06:00', '18:00']) }, extra);
+  const rows = [v1('2026-09-14'), v1('2026-09-15', { cash: '80', card: '0', venmo: null, zelle: '' }), { report_date: '2026-09-16', status: 'DRAFT', closed_at: null, checked_in_today: 5 }];
+  const day = ctx.rpBuildModel('day', '2026-09-14', rows, rows, '2026-12-09');
+  assert.ok(day.f && day.f.v1, 'closed, old form');
+  assert.equal(day.f.total, 12050 + 6000 + 2500 + 1000);
+  const s = tokens(ctx.rpDayScreen(day)), d = tokens(ctx.rpDocDay(day).blocks.join(''));
+  for (const t of [s, d]) {
+    assert.equal(cents(after(t, 'Cash')), 12050); assert.equal(cents(after(t, 'Card')), 6000); assert.equal(cents(after(t, 'Venmo')), 2500); assert.equal(cents(after(t, 'Zelle')), 1000);
+    assert.equal(+after(t, 'Total cars'), 48); assert.equal(+after(t, 'Check-ins'), 14);
+    assert.equal(cents(after(t, 'Total tips', 2)), 21550);
+  }
+  assert.ok(ctx.rpDocDay(day).meta.includes('Closed (old form)'));
+  const wk = ctx.rpBuildModel('week', '2026-09-15', rows, rows, '2026-12-09');
+  assert.equal(wk.p.closedDays, 2); assert.equal(wk.p.v1Days, 2);
+  assert.equal(wk.p.total, 21550 + 8000);
+  assert.equal(wk.p.cash, 12050 + 8000, 'cash in hand of the old form');
+  const sc = tokens(ctx.rpPeriodScreen(wk));
+  assert.equal(sc.filter(x => x === 'Closed (old form)').length, 2, 'both old-form days say so');
+  assert.ok(sc.includes('Started, never finished'), 'the v1 draft');
+  const pd = tokens(ctx.rpDocPeriod(wk).blocks.join(''));
+  assert.equal(pd[pd.indexOf('Mon, Sep 14') + 3], '—', 'no custody count in the old form');
 });
