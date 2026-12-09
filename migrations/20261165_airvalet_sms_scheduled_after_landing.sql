@@ -1,4 +1,4 @@
--- Owner 2026-12-06 (Scott Hiaasen, Ascend at Customs): "send the valet pass with the tip option when the car is
+-- Owner 2026-12-06 (a guest, Ascend at Customs): "send the valet pass with the tip option when the car is
 -- delivered, 15 min after the plane lands". A scheduled row can now:
 --   • wait for a landing: after_leg = the Spidertracks leg key ('flight|tail|HH:MM'), after_minutes after LANDED
 --     (send_at stays as the latest time it may go if no LANDED is seen);

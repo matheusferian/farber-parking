@@ -15,10 +15,10 @@ Deno.test('ride texts are one GSM-7 segment each', () => {
 });
 
 Deno.test('SMS gate: off / test / live', () => {
-  assertEquals(smsAllowed('off', ['+17542708385'], '+17542708385').ok, false);
-  assertEquals(smsAllowed('', [], '+17542708385').ok, false);
-  assertEquals(smsAllowed('test', ['+17542708385'], '+17542708385').ok, true);
-  assertEquals(smsAllowed('test', ['+17542708385'], '+13055550142').ok, false);
+  assertEquals(smsAllowed('off', ['+13055550199'], '+13055550199').ok, false);
+  assertEquals(smsAllowed('', [], '+13055550199').ok, false);
+  assertEquals(smsAllowed('test', ['+13055550199'], '+13055550199').ok, true);
+  assertEquals(smsAllowed('test', ['+13055550199'], '+13055550142').ok, false);
   assertEquals(smsAllowed('live', [], '+13055550142').ok, true);
 });
 

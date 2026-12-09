@@ -1,4 +1,4 @@
--- TV Follow-Up note with a photo (owner 2026-11-24: Nancy Peel 1107-5, the tow truck took the car).
+-- TV Follow-Up note with a photo (owner 2026-11-24: a guest's car, the tow truck took it).
 -- One note per active ticket, shown on the TV "Return Date Follow-Up" page. The photo is NOT the valet pass photo:
 -- the passenger never sees it. Gone by itself when the ticket is DELIVERED / ARCHIVED.
 create table if not exists public.airvalet_tv_followup (

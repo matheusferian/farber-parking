@@ -2,8 +2,8 @@ import { assertEquals } from 'jsr:@std/assert@1';
 import { buildSlips, dueJob, eposXml, keepFor, printRequestInfo } from './slips.ts';
 
 const pax = [
-  { id: 1, name: 'mark burton', return_flight: 'RV', departure_time: '11:00' },
-  { id: 2, name: 'JOSEPH MCCALL', return_flight: 'RV', departure_time: '11:00' },
+  { id: 1, name: 'mark burtest', return_flight: 'RV', departure_time: '11:00' },
+  { id: 2, name: 'JOSEPH MCTEST', return_flight: 'RV', departure_time: '11:00' },
   { id: 3, name: 'JAYSON COLE', return_flight: 'WM', departure_time: '' },
   { id: 4, name: 'EARLY BIRD', return_flight: 'CH', departure_time: '09:15' },
   { id: 5, name: 'NO FLIGHT YET', return_flight: '', departure_time: '' },
@@ -20,7 +20,7 @@ Deno.test('am keeps everything, grouped by flight, sorted by time', () => {
   assertEquals(s.map((x) => [x.flight, x.time, x.names]), [
     ['CH', '09:15', ['EARLY BIRD']],
     ['N146WM #27', '11:00', ['JAYSON COLE']],
-    ['N740RV #1534', '11:00', ['JOSEPH MCCALL', 'MARK BURTON']],
+    ['N740RV #1534', '11:00', ['JOSEPH MCTEST', 'MARK BURTEST']],
     ['NO FLIGHT', '', ['NO FLIGHT YET']],
   ]);
 });

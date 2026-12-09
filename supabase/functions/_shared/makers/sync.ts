@@ -107,7 +107,7 @@ export function pickTrip(car: HeldCar, trips: Trip[], today: string): Trip | nul
   return near[0].t;
 }
 
-// Owner 2026-11-07: Makers books a pet as a passenger with the surname "PET" ("PET, ADAMS", "PET, DOG DUBOWITZ").
+// Owner 2026-11-07: Makers books a pet as a passenger with the surname "PET" ("PET, SAMPLE", "PET, DOG TESTOWITZ").
 // Any animal (dog, cat, bird, parrot, parakeet…) is not a person: never counted, never a name suggestion,
 // never matched to a car.
 const PET_WORD = /^(PETS?|ANIMALS?|DOGS?|PUPP(Y|IES)|K9|CANINE|CATS?|KITTEN|BIRDS?|PARROTS?|PARAKEETS?|BUDGIES?|COCKATIELS?|RABBITS?|BUNNY|FERRETS?|HAMSTERS?|TURTLES?)$/;
@@ -118,8 +118,8 @@ export function isPetRow(r: { last: string; first: string }): boolean {
 
 const mdyToIso = (mdy: string) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(mdy || ''); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : ''; };
 const samePerson = (name: string, r: PaxRow) => { const s = scoreName(name, { last: r.last, first: r.first, middle: '', pnr: '', first_origin: '' }); return !!s && s.kind !== 'surname_only'; };
-// Owner 2026-11-20 (RODERICK CIFERRI 1120-3): Makers' last-name search is exact — "CIFERRI" finds nothing when
-// the booking says "CIFERRI III". With no row for the plain surname, the same search is tried with the usual
+// Owner 2026-11-20 (RODERICK CIFTEST 1120-3): Makers' last-name search is exact — "CIFTEST" finds nothing when
+// the booking says "CIFTEST III". With no row for the plain surname, the same search is tried with the usual
 // suffixes (read-only, at most 5 more searches; `budget` caps them per robot run).
 export const LAST_SUFFIXES = ['JR', 'III', 'II', 'SR', 'IV'];
 export async function byLastAnySuffix(suite: SuiteLike, last: string, fromMdy: string, toMdy: string, budget?: { n: number }): Promise<PaxRow[]> {
@@ -154,7 +154,7 @@ export async function surnameCheck(suite: SuiteLike, car: HeldCar | undefined, s
 }
 
 // Owner 2026-11-12: View Reservation returns only 50 reservations, oldest first, so a common last name
-// (ADAMS) came back "not found". Second try: the Passenger Flight List searched by last name (no row limit).
+// (SAMPLE) came back "not found". Second try: the Passenger Flight List searched by last name (no row limit).
 // Same rules as pickTrip: our guest's flight out of FXE nearest the check-in day (±4), else the latest one
 // still away; the return date is the booked Return Date, else the next flight of that person back to FXE.
 export function tripFromFlights(car: HeldCar, rows: PaxRow[], today: string): Trip | null {
@@ -239,7 +239,7 @@ export function pagesOf(inbound: FlightSummary[], inPax: PaxRow[], date: string,
   return pages;
 }
 
-// Owner 2026-11-12 (DAVID HOCHER moved from the 11:00 to a 5 PM flight after the 6 AM reading): the quick
+// Owner 2026-11-12 (DAVID TESTER moved from the 11:00 to a 5 PM flight after the 6 AM reading): the quick
 // check every 30 minutes — only that day's flights landing at FXE and their people, matched with our cars.
 // 2 Makers searches, read-only.
 export async function runWatch(suite: SuiteLike, o: { date: string; pool: HeldCar[]; feedback: Feedback[] }): Promise<{ inbound: FlightSummary[]; match: MatchResult; ascend: AscendOut[] }> {
@@ -396,7 +396,7 @@ async function runSyncRest(suite: SuiteLike, o: { date: string; today: string; p
       }
     }
     if (!t) { not_found++; not_found_list.push({ passenger_id: car.id, ticket: car.ticket, system_name: car.name, ours: car.ret || null }); continue; }
-    // Owner 2026-11-12 (SANTIAGO ALVAREZ 1112-1: flew out today, the robot said "Makers return 11/12", staff
+    // Owner 2026-11-12 (SANTIAGO ALVTEST 1112-1: flew out today, the robot said "Makers return 11/12", staff
     // moved our 11/15 to today, and he was on no flight back): Makers can show a Return date equal to the
     // departure day on a booking with no return yet. A same-day return counts only when the person is
     // really on a flight landing at FXE that day; otherwise it is "no return booked".

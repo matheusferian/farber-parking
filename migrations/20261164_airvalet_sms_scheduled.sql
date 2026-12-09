@@ -1,4 +1,4 @@
--- Owner 2026-12-06 (Peter Bonutti: "send him a text 30 min before his takeoff saying his car is at Customs"):
+-- Owner 2026-12-06 (a guest: "send him a text 30 min before his takeoff saying his car is at Customs"):
 -- a guest text the owner approved, sent by the SERVER at a set time (never the Mac — see 11/19 Leslie).
 -- The staff-alert REMINDERS tick (pg_cron, every minute) claims due rows and sends each one through the normal
 -- AirValet SMS path (sendAirValetSms, type REPLY): consent, opt-out, approved device, rate limits, inbox, status
