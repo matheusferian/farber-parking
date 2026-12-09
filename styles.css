@@ -58,6 +58,9 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{max-width:100%;overflow-x:hidden;}
+/* Owner 2026-12-08 (white band at the top on iPhone and iPad): what sits behind the status bar and the pull-down
+   bounce is Farber black, not ivory, so iOS never tints the top area white. The page itself stays ivory (body). */
+html{background:#0E0E0D;}
 body{background:var(--bg);color:var(--tx);font-family:var(--f-ui);min-height:100vh;}
 
 /* ── LOADING BAR ── */
@@ -4009,6 +4012,7 @@ header{padding-top:max(14px,env(safe-area-inset-top));padding-left:max(24px,env(
 /* Owner 2026-12-08: Sign Out sits at the end of the side menu, set apart from the pages. */
 .tabs .tab-signout{margin-top:14px;border-top:1px solid var(--b);border-radius:0 0 var(--rz10,10px) var(--rz10,10px);padding-top:14px;}
 @media (max-width:600px){ .tabs{padding-bottom:calc(100px + env(safe-area-inset-bottom));} }   /* Sign Out never hides under the bottom bar */
+.sb-version{margin-top:10px;padding:6px 10px;font:500 11px Inter,sans-serif;color:var(--mu);letter-spacing:.02em;}
 
 /* ══ v2-A FOUNDATION (2026-12-08) ═══════════════════════════════════════════════════════════════
    Apple HIG pass, step A. Everything here is scoped to the app (body:not(.tv-active)): the TV keeps
