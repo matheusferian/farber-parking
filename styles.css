@@ -4920,3 +4920,43 @@ body:not(.tv-active) .fin-many .fin-go{min-height:44px;padding:0 14px}
 .ci2-tesla{display:flex;flex-wrap:wrap;gap:8px}
 .ci2-tesla button{min-height:44px}
 .dx-tesla .ci2-tesla button{font-size:14px;padding:0 12px}
+
+/* v281 (owner 2026-12-09): arrival reminders — Mark Ready ~2 h before, Welcome Back ~15 min before. Calm, no pulse. */
+.arr-strip{display:flex;flex-direction:column;gap:8px;margin:0 0 12px;}
+.arr{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;border-radius:var(--rz16,16px);background:var(--card,#fff);border:2px solid var(--navy);padding:10px 12px;}
+.arr-wb{border-color:var(--gold,#b8955a);}
+.arr-ic{width:40px;height:40px;border-radius:var(--rz12,12px);background:var(--navy);color:var(--gold,#fff);display:grid;place-items:center;font-size:var(--fz18,18px);flex:none;}
+.arr-t{flex:1 1 220px;min-width:0}
+.arr-t b{display:block;font:800 var(--fz15,15px) var(--f-ui);color:var(--tx);}
+.arr-t span{display:block;font:600 var(--fz13,13px) var(--f-ui);color:var(--tx-2,var(--tx));margin-top:2px;}
+.arr-b{display:flex;flex-wrap:wrap;gap:8px;flex:0 1 auto}
+.arr-go{min-height:44px;padding:0 14px;border:0;border-radius:var(--rz12,12px);background:var(--navy);color:#fff;font:700 var(--fz14,14px) var(--f-ui);cursor:pointer;}
+.arr-alt{background:transparent;color:var(--tx);border:2px solid var(--navy);}
+.arr-later{min-height:44px;padding:0 12px;border:0;background:transparent;color:var(--tx-2,var(--tx));font:600 var(--fz13,13px) var(--f-ui);cursor:pointer;text-decoration:underline;}
+@media (max-width:600px){.arr-ic{display:none}.arr-b{width:100%}.arr-go{flex:1 1 auto}}
+
+/* v281 (owner 12/09, TV photo): a plane that has not left the island looks parked, not flying. */
+.tv4-fst.tv4-wait{color:#D6C49A;}
+.tv4-fc-wait .tv4-route{opacity:.35;}
+.tv4-fc-wait .tv4-cv3d{filter:grayscale(.6) brightness(.8);opacity:.75;}
+
+/* v281 critic fixes: same side margins as the rear-photo strip, step labels, quiet note lines. */
+body:not(.tv-active) .arr-strip{padding:4px 16px 0}
+@media (min-width:701px){ body:not(.tv-active) .arr-strip{padding:4px 24px 0} }
+.arr-t .arr-when{color:var(--tx);font-weight:700;}
+.arr-t .arr-step{display:inline;font:800 var(--fz12,12px) var(--f-ui);letter-spacing:.06em;color:var(--tx);margin-right:4px;}
+.arr-note{font-style:italic;}
+.arr-loose{font:600 var(--fz13,13px) var(--f-ui);color:var(--tx);padding:6px 4px;}
+.tv4-air-h + .tv4-fc{border-top:0;}
+.arr-tb{background:#C0392E;color:#fff;}
+.arr-tb[hidden]{display:none;}
+.arr-name{border:0;background:none;padding:0;font:inherit;color:var(--tx);text-decoration:underline;cursor:pointer;min-height:32px;}
+.dx-meta .dx-ret.dx-tap{min-height:44px;}
+/* v282 car card: Hangar + Return one tap at the top of every active car (owner 12/09) */
+.dx-meta-tap{display:flex;gap:8px;flex-wrap:wrap;}
+.dx-meta-tap .dx-tap{min-height:44px;display:inline-flex;align-items:center;gap:6px;}
+.dx-meta-tap .dx-tap small{opacity:.85;}
+.dx-retcell{text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--b,#ddd);background:transparent;min-height:44px;display:block;}
+.dx-retcell .di-l,.dx-retcell .di-v{display:block;}
+.dx-stchg{margin-left:6px;border:0;background:none;padding:6px 4px;font:inherit;font-size:12px;color:var(--mu,#777);text-decoration:underline;cursor:pointer;min-height:32px;}
+.dx-stchg{min-height:40px;padding:8px 6px;}

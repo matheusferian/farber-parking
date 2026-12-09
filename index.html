@@ -115,7 +115,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <div class="tab-group-label">Operations</div>
   <div class="tab" data-t="all" onclick="resetAllPassengersDefaults()"><i class="fa-solid fa-users"></i><span>All Passengers</span><span class="tbadge" id="ball">0</span></div>
   <div class="tab" data-t="guests" onclick="guestsOpenTab()"><i class="fa-solid fa-address-book"></i><span>Passengers</span></div>
-  <div class="tab on" data-t="day" data-title="Cars"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span><span class="tbadge red" id="bday">!</span></div>
+  <div class="tab on" data-t="day" data-title="Cars"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span><span class="tbadge red" id="bday">!</span><span class="tbadge arr-tb" id="barr" title="Arrival steps to do" hidden></span></div>
   <div class="tab" data-t="hangars" data-action="1" onclick="hgOpen()"><i class="fa-solid fa-warehouse"></i><span>Cars by Hangar</span></div>
   <div class="tab" data-t="makers" data-action="1" onclick="mfOpen()"><i class="fa-solid fa-plane-arrival"></i><span>Makers Flights</span></div>
   <!-- Owner 2026-12-09 (RESUMO_TDAH #13 → "vamos fazer"): Tasks left the menu and the screens (no entry anywhere; CSS
@@ -140,7 +140,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v280</div>
+  <div class="sb-version" id="sbVersion">AirValet v282</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -596,7 +596,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
 <!-- iPhone tab bar (owner 2026-11-20): the things the team does all day, one tap, thumb reach.
      v2-A7: Cars · Search · New (+, center) · Messages · More. On iPad New check-in sits next to the page title (v276). -->
 <nav class="ibar" id="iBar" aria-label="Main" hidden>
-  <button type="button" data-go="day"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span></button>
+  <button type="button" data-go="day"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span><em id="iBarArr" hidden></em></button>
   <button type="button" data-go="all"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Search</span></button>
   <!-- v2-A7 (critique D5): New back in the thumb zone, as in v269, until the owner picks (shots/A/D5_opcoes.png) -->
   <button type="button" data-go="new" class="ibar-new" aria-label="New check-in"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>New</span></button>
@@ -4160,6 +4160,7 @@ function renderDay() {
   var _mhc=arrived.filter(function(r){return !r.loc||!String(r.loc).trim();}).length;
   var _mhAlert=_mhc>0?'<span class="hangar-missing-alert"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> '+_mhc+' MISSING HANGAR'+(_mhc===1?'':'S')+'</span>':'';
   try { finRender(arrived); } catch(e) { console.warn('finRender', e); }
+  try { arrRender(false); } catch(e) { console.warn('arrRender', e); }
   document.getElementById('titleArrived').innerHTML='<i class="fa-solid fa-car-side" aria-hidden="true"></i> Arrived Today <span class="tbadge" style="background:var(--ok);color:#000">'+arrived.length+'</span>'+_mhAlert;
   var titleTodayEl=document.getElementById('titleToday');
   titleTodayEl.style.display='flex';titleTodayEl.style.alignItems='center';titleTodayEl.style.justifyContent='space-between';titleTodayEl.style.flexWrap='wrap';titleTodayEl.style.rowGap='6px';
@@ -5844,7 +5845,7 @@ function shareChooser(options){
 async function shareWelcome(key){
   var o = _shareLog[key], ov = document.getElementById('shareOv'); if (!o || !ov) return;
   var btn = ov.querySelector('.share-wel'), st = ov.querySelector('.share-wel-s');
-  if (!confirm('Send the welcome with a new valet pass link to ' + (o.passengerName || 'the passenger') + '? If a link was sent before, that old link stops opening.')) return;
+  if (!confirm('Send the welcome with a new valet pass link to ' + (o.passengerName || 'the passenger') + '?' + passOldLinkNote())) return;
   btn.disabled = true; btn.textContent = 'Creating the link…';
   var s = await passShareLink(o.welcomePid);
   ov = document.getElementById('shareOv'); if (!ov || !ov.contains(btn)) return;
@@ -5852,7 +5853,7 @@ async function shareWelcome(key){
   var k2 = 'w' + Date.now();
   _shareLog[k2] = Object.assign({}, o, { templateKey: 'WELCOME', messageType: 'CHECK_IN', body: s.body, welcomePid: null });
   var box = ov.querySelector('.share-box');
-  box.innerHTML = '<b>Welcome for ' + escapeHTML(o.passengerName || 'passenger') + '</b><span>Link ready (the old one no longer opens). Choose the app, then tap Send:</span>' +
+  box.innerHTML = '<b>Welcome for ' + escapeHTML(o.passengerName || 'passenger') + '</b><span>Link ready' + (SRV_ON.keep_links ? '' : ' (the old one no longer opens)') + '. Choose the app, then tap Send:</span>' +
     shareLinksHtml(o.phone, s.body, k2) + '<button type="button" class="share-x" onclick="this.closest(\'.share-ov\').remove()">Cancel</button>';
 }
 // The server makes a NEW valet pass link (the previous one stops working) for
@@ -5877,14 +5878,14 @@ function passShareErrorText(code){
 async function vpShareLink(pid){
   var r = paxById(pid); if (!r) return;
   var blk = smsTextBlock(r); if (blk) { smsBlockOpen(r, blk); return; }
-  if (!confirm('Create the valet pass link to send to ' + r.name + '? If a link was sent before, that old link stops opening.')) return;
+  if (!confirm('Create the valet pass link to send to ' + r.name + '?' + passOldLinkNote())) return;
   var box = document.getElementById('vpShare'); if (box) { box.dataset.pid = String(pid); box.innerHTML = '<span class="vps-s">Creating the link…</span>'; }
   var s = await passShareLink(pid);
   box = document.getElementById('vpShare'); if (!box || box.dataset.pid !== String(pid)) return;   // another ticket is open now
   if (!s.ok) { box.innerHTML = '<span class="vps-s" style="color:var(--red)">' + escapeHTML(passShareErrorText(s.code)) + '</span>'; return; }
   var key = 'p' + pid + '_' + Date.now();
   _shareLog[key] = { passengerId: pid, passengerName: r.name, phone: r.phone, ticket: r.ticket, templateKey: 'WELCOME', messageType: 'CHECK_IN', body: s.body };
-  box.innerHTML = '<span class="vps-s">New link ready (the old one no longer opens). Send it:</span>' + shareLinksHtml(r.phone, s.body, key);
+  box.innerHTML = '<span class="vps-s">New link ready' + (SRV_ON.keep_links ? '' : ' (the old one no longer opens)') + '. Send it:</span>' + shareLinksHtml(r.phone, s.body, key);
 }
 
 // Codes where the server guarantees no text was sent AND iPhone texting is
@@ -6486,7 +6487,7 @@ function renderSmsAlerts(){
 async function alertSendFromIphone(messageId, pid){
   var r = paxById(pid); if (!r) { showMsg('Passenger not found on this device — refresh.', true); return; }
   var blk = smsTextBlock(r); if (blk) { smsBlockOpen(r, blk); return; }
-  if (!confirm('Send the valet pass to ' + r.name + ' from this iPhone? A new link is created (an old link stops opening).')) return;
+  if (!confirm('Send the valet pass to ' + r.name + ' from this iPhone? A new link is created.' + passOldLinkNote())) return;
   var s = await passShareLink(pid, true, r.status === 'DELIVERED');
   if (!s.ok) { showMsg(passShareErrorText(s.code), true); return; }
   var o = sendNativeSms({ passengerId: pid, passengerName: r.name, phone: r.phone, ticket: r.ticket, templateKey: 'WELCOME',
@@ -7653,7 +7654,19 @@ async function vpLoadStaff(r){
       (st.lockbox_authorized ? '<button type="button" class="vps-tg on" onclick="vpLockbox(' + r.id + ',false)">Remove</button>'
                              : '<button type="button" class="vps-tg" onclick="vpLockbox(' + r.id + ',true)">Authorize</button>') + '</div>' +
     '<div class="vps-r"><span>Return time (optional) · ' + escapeHTML(r.ret_time ? vpTime(r.ret_time) : 'not set') + '</span><button type="button" class="vps-tg" onclick="vpSetRetTime(' + r.id + ')">' + (r.ret_time ? 'Change' : 'Set') + '</button></div>' +
+    // Owner 12/09 (option 1: old links keep working): the one way to stop every link, e.g. sent to the wrong person.
+    (passLinkTicket(r) ? '<div class="vps-r"><span><i class="fa-solid fa-link-slash" aria-hidden="true"></i> Valet pass links</span><button type="button" class="vps-tg" onclick="vpRevokeAll(' + r.id + ')">Cancel all links</button></div>' : '') +
     '<div class="vps-s">Shown on the passenger\'s page only. Nothing is texted automatically.</div></div>';
+}
+async function vpRevokeAll(pid){
+  var r = paxById(pid); if (!r) return;
+  if (!confirm('Cancel EVERY valet pass link of ' + (r.name || 'this passenger') + '?\n\nLinks already sent stop opening. Use it only if a link went to the wrong person.')) return;
+  try {
+    var n = await vpRpc('airvalet_pass_revoke', { p_passenger_id: pid });
+    sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'Valet pass: all links cancelled by staff (' + (Number(n) || 0) + ')', { passenger_id: pid });
+    showMsg('✓ ' + (Number(n) || 0) + ' link(s) cancelled. Send a new one when needed.', false);
+  } catch(e) { showMsg('Could not cancel the links: ' + e.message, true); }
+  vpLoadStaff(r);
 }
 async function vpSetState(pid, field, on){
   try { await vpRpc('airvalet_pass_state_set', { p_passenger_id: pid, p_field: field, p_value: { on: !!on } }); }
@@ -8384,14 +8397,17 @@ function welcomeBackButtonHtml(r){
       '</span>';
   }
   var eta=getWelcomeBackEta(r);
-  var urgent=!!eta&&(Date.now()>=(eta.getTime()-WELCOME_BACK_REMINDER_MINUTES*60000));
+  // v281: when the arrival reminder knows this guest's flight, the badge follows it (no second clock).
+  var due=(typeof arrWbDue==='function')?arrWbDue(r.id):null;
+  var urgent=due!==null?due:(!!eta&&(Date.now()>=(eta.getTime()-WELCOME_BACK_REMINDER_MINUTES*60000)));
   return '<span class="wcb-wrap'+(urgent?' urgent':'')+'"'+(eta?' data-wcb-eta="'+eta.toISOString()+'"':'')+' data-wcb-sent="0">'+
       '<button type="button" class="qd-btn wcb-btn wcb-pending" onclick="event.stopPropagation();sendWelcomeBackSms('+r.id+')">Welcome Back</button>'+
       '<span class="wcb-badge">SEND NOW</span>'+
     '</span>';
 }
 
-async function sendWelcomeBackSms(id){
+async function sendWelcomeBackSms(id, opt){
+  opt = opt || {};
   var r = data.find(function(x){ return x.id === id; });
   if (!r || returnOperator(r)!=='MAKERS') return;
   if (r.isOfflinePending) { showMsg(OFFLINE_PENDING_SYNC_MSG, true); return; }
@@ -8408,8 +8424,9 @@ async function sendWelcomeBackSms(id){
     vehicle: formatVehicleLine(r), brand: 'Makers Air Valet',
     templateKey: isCustomsDest ? 'CUSTOMS_EXCEPTION' : 'HANGAR19_WELCOME_BACK',
     messageType: isCustomsDest ? SMS_MESSAGE_TYPES.CUSTOMS_WELCOME_MAKERS : SMS_MESSAGE_TYPES.HANGAR19_WELCOME_BACK,
-    body: smsBody, metadata: {trigger:'Dashboard — Welcome Back button'}
+    body: smsBody, metadata: {trigger: opt.trigger || 'Dashboard — Welcome Back button'}
   };
+  if (opt.previewed) sendOpts._previewed = true;   // the arrival reminder already showed the whole flight
 
   if (r.welcome_back_sent_at) {
     var sentD = new Date(r.welcome_back_sent_at);
@@ -9296,7 +9313,9 @@ function ci2Close(){
 var _mkNames = { at: 0, list: [], busy: false, v2: null, ver: '' };
 // v279 (critic 8): server features that need a migration not yet applied in prod. false = the app never calls them
 // (no red 404 in the console). Flip to true in the version that ships right after the migration is applied.
-var SRV_ON = { names_v2: false /* 20261172 */, travelers: false /* 20261173 */, sms_decline: false /* 20261171 */ };
+var SRV_ON = { names_v2: false /* 20261172 */, travelers: false /* 20261173 */, sms_decline: false /* 20261171 */, keep_links: false /* 20261177: a new pass link no longer kills the old one */ };
+// The note shown before a new pass link is made (owner 12/09: option 1, old links keep working once 20261177 is applied).
+function passOldLinkNote(){ return SRV_ON.keep_links ? ' Links sent before keep working.' : ' If a link was sent before, that old link stops opening.'; }
 var MK_NAMES_TTL = 2 * 60000;
 function mkNamesLoad(force){
   if (_mkNames.busy || (!force && Date.now() - _mkNames.at < MK_NAMES_TTL) || isTvMode() || navigator.onLine === false) return;
@@ -11562,17 +11581,48 @@ async function dxQuickHangar(id, h){
 async function dxQuickRet(id, iso){
   var r = data.find(function(x){ return x.id === id; }); if (!r) return;
   if (r.isOfflinePending) { showMsg(OFFLINE_PENDING_SYNC_MSG, true); return; }
-  if ((r.ret ? tsToDateInput(r.ret) : '') === (iso || '')) { dxSheetClose(); return; }
-  document.querySelectorAll('#dxSheet button').forEach(function(b){ b.disabled = true; });
-  try {
-    var row = await changePassengerReturnDate(id, iso ? d2us(iso) : '', 'Changed on the car card right after check-in', false);
+  if (r.status === 'DELIVERED' || r.status === 'ARCHIVED') { dxSheetClose(); showMsg('This car is ' + r.status.toLowerCase() + ' — reopen it first.', true); return; }
+  var same = (r.ret ? tsToDateInput(r.ret) : '') === (iso || '');
+  // Same "No date" again on a car left PENDING without a date (a status save failed before): just fix the status.
+  if (same && !(iso === '' && r.status === 'PENDING')) { dxSheetClose(); return; }
+  var fresh = Date.now() - new Date(r.checkin_date || r.ts || 0).getTime() < 30 * 60000;
+  async function setNoDateStatus(){
+    for (var t = 0; t < 2; t++) {
+      try { await sbUpdate(id, { status: 'NO DATE' }); r.status = 'NO DATE'; return true; }
+      catch(e) { if (t) return false; await new Promise(function(ok){ setTimeout(ok, 800); }); }
+    }
+  }
+  async function save(reason){
+    var row = await changePassengerReturnDate(id, iso ? d2us(iso) : '', reason, false);
     var r0 = Array.isArray(row) ? row[0] : row;
     if (r0) { r.ret = r0.ret; r.status = r0.status; r.obs = r0.obs; }
-    if (!iso && r0 && r0.status === 'PENDING') { await sbUpdate(id, { status: 'NO DATE' }); r.status = 'NO DATE'; }
+    return r0;
+  }
+  dxSheetClose();
+  try {
+    if (!same) {
+      if (iso && !fresh) {
+        // A real date change on an older car keeps the audited reason (same modal as Edit); "No date" and a change
+        // right after check-in write their reason themselves (owner: few taps).
+        var row2 = await requestReturnDateChangeReason({ passengerName: r.name, ticket: r.ticket, oldDate: r.ret, newDate: d2us(iso) },
+          function(reason){ loading(true); return changePassengerReturnDate(id, d2us(iso), reason, false).finally(function(){ loading(false); }); });
+        var r1 = Array.isArray(row2) ? row2[0] : row2; if (r1) { r.ret = r1.ret; r.status = r1.status; r.obs = r1.obs; }
+      } else {
+        await save(fresh ? 'Changed on the car card right after check-in' : 'Set to No date on the car card');
+      }
+    }
+    if (!iso && r.status === 'PENDING' && !(await setNoDateStatus())) {
+      render(); showDet(id);
+      showMsg('Return date cleared, but the status is still PENDING — tap Return → No date again.', true); return;
+    }
     if (iso && r.status === 'NO DATE') { await sbUpdate(id, { status: 'PENDING' }); r.status = 'PENDING'; }
-    dxSheetClose(); render(); showDet(id);
+    render(); showDet(id);
     showMsg(iso ? 'Return: ' + ci2Nice(iso) + '.' : 'Return: no date yet.', false);
-  } catch(e) { dxSheetClose(); showMsg('Return date not saved: ' + e.message, true); showDet(id); }
+    if (iso && typeof showReturnDatePrintPrompt === 'function' && isActiveValetPassenger(r)) showReturnDatePrintPrompt(r);
+  } catch(e) {
+    if (e && /cancel/i.test(String(e.message || e))) return;   // reason modal cancelled: nothing written
+    showMsg('Return date not saved: ' + (e && e.message || e), true); showDet(id);
+  }
 }
 // Opens one section of the car card and brings it into view (header Edit, Move).
 function dxOpen(id){
@@ -11619,7 +11669,7 @@ function showDet(id){
   var dp=document.getElementById('detPanel');
   var openSecs={}; if(dp&&+dp.dataset.rid===r.id) dp.querySelectorAll('details.dx-sec[open]').forEach(function(d){ openSecs[d.id]=1; });
   var active=r.status!=='DELIVERED'&&r.status!=='ARCHIVED';
-  var stTxt=r.status==='DELIVERED'?'Delivered':r.status==='ARCHIVED'?'Archived':String(r.loc||'').toUpperCase()==='CUSTOMS'?'At Customs':'Parked';
+  var stTxt=r.status==='DELIVERED'?'Delivered':r.status==='ARCHIVED'?'Archived':String(r.loc||'').toUpperCase()==='CUSTOMS'?'At Customs':r.status==='NO DATE'?'Parked · No date':'Parked';
   var stCls=r.status==='DELIVERED'?'dx-st-del':r.status==='ARCHIVED'?'dx-st-arc':'dx-st-on';
   var ph4=String(r.phone||'').replace(/\D/g,'').slice(-4);
   var carLine=[formatVehicleLine(r), r.plate?(r.plate+(r.plate_state?' '+r.plate_state:'')):''].filter(Boolean).join(' · ');
@@ -11648,8 +11698,13 @@ function showDet(id){
       (fresh?
         '<div class="dx-meta"><button type="button" class="dx-hg dx-tap" onclick="dxPickHangar('+r.id+')">'+escapeHTML(r.loc||'Add hangar')+'<i aria-hidden="true">▾</i></button>'+
           '<button type="button" class="dx-ret dx-tap" onclick="dxPickRet('+r.id+')"><small>Return</small> <b>'+escapeHTML(r.ret?retLine:'No date')+'</b><i aria-hidden="true">▾</i></button></div>'
-      :'<div class="dx-meta"><span class="dx-hg">'+escapeHTML(r.loc||'No location')+'</span>'+
-        '<span class="dx-ret"><small>Return</small> <b style="'+retCDark+'">'+escapeHTML(retLine)+'</b></span></div>')+
+      // Owner 12/09 ("fica escondido… temos que rever esse conceito"): on every active car, Hangar and Return
+      // are one tap at the top; "No date" lives in Return. The old Details list only keeps the text fields.
+      :(active&&!r.isOfflinePending
+        ?'<div class="dx-meta dx-meta-tap"><button type="button" class="dx-hg dx-tap" onclick="dxPickHangar('+r.id+')"><b>'+escapeHTML(r.loc||'Add hangar')+'</b><i aria-hidden="true">▾</i></button>'+
+          '<button type="button" class="dx-ret dx-tap" onclick="dxPickRet('+r.id+')"><small>Return</small> <b style="'+retCDark+'">'+escapeHTML(r.ret?retLine:'No date')+'</b><i aria-hidden="true">▾</i></button></div>'
+        :'<div class="dx-meta"><span class="dx-hg">'+escapeHTML(r.loc||'No location')+'</span>'+
+          '<span class="dx-ret"><small>Return</small> <b style="'+retCDark+'">'+escapeHTML(retLine)+'</b></span></div>'))+
     '</div>'+
     (fresh?dxFreshHtml(r):'')+
     // Just arrived and not leaving today: no Deliver / Customs / Lockbox on the card (owner 11/21: "o cara acabou de chegar").
@@ -11670,11 +11725,17 @@ function showDet(id){
       '<div class="dx-note dx-note-gold"><b>Approximate return date</b> — confirm with the guest.'+
         (r.phone?' <button type="button" class="dx-lnk" onclick="sendReturnDateConfirmationSms('+r.id+')">Send confirmation</button>':'')+'</div>':'')+
     '<div class="dx-secs">'+
-    sec('dxEd','Details','Edit',
+    sec('dxEd',(active&&!r.isOfflinePending)?'Edit info':'Details','Edit',
       '<div class="dgrid">'+
       '<div class="di editable" data-field="ticket"><div class="di-l">Ticket ✎</div><div class="di-v" style="color:var(--tx-gold)">'+escapeHTML(r.ticket||'—')+'</div></div>'+
-      '<div class="di editable" data-field="status"><div class="di-l">Status ✎</div><div class="di-v">'+escapeHTML(r.status||'—')+'</div></div>'+
-      '<div class="di editable" data-field="ret" data-raw="'+escapeHTML(tsToDateInput(r.ret))+'"><div class="di-l">Return ✎</div><div class="di-v" style="font-size:var(--fz12,12px);'+retC+'">'+escapeHTML(retDisp)+'</div></div>'+
+      ((active&&!r.isOfflinePending)
+        // Active car: status is shown, not typed (No date comes from Return, Delivered from Deliver). "Change" keeps the
+        // old manual status select (never lose a function); saveEdits keeps NO DATE and the date consistent.
+        ?'<div class="di dx-stcell" data-field="status" data-raw="'+escapeHTML(r.status||'')+'"><div class="di-l">Status</div><div class="di-v">'+escapeHTML(r.status==='NO DATE'?'No date yet':r.status==='PENDING'?'Parked':(r.status||'—'))+
+            ' <button type="button" class="dx-stchg" onclick="event.stopPropagation();makeEditable(this.closest(\'.di\'),\'status\')">Change</button></div></div>'+
+          '<button type="button" class="di dx-retcell" onclick="dxPickRet('+r.id+')"><span class="di-l">Return ▾</span><span class="di-v" style="font-size:var(--fz12,12px);'+retC+'">'+escapeHTML(r.ret?retDisp:'No date')+'</span></button>'
+        :'<div class="di editable" data-field="status"><div class="di-l">Status ✎</div><div class="di-v">'+escapeHTML(r.status||'—')+'</div></div>'+
+          '<div class="di editable" data-field="ret" data-raw="'+escapeHTML(tsToDateInput(r.ret))+'"><div class="di-l">Return ✎</div><div class="di-v" style="font-size:var(--fz12,12px);'+retC+'">'+escapeHTML(retDisp)+'</div></div>')+
       '<div class="di editable" data-field="ts" data-raw="'+escapeHTML(tsToDateInput(r.ts))+'"><div class="di-l">Arrived ✎</div><div class="di-v" style="font-size:var(--fz12,12px)">'+escapeHTML(fmtA(r.ts))+'</div></div>'+
       '<div class="di editable" style="grid-column:1/-1" data-field="name"><div class="di-l">Name ✎</div><div class="di-v">'+escapeHTML(r.name)+'</div></div>'+
       '<div class="di editable" style="grid-column:1/-1" data-field="phone"><div class="di-l">Phone ✎</div><div class="di-v">'+escapeHTML(fmtP(r.phone))+'</div></div>'+
@@ -13652,7 +13713,7 @@ function makeEditable(cell,field){
   var ctrl;
   if(field==='status'){
     ctrl='<select class="di-input" id="inp-'+field+'" onclick="event.stopPropagation()">'+
-      ['PENDING','NO DATE','DELIVERED'].map(function(v){return '<option value="'+v+'"'+(cur===v?' selected':'')+'>'+v+'</option>';}).join('')+
+      ['PENDING','NO DATE','DELIVERED'].map(function(v){return '<option value="'+v+'"'+((rawVal||cur)===v?' selected':'')+'>'+v+'</option>';}).join('')+
     '</select>';
   } else if(field==='loc'){
     ctrl='<select class="di-input" id="inp-'+field+'" onclick="event.stopPropagation()">'+
@@ -13670,7 +13731,11 @@ function makeEditable(cell,field){
   valEl.innerHTML=ctrl;
   var el=valEl.querySelector('input,select');
   if(field==='ret'||field==='ts'||field==='status'||field==='loc'){
-    el.addEventListener('change',function(){markDirty(field,el.value);});
+    el.addEventListener('change',function(){
+      // v282: picking the value the car already has queues nothing (status cell shows "Parked", raw PENDING)
+      if(field==='status'&&rawVal&&el.value===rawVal){ delete _editChanges.status; return; }
+      markDirty(field,el.value);
+    });
     el.addEventListener('blur',function(){commitEdit(field,el);});
   } else {
     el.focus(); if(el.select) el.select();
@@ -13694,6 +13759,9 @@ function commitEdit(field,el){
     }
   }
   if(field==='color') val=val.trim()||null;
+  // v282 (critic): leaving the status select on the car's own status writes nothing
+  var _cell=el&&el.closest?el.closest('.di'):null, _raw=_cell?_cell.getAttribute('data-raw'):null;
+  if(field==='status'&&_raw&&val===_raw){ delete _editChanges.status; if(el&&el.parentElement) el.parentElement.textContent=_raw==='NO DATE'?'No date yet':_raw==='PENDING'?'Parked':_raw; return; }
   _editChanges[field]=val;
   var valEl=el?el.parentElement:null;
   if(valEl) valEl.textContent=val||'—';
@@ -13728,6 +13796,10 @@ async function saveEdits(rid){
     return;
   }
   var prevLoc=r.loc;
+  // Owner 2026-12-09 (flight cancelled): Status → NO DATE used to keep today's date, so the car stayed in
+  // "Coming back today". NO DATE now also clears the date (same audited RPC); clearing the date sets NO DATE.
+  if(_editChanges.status==='NO DATE' && (_editChanges.ret===undefined ? String(r.ret||'').trim() : String(_editChanges.ret||'').trim())) _editChanges.ret='';   // NO DATE always wins: never "NO DATE + a date"
+  if(_editChanges.ret==='' && _editChanges.status===undefined && r.status==='PENDING') _editChanges.status='NO DATE';
 
   // Manual return-date changes are handled first, atomically, through the
   // change_passenger_return_date_with_reason() RPC — see the migration
@@ -21195,8 +21267,226 @@ async function appPlaneTick(){
   if(typeof _currentUserRole === 'undefined' || !_currentUserRole || _currentUserRole === 'TV_ONLY') return;
   try { _tv.makersLastFetchAt = null; await fetchTvMakersBoard(); await fetchTvSpider(); } catch(e) {}
   updatePlanePills();
+  try { arrRender(false); } catch(e) { console.warn('arrRender', e); }
 }
 setTimeout(appPlaneTick, 6000); setInterval(appPlaneTick, 60000);
+// ── Arrival reminders on the iPhone / iPad (owner 2026-12-09). Never sends anything by itself.
+// ONE card per Makers flight, in order: 1) "Cars at Hangar 19? Mark Ready" from ~2 h before landing (the
+// guest's Valet Pass shows "Ready at Hangar 19"); 2) "Send Welcome Back" from ~15 min before landing, one
+// preview, one tap. Critic v281 rules: Welcome Back only for cars already Ready (or Customs confirmed), never
+// for a lockbox guest, and only when Spidertracks / radar sees the plane; on the schedule alone the team
+// first taps "Plane is landing" (the satellite misses ~14% of landings). Ascend legs / Ascend guests: never.
+var ARR_READY_MIN = 120, ARR_WB_MIN = 15, ARR_WB_LATE = 90;
+var _arr = { st: {}, at: 0, busy: false, ids: '', snooze: {}, sending: false, seen: {}, err: 0, items: [], loose: [] };
+// Minutes to landing (negative = landed N min ago) and where that number comes from.
+function arrEta(L){
+  var st = L.st || {}, a = tv4TodayMs(L.o && L.o.arrival_time);
+  if (st.k === 'landed') return { m: -st.mins, src: st.src === 'sat' ? 'sat' : 'radar' };
+  if (st.k === 'live' && st.eta != null) return { m: st.eta, src: st.src === 'sat' ? 'sat' : 'radar' };
+  if (a == null) return { m: (st.k === 'way' && st.eta != null) ? st.eta : null, src: 'sched' };
+  return { m: Math.round((a - Date.now()) / 60000), src: 'sched' };
+}
+function arrGuests(L){
+  var today = new Date();
+  return (L.guests || []).filter(function(r){
+    return r && typeof r.id === 'number' && !r.isOfflinePending && r.status !== 'DELIVERED' && r.status !== 'ARCHIVED' &&
+      returnOperator(r) === 'MAKERS' && sd(pd(r.ret), today) && !isDayTripRow(r);
+  });
+}
+async function arrPoll(ids){
+  if (navigator.onLine === false || !ids.length) return;
+  var key = ids.join(','); if (_arr.busy || (key === _arr.ids && Date.now() - _arr.at < 55000)) return;
+  _arr.busy = true;
+  var fails = 0;
+  try {
+    await Promise.all(ids.slice(0, 40).map(function(id){
+      return vpRpc('airvalet_pass_state_get', { p_passenger_id: id })
+        .then(function(s){ if (s && typeof s === 'object') _arr.st[id] = s; })   // merge: a failed read keeps the last one
+        .catch(function(){ fails++; });
+    }));
+    _arr.ids = key; _arr.at = Date.now(); _arr.err = fails;
+  } catch(e) {}
+  _arr.busy = false;
+  arrRender(true);
+}
+function arrNames(list){ return list.map(function(r){ return escapeHTML(r.name || ('#' + (r.ticket || ''))); }).join(', '); }
+function arrWhen(e){
+  var m = e.m; if (m == null) return '';
+  var t = m < 0 ? 'landed ' + (-m) + ' min ago' : m === 0 ? 'landing now' : 'lands in ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min');
+  return t + (e.src === 'sched' ? ' (schedule)' : e.src === 'sat' ? ' (satellite)' : ' (radar)');
+}
+function arrSnoozed(k){ var t = _arr.snooze[k]; return t && Date.now() < t; }
+function arrLater(i){ var it = _arr.items[i]; if (!it) return; _arr.snooze[it.k] = Date.now() + 10 * 60000; arrRender(true); }
+function arrLanding(i){ var it = _arr.items[i]; if (!it) return; _arr.seen[it.k] = Date.now(); arrRender(true); }
+function arrMask(p){ var d = String(p || '').replace(/\D/g, ''); return d ? '••••' + d.slice(-4) : ''; }
+function arrItems(){
+  if (typeof tv4InboundLegs !== 'function' || !_tv.makers) return [];
+  var items = [], need = [], matched = {};
+  tv4InboundLegs().forEach(function(L){
+    (L.guests || []).forEach(function(r){ if (r) matched[r.id] = true; });
+    if (L.ascend) return;
+    var e = arrEta(L); if (e.m == null || e.m > ARR_READY_MIN || e.m < -ARR_WB_LATE) return;
+    var g = arrGuests(L); if (!g.length) return;
+    g.forEach(function(r){ need.push(r.id); });
+    var k = L.flight + '|' + L.reg;
+    if (arrSnoozed(k)) return;
+    var S = function(r){ return _arr.st[r.id]; };
+    var h19 = g.filter(function(r){ return S(r) && pickupLocation(r) === 'HANGAR_19' && !isCustomsRequestPending(r) && !S(r).lockbox_authorized; });
+    var cus = g.filter(function(r){ return S(r) && pickupLocation(r) === 'CUSTOMS'; });
+    var notReady = h19.filter(function(r){ return !S(r).ready; }), cusOpen = cus.filter(function(r){ return !S(r).customs_confirmed; });
+    var it = { k: k, head: 'Flight ' + escapeHTML(String(L.flight || '')) + ' · ' + escapeHTML(L.tail || '') + ' from ' + escapeHTML(L.place || L.code || ''),
+      when: arrWhen(e), src: e.src, notReady: notReady, cusOpen: cusOpen, wb: [], wbLocked: false, unknown: g.filter(function(r){ return !S(r); }) };
+    if (e.m <= ARR_WB_MIN) {
+      it.wb = g.filter(function(r){
+        var s = S(r); if (!s || s.lockbox_authorized || r.welcome_back_sent_at || r.delivery_type === 'CUSTOMS' || isCustomsRequestPending(r) || !r.phone) return false;
+        if (typeof smsTextBlock === 'function' && smsTextBlock(r)) return false;
+        return pickupLocation(r) === 'HANGAR_19' ? !!s.ready : (pickupLocation(r) === 'CUSTOMS' && !!s.customs_confirmed);
+      });
+      it.wbLocked = e.src === 'sched' && !_arr.seen[k];
+    }
+    if (it.notReady.length || it.cusOpen.length || it.wb.length) items.push(it);
+  });
+  // Back today with Makers but no flight linked by the robot: never silent.
+  var today = new Date();
+  _arr.loose = (typeof data !== 'undefined' ? data : []).filter(function(r){
+    return r && typeof r.id === 'number' && !matched[r.id] && r.status !== 'DELIVERED' && r.status !== 'ARCHIVED' && !r.isOfflinePending &&
+      returnOperator(r) === 'MAKERS' && sd(pd(r.ret), today) && !isDayTripRow(r) && !r.welcome_back_sent_at;
+  });
+  _arr.need = need;
+  return items;
+}
+// The card's own Welcome Back badge follows the same rule when the flight is known (no two clocks).
+function arrWbDue(id){
+  for (var i = 0; i < (_arr.items || []).length; i++) {
+    var it = _arr.items[i];
+    if (it.wb.some(function(r){ return r.id === id; })) return !it.wbLocked;   // locked = the strip waits too
+    if (it.notReady.some(function(r){ return r.id === id; })) return false;
+  }
+  return null;
+}
+function arrRender(fromPoll){
+  if ((isTvMode && isTvMode()) || document.body.classList.contains('tv-active')) return;
+  var pane = document.getElementById('pane-day'); if (!pane) return;
+  var box = document.getElementById('arrStrip');
+  if (!box) { box = document.createElement('div'); box.id = 'arrStrip'; box.className = 'arr-strip'; box.setAttribute('role', 'status'); }
+  var fin = document.getElementById('finStrip');
+  var ref = (fin && fin.parentNode === pane) ? fin.nextSibling : pane.firstChild;
+  if (ref !== box) pane.insertBefore(box, ref);   // right under the rear-photo strip, or first
+  var items = [];
+  try { items = arrItems(); } catch(e) { console.warn('arrItems', e); }
+  if (!fromPoll && _arr.need && _arr.need.length) arrPoll(_arr.need.slice().sort());
+  _arr.items = items;
+  var html = items.map(function(it, i){
+    var rows = '', btns = '';
+    if (it.notReady.length) {
+      rows += '<span><b class="arr-step">1 · READY</b> ' + it.notReady.length + (it.notReady.length === 1 ? ' car' : ' cars') + ' for Hangar 19 not marked Ready: ' + arrNames(it.notReady) + '</span>';
+      btns += '<button type="button" class="arr-go" onclick="arrMarkReady(' + i + ')">Cars at Hangar 19 · Mark ' + it.notReady.length + ' Ready</button>';
+    }
+    if (it.cusOpen.length) {
+      rows += '<span><b class="arr-step">1 · CUSTOMS</b> Arranged at Customs: ' + arrNames(it.cusOpen) + '</span>';
+      btns += '<button type="button" class="arr-go arr-alt" onclick="arrConfirmCustoms(' + i + ')">Car at Customs · Confirm (' + it.cusOpen.length + ')</button>';
+    }
+    if (it.wb.length) {
+      rows += '<span><b class="arr-step">2 · WELCOME BACK</b> Not sent: ' + arrNames(it.wb) + '</span>';
+      if (it.wbLocked) {
+        rows += '<span class="arr-note">The satellite has not seen this plane yet — times are from the schedule.</span>';
+        btns += '<button type="button" class="arr-go arr-alt" onclick="arrLanding(' + i + ')">Plane is landing · show Welcome Back</button>';
+      } else {
+        var srv = it.wb.filter(function(r){ return smsRouteFor(r.id) !== 'native'; }), nat = it.wb.filter(function(r){ return smsRouteFor(r.id) === 'native'; });
+        if (srv.length) btns += '<button type="button" class="arr-go" onclick="arrSendWb(' + i + ')">Send Welcome Back (' + srv.length + ')</button>';
+        btns += nat.map(function(r){ return '<button type="button" class="arr-go arr-alt" onclick="sendWelcomeBackSms(' + r.id + ')">Text ' + escapeHTML(String(r.name || '').split(' ')[0] || 'guest') + '</button>'; }).join('');
+      }
+    }
+    return '<div class="arr' + (it.wb.length && !it.wbLocked ? ' arr-wb' : '') + '"><div class="arr-ic" aria-hidden="true"><i class="fa-solid fa-plane-arrival"></i></div>' +
+      '<div class="arr-t"><b>' + it.head + '</b><span class="arr-when">' + it.when + '</span>' + rows + '</div>' +
+      '<div class="arr-b">' + btns + '<button type="button" class="arr-later" onclick="arrLater(' + i + ')">Later (10 min)</button></div></div>';
+  }).join('');
+  // Owner 12/09: tap a name to open the car (e.g. flight cancelled → Return → No date, one tap there).
+  if (_arr.loose.length) html += '<div class="arr-loose"><i class="fa-solid fa-circle-question" aria-hidden="true"></i> Back today with Makers, no flight linked yet: ' +
+    _arr.loose.map(function(r){ return '<button type="button" class="arr-name" onclick="showDet(' + r.id + ')">' + escapeHTML(r.name || ('#' + (r.ticket || ''))) + '</button>'; }).join(', ') + '</div>';
+  if (_arr.err) html += '<div class="arr-loose">Could not read ' + _arr.err + ' Valet Pass ' + (_arr.err === 1 ? 'status' : 'statuses') + ' — retrying.</div>';
+  // Badge on "Cars" (iPhone bottom bar + iPad side menu): seen from any screen, not only the Dashboard.
+  var todo = items.reduce(function(n, it){ return n + it.notReady.length + it.cusOpen.length + (it.wbLocked ? (it.wb.length ? 1 : 0) : it.wb.length); }, 0);
+  [document.getElementById('iBarArr'), document.getElementById('barr')].forEach(function(b){ if (b) { b.hidden = !todo; b.textContent = todo ? String(todo) : ''; } });
+  // Each new step (Ready, Welcome Back) beeps once when the alert sound is on (same switch as new messages).
+  _arr.beeps = _arr.beeps || {};
+  var fresh = false;
+  items.forEach(function(it){
+    if ((it.notReady.length || it.cusOpen.length) && !_arr.beeps[it.k + '|r']) { _arr.beeps[it.k + '|r'] = 1; fresh = true; }
+    if (it.wb.length && !it.wbLocked && !_arr.beeps[it.k + '|w']) { _arr.beeps[it.k + '|w'] = 1; fresh = true; }
+  });
+  if (fresh) { try { if (localStorage.getItem('airvalet_alert_sound') === '1' && typeof vpBeep === 'function') vpBeep(); } catch(e) {} }
+  if (!html) { box.hidden = true; box.innerHTML = ''; box.removeAttribute('data-v'); return; }
+  box.hidden = false;
+  if (box.getAttribute('data-v') !== html) { box.innerHTML = html; box.setAttribute('data-v', html); }
+}
+function arrList(list){ return list.map(function(r){ return '• ' + (r.name || '') + (r.ticket ? ' #' + r.ticket : ''); }).join('\n'); }
+async function arrMarkReady(i){
+  var it = _arr.items[i]; if (!it || !it.notReady.length) return;
+  if (navigator.onLine === false) { showMsg('No internet — try again when the phone is online.', true); return; }
+  var withPass = it.notReady.filter(function(r){ return typeof passLinkTicket === 'function' && passLinkTicket(r); }).length;
+  if (!confirm('Are these cars at Hangar 19 right now?\n\n' + arrList(it.notReady) +
+      (withPass ? '\n\n' + withPass + ' of them have a Valet Pass: it will show "Ready at Hangar 19".' : ''))) return;
+  var ok = 0;
+  for (var j = 0; j < it.notReady.length; j++) {
+    var r = it.notReady[j];
+    try { await vpRpc('airvalet_pass_state_set', { p_passenger_id: r.id, p_field: 'ready', p_value: { on: true } }); ok++; }   // the server writes the activity log
+    catch(e) { showMsg('Could not mark ' + (r.name || '') + ' Ready: ' + e.message, true); }
+  }
+  if (ok) showMsg('✓ ' + ok + ' of ' + it.notReady.length + ' marked Ready.', false);
+  _arr.at = 0; arrRender(false);
+}
+async function arrConfirmCustoms(i){
+  var it = _arr.items[i]; if (!it || !it.cusOpen.length) return;
+  if (navigator.onLine === false) { showMsg('No internet — try again when the phone is online.', true); return; }
+  if (!confirm('Are these cars parked at U.S. Customs right now (arranged in advance)?\n\n' + arrList(it.cusOpen))) return;
+  var ok = 0;
+  for (var j = 0; j < it.cusOpen.length; j++) {
+    var r = it.cusOpen[j];
+    try { await vpRpc('airvalet_pass_state_set', { p_passenger_id: r.id, p_field: 'customs_confirmed', p_value: { on: true } }); ok++; }
+    catch(e) { showMsg('Could not confirm Customs for ' + (r.name || '') + ': ' + e.message, true); }
+  }
+  if (ok) showMsg('✓ ' + ok + ' of ' + it.cusOpen.length + ' confirmed at Customs.', false);
+  _arr.at = 0; arrRender(false);
+}
+// One preview per flight showing each text exactly (one block per pickup place), then each car goes through
+// sendWelcomeBackSms (the server de-duplicates too). Same phone + same place (a family) = one text, both marked.
+async function arrSendWb(i){
+  var it = _arr.items[i]; if (!it || _arr.sending || it.wbLocked) return;
+  if (navigator.onLine === false) { showMsg('No internet — try again when the phone is online.', true); return; }
+  var list = it.wb.filter(function(r){ return smsRouteFor(r.id) !== 'native' && !r.welcome_back_sent_at; });
+  if (!list.length) return;
+  var key = function(r){ return String(r.phone).replace(/\D/g, '') + '|' + pickupLocation(r); };
+  var by = {}, first = [], twins = [];
+  list.forEach(function(r){ var k = key(r); if (by[k]) twins.push(r); else { by[k] = r; first.push(r); } });
+  var places = {};
+  first.forEach(function(r){ var p = pickupLocation(r); (places[p] = places[p] || { r: r, n: [] }).n.push(r); });
+  var txt = Object.keys(places).map(function(p){
+    var b = p === 'CUSTOMS' ? buildCustomsWelcomeSms(places[p].r) : buildWelcomeBackSms();
+    return (p === 'CUSTOMS' ? 'CUSTOMS' : 'HANGAR 19') + ' (' + places[p].n.map(function(r){ return (r.name || '') + ' ' + arrMask(r.phone); }).join(', ') + '):\n"' + b.split('\n').filter(Boolean).join(' ') + '"';
+  }).join('\n\n');
+  if (!confirm('Send Welcome Back now?\n\n' + txt + (twins.length ? '\n\nSame phone, one text: ' + twins.map(function(r){ return r.name || ''; }).join(', ') : ''))) return;
+  _arr.sending = true;
+  var sent = 0;
+  try {
+    for (var j = 0; j < first.length; j++) {
+      await sendWelcomeBackSms(first[j].id, { previewed: true, trigger: 'Arrival reminder — Welcome Back' });
+      if (first[j].welcome_back_sent_at) sent++;
+    }
+    for (var k = 0; k < twins.length; k++) {
+      var t = twins[k], twin = by[key(t)];
+      if (twin && twin.welcome_back_sent_at && !t.welcome_back_sent_at) {
+        try {
+          await sbUpdate(t.id, { welcome_back_sent_at: twin.welcome_back_sent_at });
+          t.welcome_back_sent_at = twin.welcome_back_sent_at;
+          sbLog('EDITED', t.name || '', t.ticket || '', t.loc || '', 'Welcome Back: same phone as ' + (twin.ticket || '') + ', one text for both', { passenger_id: t.id });
+        } catch(e) { showMsg('Welcome Back went to ' + (twin.name || '') + ', but ' + (t.name || '') + ' could not be marked: ' + e.message, true); }
+      }
+    }
+  } finally { _arr.sending = false; }
+  showMsg(sent === first.length ? '✓ Welcome Back sent (' + sent + ').' : 'Welcome Back sent to ' + sent + ' of ' + first.length + ' — check the others.', sent !== first.length);
+  renderDay();
+}
 async function fetchTvMakersBoard(){
   _tv.makersLastFetchAt = Date.now();
   try{
@@ -21635,7 +21925,7 @@ function tvMakersTickerHtml(todayKey, tomorrowKey){
     bits.push('Next departure <b>'+tm.t+' '+tm.ap+'</b> · '+escapeHTML(tvMakersDests(nx).place)+' · '+escapeHTML(tvMakersTailSuffix(nx.tail))); }
   tv4InboundLegs().forEach(function(L){
     if(L.st.k === 'live') bits.push(escapeHTML(L.tail)+' from '+escapeHTML(L.place)+' · <b>LIVE</b> · ETA '+(L.st.eta != null ? L.st.eta+' min' : 'soon'));
-    else if(L.st.k === 'way') bits.push(escapeHTML(L.tail)+' from '+escapeHTML(L.place)+' · <b>ON THE WAY</b> · lands '+L.arr12);
+    else if(L.st.k === 'way') bits.push(escapeHTML(L.tail)+' from '+escapeHTML(L.place)+' · <b>NOT SEEN YET</b> · due '+L.arr12);   // owner 12/09: no satellite = not proven flying
     else if(L.st.k === 'landed') bits.push(escapeHTML(L.tail)+' from '+escapeHTML(L.place)+' · <b>LANDED</b>');
   });
   var m = tvMakersFlights(tvMakersDay(tomorrowKey));
@@ -22004,11 +22294,14 @@ function tv4LegFacts(L){
   var st = L.st, s, meta = [];
   if(st.k === 'live'){ s = '<span class="tv4-fst tv4-live"><i></i>LIVE</span>';
     meta.push('<span class="tv4-eta">ETA <b>'+(st.eta != null ? st.eta+' min' : 'soon')+'</b></span>'); meta.push('<b>'+st.nm+' nm</b> out'); }
-  else if(st.k === 'way'){ s = '<span class="tv4-fst tv4-way"><i></i>ON THE WAY</span>'; meta.push('<span class="tv4-eta">lands <b>'+L.arr12+'</b></span>'); meta.push('left <b>'+L.dep12+'</b>'); }
+  // Owner 2026-12-09: only the satellite / radar proves a plane is flying. Past its departure time with no
+  // signal it is "NOT SEEN YET" (it may still be on the island), never "ON THE WAY".
+  else if(st.k === 'way'){ s = '<span class="tv4-fst tv4-wait">NOT SEEN YET</span>'; meta.push('<span class="tv4-eta">due to land <b>'+L.arr12+'</b></span>'); meta.push('due to leave <b>'+L.dep12+'</b>'); }
   else if(st.k === 'landed'){ s = st.stage === 'taxi' ? '<span class="tv4-fst tv4-taxi"><i></i>COMING TO HANGAR 19</span>'
       : '<span class="tv4-fst tv4-landed"><i></i>'+(st.stage === 'h19' ? 'AT HANGAR 19' : st.stage === 'customs' ? 'AT CUSTOMS' : 'LANDED')+'</span>';
     meta.push('landed <b>'+st.mins+' min</b> ago'); }
-  else { s = '<span class="tv4-fst">SCHEDULED</span>'; meta.push('<span class="tv4-eta">leaves <b>'+L.dep12+'</b></span>'); meta.push('lands <b>'+L.arr12+'</b>'); }
+  // Owner 2026-12-09 (TV photo): "SCHEDULED" under "IN THE AIR" looked like the plane had already left. Say it plainly.
+  else { s = '<span class="tv4-fst tv4-wait">NOT LEFT YET</span>'; meta.push('<span class="tv4-eta">leaves <b>'+L.dep12+'</b></span>'); meta.push('lands <b>'+L.arr12+'</b>'); }
   return {s:s, meta:meta};
 }
 // Island bag-tag code (TYM = Staniel Cay): owner 2026-11-06 — tail + tag only, the island name is not repeated.
@@ -22016,20 +22309,25 @@ function tv4TagCode(code){ return (typeof MF_TAG_CODE !== 'undefined' && MF_TAG_
 function tv4BagTag(code){ return '<span class="tv4-bagtag" style="'+tvMakersTag(code)+'">'+escapeHTML(tv4TagCode(code))+'</span>'; }
 // Other Makers arrivals (no cars of ours): one line each — tail, island, NO CARS · N PAX, one fact, status.
 function tv4OtherRow(L){
-  var st = L.st, f = tv4LegFacts(L), p = st.k === 'landed' ? 1 : (st.p || 0);
-  return '<div class="tv4-fc tv4-fc-other'+(st.k === 'live' || st.k === 'way' ? ' tv4-moving' : '')+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
+  var st = L.st, f = tv4LegFacts(L), p = st.k === 'landed' ? 1 : (st.k === 'live' ? (st.p || 0) : 0);   // owner 12/09: only a plane seen flying moves along the line
+  return '<div class="tv4-fc tv4-fc-other'+(st.k === 'live' ? ' tv4-moving' : (st.k === 'landed' ? '' : ' tv4-fc-wait'))+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
     '<div class="tv4-fc-top">'+tv4Chip(L.code, L.tail)+tv4BagTag(L.code)+'<span class="tv4-nocars">NO CARS &middot; '+L.pax+' PAX</span>'+f.s+'</div>'+
     '<div class="tv4-route"><span class="tv4-track"><span class="tv4-done"></span><span class="tv4-pl">&#9992;</span></span><span class="tv4-dst"><img src="assets/makers-air-logo-white.png" alt="Makers Air (FXE)"></span></div>'+
     '<div class="tv4-fc-meta">'+f.meta.map(function(m){ return '<span>'+m+'</span>'; }).join('')+'</div></div>';
 }
 function tv4AirHtml(){
   var legs = tv4PanelLegs(), others = tv4OtherLegs(); if(!legs.length && !others.length) return '';
-  var html = '<div class="tv4-air"><div class="tv4-air-h"><b>IN THE AIR &middot; TO FXE</b></div>';
+  // Owner 2026-12-09: the title follows the planes — "IN THE AIR" only when one really is flying.
+  var all = legs.concat(others), fly = all.some(function(L){ return L.st.k === 'live'; }),
+      wait = all.some(function(L){ return L.st.k !== 'live' && L.st.k !== 'landed'; }),
+      land = all.some(function(L){ return L.st.k === 'landed'; });
+  var title = fly ? (wait || land ? 'FLIGHTS TO FXE' : 'IN THE AIR &middot; TO FXE') : (land && !wait ? 'LANDED AT FXE' : (land || all.some(function(L){ return L.st.k === 'way'; }) ? 'FLIGHTS TO FXE' : 'COMING LATER &middot; NOT LEFT YET'));
+  var html = '<div class="tv4-air"><div class="tv4-air-h"><b>' + title + '</b></div>';
   legs.forEach(function(L){
-    var st = L.st, f = tv4LegFacts(L), p = st.k === 'landed' ? 1 : (st.p || 0);
+    var st = L.st, f = tv4LegFacts(L), p = st.k === 'landed' ? 1 : (st.k === 'live' ? (st.p || 0) : 0);   // owner 12/09: only a plane seen flying moves along the line
     var who = L.guests.map(function(r){ return escapeHTML(tvShortName(r.name)); }).join(', ');
     var onb = tv4InboundPax(L.flight, L.reg); if(onb && st.k !== 'landed') f.meta.push('<b>'+onb+' pax</b>');
-    html += '<div class="tv4-fc'+(st.k === 'live' || st.k === 'way' ? ' tv4-moving' : '')+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
+    html += '<div class="tv4-fc'+(st.k === 'live' ? ' tv4-moving' : (st.k === 'landed' ? '' : ' tv4-fc-wait'))+'" style="--p:'+p.toFixed(3)+'">'+tv4Plane3d(L.reg, st)+
       '<div class="tv4-fc-top">'+tv4Chip(L.code, L.tail)+tv4BagTag(L.code)+(L.ascend ? '<img src="assets/ascend-logo.png" alt="Ascend">' : '')+f.s+'</div>'+
       '<div class="tv4-route"><span class="tv4-track"><span class="tv4-done"></span><span class="tv4-pl">&#9992;</span></span><span class="tv4-dst"><img src="assets/makers-air-logo-white.png" alt="Makers Air (FXE)"></span></div>'+
       '<div class="tv4-fc-meta">'+f.meta.map(function(m){ return '<span>'+m+'</span>'; }).join('')+(who ? '<span class="tv4-who"><i class="fa-solid fa-car-side" aria-hidden="true"></i> '+who+'</span>' : '')+'</div></div>';
@@ -22049,7 +22347,8 @@ function tv4LegPill(r){
       return {edge:'landed', html:'<span class="tv4-pill tv4-p-landed">&#10003; LANDED '+st.mins+' MIN AGO</span>'};
     }
     if(st.k === 'live') return {edge:'live', html:'<span class="tv4-pill tv4-p-live"><i></i>LIVE &middot; ETA '+(st.eta != null ? st.eta+' MIN' : 'SOON')+'</span>'};
-    if(st.k === 'way') return {edge:'way', html:'<span class="tv4-pill tv4-p-way"><i></i>ON THE WAY &middot; '+(st.eta > 0 ? 'ETA '+st.eta+' MIN' : 'DUE NOW')+'</span>'};
+    // Owner 2026-12-09: past its departure time with no satellite / radar = not proven in the air.
+    if(st.k === 'way') return {edge:'', html:'<span class="tv4-pill tv4-p-sched">NOT SEEN YET &middot; DUE '+escapeHTML(tv412(o.arrival_time))+'</span>'};
     if(st.k === 'sched' && st.dep){ var code = String(o.route || '').split('-')[0];
       return {edge:'', html:'<span class="tv4-pill tv4-p-sched">LEAVES '+escapeHTML(tv4TagCode(code))+' '+tv412(o.dep_time)+'</span>'}; }   // owner 2026-11-07: code, not the island name
   }

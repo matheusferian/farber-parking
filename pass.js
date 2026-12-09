@@ -1,4 +1,4 @@
-// Makers Air Valet passenger portal — plain JS, no framework, no cookies.
+// AirValet by Farber Parking passenger portal — plain JS, no framework, no cookies.
 // Data: POST { t } → valet-pass. Requests: POST { t, action: 'request', … }.
 // Every request is a REQUEST: the team confirms; nothing changes on its own.
 (function () {
@@ -13,6 +13,9 @@
     return m ? m[1] : '';
   };
   var TOKEN = tokenFromUrl();
+  // Critic 12/09: /p/<token> stays in the address bar, history and copied links. Swap it for /a#<token>
+  // (same pass, the fragment never reaches a server). The SMS link itself stays /p/ (owner 11/17).
+  if (TOKEN && /^\/p\//.test(location.pathname)) { try { history.replaceState(null, '', '/a' + location.search + '#' + TOKEN); } catch (e) { /* keep the URL */ } }
   var app = document.getElementById('app');
   var sheetBg = document.getElementById('sheetBg');
   var sheet = document.getElementById('sheet');
@@ -80,8 +83,14 @@
     return 'Valet hours: ' + days.map(function (d, i) { return names[d] + ' ' + (vals[i] || 'closed'); }).join(' · ');
   }
 
-  async function post(body) {
-    var res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+  // Critic 12/09: a hung API must not leave "Loading your valet pass…" forever — give up after 15 s (photo 30 s);
+  // load() then shows "No connection" with Try again, or keeps an open pass with the quiet stale note.
+  async function post(body, ms) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, ms || 15000) : null;
+    var res;
+    try { res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl ? ctl.signal : undefined }); }
+    finally { if (timer) clearTimeout(timer); }
     var data = null; try { data = await res.json(); } catch (e) { data = null; }
     return { status: res.status, data: data };
   }
@@ -91,12 +100,17 @@
     try { r = await post({ t: TOKEN }); } catch (e) { r = null; }
     if (r && r.data && r.data.state === 'ok') {
       pass = r.data.pass; lastOk = new Date();
+      // Critic P3: a gratuity link is only ever an https page (never javascript:, data:, http:).
+      if (pass && pass.gratuity_url && !/^https:\/\//i.test(pass.gratuity_url)) pass.gratuity_url = null;
       // Audit 2026-11-06 (#34): nothing changed → keep the page as it is (screen readers keep their place,
       // open "How to get there" steps stay open). Only the quiet "could not refresh" note goes away.
       var sig = JSON.stringify(pass);
       if (sig === lastSig && app.querySelector('main')) { var st0 = document.getElementById('stale'); if (st0) st0.remove(); return; }
       lastSig = sig;
+      await tokenHash();
       render();
+      checkLandedHistory();
+      if (retried) { retried = false; var bs = app.querySelector('.bp-status'); if (bs) { bs.setAttribute('tabindex', '-1'); bs.focus(); } }
       loadPhoto();
       startIntro();
       return;
@@ -108,25 +122,27 @@
     }
     // Temporary problem: an open pass stays on screen with a quiet note.
     if (pass) return showStale(!r ? 'Offline' : 'Could not refresh');
-    if (!r) return renderMessage('No connection', 'Check your connection and try again.', true);
-    if (r.status === 429 || (r.data && r.data.state === 'limited')) return renderMessage('Too many attempts', 'Please wait a few minutes and try again.', true);
-    renderMessage('Something went wrong', 'Please try again in a moment.', true);
+    // Critic 12/09: every dead end also gives the valet phone.
+    var call = ' Or call our valet team at ' + VALET_PHONE_FALLBACK + '.';
+    if (!r) return renderMessage('No connection', 'Check your connection and try again.' + call, true);
+    if (r.status === 429 || (r.data && r.data.state === 'limited')) return renderMessage('Too many attempts', 'Please wait a few minutes and try again.' + call, true);
+    renderMessage('Something went wrong', 'Please try again in a moment.' + call, true);
   }
   var lastOk = null, lastSig = null;
   // Car photo (2026-11-06): fetched once per page through valet-pass (token-checked), shown from a blob URL.
-  var photoUrl = null, photoTried = false;
+  var photoUrl = null, photoTried = false, photoFailed = false;
   async function loadPhoto() {
     if (photoTried || !pass || !pass.has_photo) return;
     photoTried = true;
     try {
-      var r = await post({ t: TOKEN, action: 'photo' });
+      var r = await post({ t: TOKEN, action: 'photo' }, 30000);
       var b64 = r && r.data && r.data.state === 'ok' ? r.data.image : null;
-      if (!b64) return;
+      if (!b64) { photoFailed = true; render(); return; }
       var bin = atob(b64), arr = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       photoUrl = URL.createObjectURL(new Blob([arr], { type: 'image/jpeg' }));
       render();
-    } catch (e) { /* the pass works without the photo */ }
+    } catch (e) { photoFailed = true; render(); /* the pass works without the photo */ }
   }
   function showStale(what) {
     var el = document.getElementById('stale');
@@ -137,7 +153,13 @@
   // At most once per page load (the 30 s refresh never replays it); the film
   // itself plays only the first time this link is opened on the device.
   function startIntro() {
-    if (cineTried || !CINEMATIC_ON || !window.MAVCinematic || !pass) return;
+    if (cineTried || !CINEMATIC_ON || !pass) return;
+    // Re-check 3: the film's script (9 kB) is fetched only when the switch is on, not on every load.
+    if (!window.MAVCinematic) {
+      if (document.getElementById('cineJs')) return;
+      var sc = document.createElement('script'); sc.id = 'cineJs'; sc.src = '/cine/cinematic-v1.js'; sc.onload = startIntro;
+      document.head.appendChild(sc); return;
+    }
     cineTried = true;
     var kind = pass.status === 'DELIVERED' ? null
       : ((pass.status === 'READY' && !dayTripEarly(pass)) || pass.status === 'CUSTOMS_CONFIRMED' || isReturning(pass)) ? 'RETURN' : 'DEPARTURE';
@@ -146,10 +168,20 @@
 
   function renderMessage(title, text, retry) {
     setHero(null);
-    app.innerHTML = '<div class="center"><img src="/assets/makers-valet-badge.png" alt="Makers Air Valet" width="64" height="64">' +
-      '<h2>' + esc(title) + '</h2><p class="muted">' + esc(text) + '</p>' +
+    app.innerHTML = '<div class="center"><img src="/assets/logo-icon.png" alt="AirValet by Farber Parking" width="64" height="64">' +
+      '<h2 tabindex="-1">' + esc(title) + '</h2><p class="muted">' + esc(text) + '</p>' +
       (retry ? '<button class="btn quiet" type="button" id="retry">Try again</button>' : '') + '</div>';
-    var b = document.getElementById('retry'); if (b) b.addEventListener('click', load);
+    // After Try again, focus lands on the new message (it went to BODY before).
+    if (retried) { retried = false; var h = app.querySelector('.center h2'); if (h) h.focus(); }
+    var b = document.getElementById('retry'); if (b) b.addEventListener('click', retryLoad);
+  }
+  // Critic 12/09: Try again answers at once ("Loading…") instead of looking dead until the 15 s timeout.
+  var retried = false;
+  function retryLoad() {
+    retried = true;
+    app.innerHTML = '<div class="center" role="status"><p class="muted" tabindex="-1">Loading your valet pass\u2026</p></div>';
+    var l = app.querySelector('.center p'); if (l) l.focus();
+    load();
   }
 
   // ── Hero (Concept C, approved 2026-10-11) ──
@@ -161,8 +193,9 @@
     var h1 = document.getElementById('hello'), sub = document.getElementById('helloSub');
     if (!p) { h1.hidden = true; sub.hidden = true; return; }
     var done = p.status === 'DELIVERED';
-    var t = done ? (p.first_name ? 'Thank you, ' + p.first_name + '.' : 'Thank you.') : (p.first_name ? 'Welcome, ' + p.first_name + '.' : 'Welcome.');
-    var st = done ? 'Your car has been delivered.' : 'Your Makers Air Valet pass';
+    // Owner rule 2026-12-08: never show the passenger's name (the phone may belong to another family member).
+    var t = done ? 'Thank you.' : 'Welcome.';
+    var st = done ? 'Your car has been delivered.' : 'Your valet pass \u00b7 AirValet by Farber Parking';
     if (h1.textContent !== t) h1.textContent = t;
     if (sub.textContent !== st) sub.textContent = st;
     h1.hidden = false; sub.hidden = false;
@@ -172,15 +205,34 @@
     PREVIEW = true;
     if (PREVIEW && !hero.querySelector('.plane .p3d')) {
       var pl = hero.querySelector('.plane');
-      if (pl) { pl.classList.add('plane3d'); pl.insertAdjacentHTML('beforeend', '<span class="p3d-w"><img class="p3d" src="/assets/makers-caravan-3d.webp" alt="" width="900" height="393"><span class="prop3d"></span></span>'); }
+      if (pl) { pl.classList.add('plane3d'); pl.insertAdjacentHTML('beforeend', '<span class="p3d-w"><span class="p3d-t"><img class="p3d" data-src="/assets/makers-caravan-3d.webp" crossorigin="anonymous" alt="" width="900" height="393" decoding="async"><span class="prop3d"></span></span></span>'); }
       // A real climb (owner: "the line is straight"): the dotted line and the flight rise to the right.
       // Return day (owner 2026-11-10): the guest is flying back, so the Caravan comes down to land instead.
       var landing = !done && !!p.return_date && fmtDate(p.return_date) === fmtIsoDate(todayIso());
       Array.prototype.forEach.call(hero.querySelectorAll('.route path'), function (el) { el.setAttribute('d', landing ? DESCEND : CLIMB); });
       hero.classList.toggle('landing', landing);
     }
-    if (!hero.classList.contains('go')) hero.classList.add('go');
+    // Re-check 3 (LCP): the car photo is the largest paint; on a slow line the 47 kB plane used to share the
+    // bandwidth with it. The plane is fetched once the photo is in (or failed, or there is none), at most 2.5 s
+    // after the first pass; the flight starts when the plane has loaded (never an empty plane flying).
+    if (!p.has_photo || photoUrl || photoFailed) startPlane();
+    else if (!planeTimer) planeTimer = setTimeout(startPlane, 2500);
+    if (!hero.querySelector('img.p3d[data-src]') && planeLoaded && !hero.classList.contains('go')) hero.classList.add('go');
     if (hero.classList.contains('done') !== done) hero.classList.toggle('done', done);
+  }
+  var planeTimer = null, planeLoaded = false;
+  function startPlane() {
+    var img = hero.querySelector('img.p3d[data-src]'); if (!img) return;
+    var go = function () {
+      planeLoaded = true;
+      var t = img.parentNode;   // the glint's mask uses the same file, so it is added after the plane is in cache
+      if (t && !t.querySelector('.glint')) img.insertAdjacentHTML('afterend', '<span class="glint" aria-hidden="true"></span>');
+      if (pass || hero.classList.contains('done')) hero.classList.add('go');
+    };
+    img.onload = go;
+    img.onerror = function () { var pl = hero.querySelector('.plane'); if (pl) pl.classList.remove('plane3d'); planeLoaded = true; hero.classList.add('go'); };
+    img.src = img.getAttribute('data-src'); img.removeAttribute('data-src');
+    if (img.complete && img.naturalWidth) go();
   }
   // Progress line: Checked in → Parked → Ready → Delivered (Customs counts as Ready).
   // Day trip at Hangar 19 is READY automatically from check-in (same day); only the team's Ready counts here.
@@ -211,6 +263,16 @@
     return 'After clearing U.S. Customs, please remain with your pilots and return to Makers Air at ' + h + ', where your vehicle will be ready and waiting for you.' +
       '';
   }
+  // Owner 2026-12-09: Makers guests always go back with their pilots to Hangar 19 (the car is never at
+  // Customs unless the team arranged it in advance); Ascend flights always get the car at U.S. Customs.
+  var PILOTS_LINE = 'After U.S. Customs, stay with your pilots and return with them to Hangar\u00a019.';
+  var ASCEND_LINE = 'Your car will be at U.S. Customs. An Ascend team member will hand you your key.';
+  // The API sends TO_BE_CONFIRMED only for Ascend returns not yet confirmed by the team (return_operator ASCEND).
+  function isAscend(p) { return p.pickup === 'CUSTOMS_ASCEND' || p.pickup === 'TO_BE_CONFIRMED'; }
+  function h19ReturnDay(p) {
+    return p.pickup === 'HANGAR_19' && !p.lockbox && !p.day_trip &&
+      (p.status === 'READY' || ((p.status === 'PARKED' || !p.status) && (isReturning(p) || returnsToday(p))));
+  }
   function statusInfo(p) {
     // Day trip (owner 2026-11-06): never "A/C running / luggage" — no luggage, and the
     // passenger may already have the key. Staff Ready still shows "Ready" when the team has the key.
@@ -222,29 +284,93 @@
         line: p.pickup === 'HANGAR_19'
           ? (p.lockbox ? 'After-hours pickup confirmed by our team.'
             : p.ready_by_staff === false ? 'Your car is at Hangar\u00a019 for your return today.'
-            : 'A/C running. We will help with your luggage.')
+            // Owner 2026-12-09: never promise how the car will be ready (no "A/C running"); the surprise is in person.
+            : 'Ready at Hangar\u00a019.')
+          : isAscend(p) ? ASCEND_LINE
           : 'Your car is ready for your arrival.' };
     }
     if (p.status === 'CUSTOMS_CONFIRMED') {
       return { tone: 'customs', word: 'At Customs',
         line: (p.day_trip && p.key_with_guest) ? 'Your car is waiting for you at U.S. Customs. You already have your key.'
           : p.pickup === 'CUSTOMS_ASCEND'
-          ? 'An Ascend team member will hand you your key.'
+          ? 'Your car is at U.S. Customs. An Ascend team member will hand you your key.'
           : 'As arranged, your car will be at Customs. When you arrive, reply to our text or call ' + esc(contactValet(p)) + ' for your key.' };
     }
-    if (p.status === 'DELIVERED') return { tone: 'done', word: 'Delivered', line: 'Thank you for choosing Makers Air Valet.' };
+    if (p.status === 'DELIVERED') return { tone: 'done', word: 'Delivered', line: 'Thank you for choosing AirValet by Farber Parking.' };
+    if (canLand(p) && hasLanded()) return { tone: 'returning', word: 'Landed', line: isAscend(p) ? 'Thanks. ' + ASCEND_LINE : 'Thanks. Our valet team knows you landed.' };   // owner 12/09: no service promise
     // Staff filled the return flight / arrival time: the guest is on the way back
     // (owner 2026-10-25). "Ready" is still set by staff only.
     if (isReturning(p) && p.day_trip) return { tone: 'returning', word: 'Day trip', line: dayTripLine(p, 'Fly safe. When you land, ') };
     if (isReturning(p)) {
       return { tone: 'returning', word: 'Flying back',
-        line: p.pickup === 'HANGAR_19' ? 'Fly safe. We\u2019ll be waiting at Hangar\u00a019 and help with your luggage.' : 'Fly safe. We\u2019ll be waiting for you and help with your luggage.' };
+        // Owner 2026-12-09: no service promise (no "help with your luggage"); a busy day may not allow it.
+        line: p.pickup === 'HANGAR_19' ? 'Fly safe. We\u2019ll be waiting at Hangar\u00a019.' : isAscend(p) ? 'Fly safe. ' + ASCEND_LINE
+          : p.pickup === 'CUSTOMS_EXCEPTION' ? 'Fly safe. As arranged with our team, your car will be at U.S. Customs.' : 'Fly safe. We\u2019ll be waiting for you.' };
     }
     if (p.day_trip) return { tone: 'parked', word: 'Day trip', line: dayTripLine(p, 'When you land today, ') };
-    return { tone: 'parked', word: 'Parked', line: 'Your car is parked with us.' };
+    return { tone: 'parked', word: 'Parked', line: 'Your car is parked with us.' +
+      (p.pickup === 'HANGAR_19' && !p.lockbox && !h19ReturnDay(p) ? ' ' + PILOTS_LINE
+        : isAscend(p) ? ' When you land, it will be at U.S. Customs. An Ascend team member will hand you your key.'
+        : p.pickup === 'CUSTOMS_EXCEPTION' ? ' As arranged with our team, it will be at U.S. Customs when you land.' : '') };
   }
   function contactValet(p) { return (p.contacts && p.contacts.valet_phone) || VALET_PHONE_FALLBACK; }
   function isReturning(p) { return (p.status === 'PARKED' || !p.status) && !!(p.return_flight || p.arrival_time); }
+  // Critic 12/09: "I've landed" is one tap on today's return card (it was chip + Send in the chat, 3 taps).
+  // The tap sends the same chat message as the chip. Re-check 2: it is remembered per pass and per day in
+  // localStorage under a SHA-256 of the token (never the token itself), and also read back from the chat
+  // history, so reopening the link never asks (or sends) twice.
+  var landedBusy = false, landedErr = null, landedCk = null, landedMem = null, landedHash = { tok: null, h: null }, landedChecked = null;
+  function landedStore() { try { return JSON.parse(localStorage.getItem('mav-landed') || '{}') || {}; } catch (e) { return {}; } }
+  async function tokenHash() {
+    if (landedHash.tok === TOKEN) return landedHash.h;
+    var h = null;
+    try {
+      var d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mav-landed|' + TOKEN));
+      h = Array.prototype.map.call(new Uint8Array(d).slice(0, 12), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+    } catch (e) { /* no SubtleCrypto: remembered for this page only */ }
+    landedHash = { tok: TOKEN, h: h };
+    return h;
+  }
+  function hasLanded() {
+    if (landedMem === TOKEN + '|' + todayIso()) return true;
+    var h = landedHash.tok === TOKEN ? landedHash.h : null;
+    return !!h && landedStore()[h] === todayIso();
+  }
+  function markLanded() {
+    var t = todayIso(); landedMem = TOKEN + '|' + t;
+    var h = landedHash.tok === TOKEN ? landedHash.h : null; if (!h) return;
+    var st = landedStore(); Object.keys(st).forEach(function (k) { if (st[k] !== t) delete st[k]; });   // only today's entries stay
+    st[h] = t;
+    try { localStorage.setItem('mav-landed', JSON.stringify(st)); } catch (e) { /* remembered for this page only */ }
+  }
+  // Once per pass per page: a guest "I landed" sent today (chip, button or another device) counts too.
+  async function checkLandedHistory() {
+    if (!pass || !canLand(pass) || hasLanded() || landedChecked === TOKEN) return;
+    landedChecked = TOKEN;
+    try {
+      var r = await post({ t: TOKEN, action: 'messages' });
+      var list = r && r.data && r.data.state === 'ok' ? (r.data.messages || []) : [];
+      var today = new Date().toDateString();
+      var hit = list.some(function (m) { return m.from === 'guest' && /^\s*i(\u2019|')?(ve| have)? landed\b/i.test(m.body || '') && new Date(m.at).toDateString() === today; });
+      if (hit && pass && canLand(pass)) { markLanded(); render(); }
+    } catch (e) { /* the button stays */ }
+  }
+  function returnsToday(p) { return !!p.return_date && fmtDate(p.return_date) === fmtIsoDate(todayIso()); }
+  function canLand(p) { return (p.status === 'PARKED' || !p.status) && p.chat_enabled && returnsToday(p) && !p.lockbox; }
+  async function sendLanded() {
+    if (landedBusy) return;
+    landedBusy = true; landedErr = null; if (!landedCk) landedCk = clientKey(); render();
+    try {
+      var r = await post({ t: TOKEN, action: 'send', body: 'I landed', ck: landedCk });
+      var res = r.data && r.data.result;
+      if (r.data && r.data.state === 'expired') { landedBusy = false; return load(); }
+      if (res === 'OK') { markLanded(); landedCk = null; }
+      else if (r.status === 429 || res === 'LIMITED') landedErr = 'Please wait a moment, or call our valet team at ' + contactValet(pass) + '.';
+      else landedErr = 'Could not send. Please try again or call our valet team at ' + contactValet(pass) + '.';
+    } catch (e) { landedErr = 'No connection. Please try again or call our valet team at ' + contactValet(pass) + '.'; }
+    landedBusy = false; render();
+    var f = document.querySelector(landedErr ? '[data-landed]' : '.bp-status'); if (f) { if (!landedErr) f.setAttribute('tabindex', '-1'); f.focus(); }
+  }
   // "Black MERCEDES GLE" → "Black Mercedes GLE" (short / numbered model codes stay upper case).
   function niceVehicle(v) {
     return String(v || '').split(/\s+/).map(function (w) {
@@ -255,7 +381,7 @@
     if (p.status === 'CUSTOMS_CONFIRMED') return 'Customs';
     if (p.day_trip && p.pickup === 'HANGAR_19') return p.day_trip_hangar || 'Hangar 19';
     if (p.pickup === 'HANGAR_19') return 'Hangar 19';
-    if (p.pickup === 'CUSTOMS_EXCEPTION' || p.pickup === 'CUSTOMS_ASCEND') return 'Customs';
+    if (p.pickup === 'CUSTOMS_EXCEPTION' || isAscend(p)) return 'Customs';
     if (p.pickup === 'OTHER' && p.lockbox) return 'Hangar 19';   // owner 2026-11-28: other airline + after-hours lockbox
     return '';
   }
@@ -277,19 +403,29 @@
     var dayH19 = day && p.pickup === 'HANGAR_19';
     var dayCustoms = day && !dayH19;
     var hangar = esc(p.day_trip_hangar || 'Hangar 19');
-    var html = '<section class="bp tone-' + st.tone + (day ? ' is-day' : '') + '" aria-label="Your valet pass">';
-    if (p.has_photo && photoUrl && !done) html += '<figure class="bp-photo"><img src="' + photoUrl + '" alt="Your ' + (p.vehicle ? esc(niceVehicle(p.vehicle)) : 'car') + ', parked by our valet team" width="1200" height="672"></figure>';
+    // Owner 2026-12-09: the Hangar 19 rule box on the return day. On short phones the card gets compact
+    // (pass.css) so Pickup / Return stay on the first screen.
+    var pilots = !done && p.status !== 'CUSTOMS_CONFIRMED' && h19ReturnDay(p);
+    var html = '<section class="bp tone-' + st.tone + (day ? ' is-day' : '') +
+      (pilots ? ' has-pilots' + (canLand(p) && hasLanded() ? '' : ' pl-quiet') : '') + '" aria-label="Your valet pass">';
+    if (p.has_photo && !photoUrl && !photoFailed && !done) html += '<figure class="bp-photo ph" aria-hidden="true"></figure>';
+    // Critic 12/09: a photo that fails keeps its space (the page used to jump up ~198 px).
+    if (p.has_photo && !photoUrl && photoFailed && !done) html += '<figure class="bp-photo ph fail"><p>Car photo not available right now.</p></figure>';
+    // Re-check 3: tap the photo to see it whole (on short phones it is cropped to a strip).
+    if (p.has_photo && photoUrl && !done) html += '<figure class="bp-photo"><button class="bp-photo-btn" type="button" data-open="photo" aria-label="Enlarge the photo of your car"><img src="' + photoUrl + '" alt="Your ' + (p.vehicle ? esc(niceVehicle(p.vehicle)) : 'car') + ', parked by our valet team" width="1200" height="672"></button></figure>';
     html += '<div class="bp-top">' +
       '<p class="bp-status">' + esc(st.word) + '</p>' +
       '<h2 class="bp-car">' + (p.vehicle ? esc(niceVehicle(p.vehicle)) : 'Vehicle details coming soon') + '</h2>';
     if (done) {
       html += (p.tip_thanks
-        ? '<p class="bp-line">Thank you for the gratuity' + (p.first_name ? ', ' + esc(p.first_name) : '') + '. The team appreciates it. See you on your next trip.</p>'
-        : '<p class="bp-line">Thank you for choosing us' + (p.first_name ? ', ' + esc(p.first_name) : '') + '. See you on your next trip.</p>') +
-        '<p class="bp-sign">Your Makers Air Valet team</p>';
+        ? '<p class="bp-line">Thank you for the gratuity. The team appreciates it. See you on your next trip.</p>'
+        : '<p class="bp-line">Thank you for choosing us. See you on your next trip.</p>') +
+        '<p class="bp-sign">Your AirValet team \u00b7 Farber Parking</p>';
     } else if (dayCustoms && p.status !== 'CUSTOMS_CONFIRMED') {
-      html += '<p class="bp-line">' + (p.pickup === 'CUSTOMS_ASCEND' || p.pickup === 'CUSTOMS_EXCEPTION'
-        ? 'When you land' + (dayToday ? ' today' : '') + ', your car will be waiting for you at U.S. Customs.' + (p.key_with_guest ? ' You already have your key.' : '')
+      // Re-check 6: an Ascend day trip not yet confirmed (TO_BE_CONFIRMED) is Customs too, never Hangar 19.
+      html += '<p class="bp-line">' + (isAscend(p) || p.pickup === 'CUSTOMS_EXCEPTION'
+        ? 'When you land' + (dayToday ? ' today' : '') + ', your car will be waiting for you at U.S. Customs.' +
+          (p.key_with_guest ? ' You already have your key.' : isAscend(p) ? ' An Ascend team member will hand you your key.' : '')
         : st.line) + '</p>';
     } else if (dayH19 && p.status !== 'CUSTOMS_CONFIRMED') {
       html += '<p class="bp-line">' + (dayToday ? 'When you land today:' : 'When you land:') + '</p>' +
@@ -297,6 +433,12 @@
         '<p class="bp-warn">Please do not exit through the U.S. Customs terminal. Transportation back to Makers Air is not available from that location.</p>';
     } else {
       html += '<p class="bp-line">' + st.line + '</p>';
+      // Owner 2026-12-09: on the return day the Hangar 19 rule is shown, never folded away.
+      if (pilots) html += '<p class="bp-warn bp-pilots">' + PILOTS_LINE + ' Your car will not be at Customs.</p>';
+    }
+    if (canLand(p) && !hasLanded()) {
+      html += '<button class="btn primary bp-landed" type="button" data-landed' + (landedBusy ? ' disabled' : '') + '>' + (landedBusy ? 'Sending\u2026' : 'I\u2019ve landed') + '</button>' +
+        (landedErr ? '<p class="err" role="alert">' + esc(landedErr) + '</p>' : '');
     }
     html += progress(p) + '</div>';
     html += '<div class="bp-perf" aria-hidden="true"></div><div class="bp-stub">';
@@ -305,17 +447,23 @@
       return html + '</div></section>';
     }
     var date = fmtDate(p.return_date), time = fmtTime(p.return_time), place = dayH19 ? hangar : pickupText(p);
-    var steps = p.pickup === 'HANGAR_19' && p.status === 'PARKED' && !day;
+    var steps = p.pickup === 'HANGAR_19' && p.status === 'PARKED' && !day && !h19ReturnDay(p);
+    // Owner 2026-12-08: no return date on file → one big "Set your return date" button (same request as Change return).
+    // Only for guests NOT flying back with Makers Air: Makers returns come from the Makers system (makers-sync).
+    var makersReturn = p.pickup === 'HANGAR_19' || p.pickup === 'CUSTOMS_EXCEPTION';
+    var askReturn = !day && !date && !makersReturn && p.requests_enabled && !p.pending_return;
     html += '<div class="bp-grid">' +
       stubField('Pickup', place ? esc(place) : 'To be confirmed', !place,
         steps ? '<button class="link" type="button" id="howBtn" aria-expanded="false" aria-controls="howSteps">How to get there</button>' : '') +
       stubField('Return', dayToday ? 'Today' : (date ? esc(date) : 'Not set yet'), !dayToday && !date,
         (date && time && !p.arrival_time ? '<p class="v2">' + esc(time) + '</p>' : '') +
-        (p.requests_enabled ? '<button class="link" type="button" data-open="return">Change return</button>' : ''));
+        (p.requests_enabled && !askReturn ? '<button class="link" type="button" data-open="return">Change return</button>' : ''));
     var arr = fmtTime(p.arrival_time);
     if (p.return_flight || arr) html += stubField('Flight', p.return_flight ? esc(p.return_flight) : 'To be confirmed', !p.return_flight) + stubField('Arrives', arr ? esc(arr) : 'To be confirmed', !arr);
     if (day) html += stubField('Key', p.key_with_guest ? 'With you' : 'With our team');
     html += stubField('Ticket', esc(p.ticket || '')) + '</div>';
+    if (askReturn) html += '<button class="btn primary bp-set" type="button" data-open="setreturn">Set your return date</button>' +
+      '<p class="muted bp-set-why">So our team knows when you land.</p>';   // owner 12/09: no promise about the car
     if (steps) {
       html += '<ol class="steps howto" id="howSteps" hidden>' +
         '<li>Land with Makers Air</li><li>Complete Customs</li><li>Go back to your pilots and aircraft</li><li><strong>Walk to Hangar 19</strong></li></ol>';
@@ -444,11 +592,13 @@
     html += '<section class="info">' +
       (hrs && !done ? '<p class="info-h">' + esc(hrs) + '</p><p class="fine">Landing after hours? Text us before you land, or your car may not be ready.</p>' : '') +
       '<p class="contact-line">Valet team: <a href="' + esc(tel(contactValet(p))) + '">' + esc(contactValet(p)) + '</a></p>' +
-      (c.reservations_phone ? '<p class="fine">Flights: <a href="' + esc(tel(c.reservations_phone)) + '">Makers Air ' + esc(c.reservations_phone) + '</a></p>' : '') + '</section>';
+      // Owner 2026-12-08: always clear that we are the valet company — we never handle flights or reservations.
+      '<p class="fine">Farber Parking is the valet company at Makers Air. We do not handle flights or reservations.' +
+      (c.reservations_phone ? ' Flights and reservations: <a href="' + esc(tel(c.reservations_phone)) + '">Makers Air ' + esc(c.reservations_phone) + '</a>' : '') + '</p></section>';
     html += '<footer>' +
-      '<div class="operator"><img src="/assets/farber-parking-badge.png" alt="Farber Parking" width="44" height="44">' +
+      '<div class="operator"><img src="/assets/farber-parking-badge-132.webp" alt="Farber Parking" width="44" height="44" loading="lazy" decoding="async">' +
       '<div><p>Operated by Farber Parking</p><p><a href="tel:+15617740494">(561) 774-0494</a> \u00b7 <a href="https://farberparking.com" rel="noopener">farberparking.com</a></p></div></div>' +
-      '<p>Makers Air Valet, Hangar 19, Fort Lauderdale</p>' +
+      '<p>AirValet by Farber Parking \u00b7 Valet at Makers Air, Hangar 19, Fort Lauderdale</p>' +
       '<p class="foot-links"><button class="flink" type="button" data-open="info">Valet information</button>' +
       (p.terms_published && VALET_TERMS_URL ? '<a href="' + esc(VALET_TERMS_URL) + '">Valet Terms</a>' : '') +
       '<a href="sms.html">SMS program</a><a href="privacy.html">Privacy</a></p></footer></main>';
@@ -459,6 +609,7 @@
       note.textContent = RETURN === 'thanks' ? 'Thank you for your gratuity.' : 'No gratuity was charged.';
       var m0 = app.querySelector('main'); if (m0) m0.insertBefore(note, m0.firstChild); RETURN = null;
     }
+    var lb = app.querySelector('[data-landed]'); if (lb) lb.addEventListener('click', sendLanded);
     Array.prototype.forEach.call(app.querySelectorAll('[data-open]'), function (b) {
       b.addEventListener('click', function () { openSheet(b.getAttribute('data-open')); });
     });
@@ -473,29 +624,51 @@
   function chatFab(p, done) {
     var fab = document.getElementById('chatFab'), show = PREVIEW && p.chat_enabled && !done;
     if (!show) { if (fab) fab.remove(); return; }
-    if (fab) return;
+    if (fab) return fitFab();
     fab = document.createElement('button'); fab.type = 'button'; fab.id = 'chatFab'; fab.className = 'chat-fab';
     fab.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Chat with valet</span>';
+    fab.setAttribute('aria-label', 'Chat with valet');
     fab.addEventListener('click', function () { openSheet('chat'); });
     document.body.appendChild(fab);
+    fitFab();
   }
+  // Critic 12/09: with large text (200%) the wide button covered the car name. When it would take more
+  // than ~60% of the screen width, it becomes a round icon button (same label for VoiceOver).
+  function fitFab() {
+    var fab = document.getElementById('chatFab'); if (!fab) return;
+    // Re-check 3/4: on the return day the label covered "Return / <date>" on the first screen (SE, 15, Pro Max);
+    // on every phone it is the icon while the page is at the top, and the label comes back after 120 px of scroll.
+    var shortTop = window.scrollY < 120 && pass && (canLand(pass) || (h19ReturnDay(pass) && pass.status !== 'DELIVERED' && pass.status !== 'CUSTOMS_CONFIRMED'));
+    fab.classList.remove('compact');
+    // Re-check 2: at 375 pt the normal button is 51% wide, so the line is 62% (200% text is ~100%).
+    if (shortTop || fab.offsetWidth > window.innerWidth * 0.62) fab.classList.add('compact');
+  }
+  window.addEventListener('resize', fitFab);
+  var fabRaf = 0;
+  window.addEventListener('scroll', function () { if (!fabRaf) fabRaf = requestAnimationFrame(function () { fabRaf = 0; fitFab(); }); }, { passive: true });
   var QUICK = ['I landed', 'Running late', 'Where is my car?'];
 
   // ── Sheets ──
   function openSheet(kind) {
     lastFocus = document.activeElement;
-    form = { kind: kind, step: 1, ck: clientKey() };
+    form = kind === 'setreturn' ? { kind: 'return', step: 2, reason: 'NEW_DATE_TIME', set: true, ck: clientKey() } : { kind: kind, step: 1, ck: clientKey() };
     drawSheet();
     if (kind === 'chat') { loadChat(); chatTimer = setInterval(function () { if (!document.hidden) loadChat(); }, 15000); }  // ~40 calls/10 min, well under the server brake
     sheetBg.hidden = false;
+    setInert(true);
     document.documentElement.classList.add('sheet-open');   // the page behind does not scroll
     fitSheet();
     var f = sheet.querySelector('button, input, a'); if (f) f.focus();
+  }
+  // Critic 12/09: aria-modal alone did not keep Tab / Voice Control inside the sheet.
+  function setInert(on) {
+    ['app', 'hero', 'chatFab'].forEach(function (id) { var el = document.getElementById(id); if (el) { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); } });
   }
   function closeSheet() {
     if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
     document.documentElement.classList.remove('sheet-open');
     sheetBg.style.top = ''; sheetBg.style.height = '';
+    setInert(false);
     sheetBg.hidden = true; sheet.innerHTML = ''; sheet.classList.remove('is-chat'); if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
   // Owner 2026-11-18 ("o chat no iPhone não fecha"): position:fixed and vh follow the LAYOUT viewport, so
@@ -531,28 +704,35 @@
     var p = pass, h = '';
     sheet.classList.toggle('is-chat', form.kind === 'chat');
     if (form.kind === 'return') {
-      h = head('Change return');
+      h = head(form.set ? 'Set your return' : 'Change return');
       if (form.step === 1) {
         h += '<p class="muted">Now on file: ' + esc((fmtDate(p.return_date) || 'not set') + (fmtTime(p.return_time) ? ' · ' + fmtTime(p.return_time) : '')) + '. What changed?</p>';
         REASONS.forEach(function (r) { h += '<button class="choice" type="button" data-reason="' + r[0] + '">' + esc(r[1]) + '</button>'; });
       } else if (form.step === 2) {
-        h += '<div class="two"><label class="f">New date<input type="date" id="fDate" min="' + todayIso() + '" value="' + esc(form.date || '') + '" required></label>' +
+        h += '<div class="two"><label class="f">' + (form.set ? 'Return date' : 'New date') + '<input type="date" id="fDate" min="' + todayIso() + '" value="' + esc(form.date || '') + '" required></label>' +
           '<label class="f">Landing time <span class="muted">(optional)</span><input type="time" id="fTime" value="' + esc(form.time || '') + '"></label></div>';
-        if (form.reason === 'OTHER_CARRIER') h += '<label class="f">Airline or company<input type="text" id="fCarrier" maxlength="40" autocomplete="off" value="' + esc(form.carrier || '') + '"></label>';
+        if (form.reason === 'OTHER_CARRIER' || form.set) h += '<label class="f">' + (form.set ? 'Flying back with <span class="muted">(airline or company, optional)</span>' : 'Airline or company') + '<input type="text" id="fCarrier" maxlength="40" autocomplete="off" value="' + esc(form.carrier || '') + '"></label>';
+        // Set your return (critic 12/09): the reasons screen is skipped, so the two facts it carried live here.
+        if (form.set) h += '<label class="f-check"><input type="checkbox" id="fAfter"' + (form.after ? ' checked' : '') + '> Arriving after valet hours</label>';
         h += '<label class="f">Note <span class="muted">(optional)</span><textarea id="fNote" maxlength="280">' + esc(form.note || '') + '</textarea></label>' +
           (form.err ? '<p class="err" role="alert">' + esc(form.err) + '</p>' : '') +
-          '<div class="actions"><button class="btn quiet" type="button" data-back>Back</button><button class="btn primary" type="button" data-review>Review</button></div>';
+          '<div class="actions"><button class="btn quiet" type="button" ' + (form.set ? 'data-close>Cancel' : 'data-back>Back') + '</button><button class="btn primary" type="button" data-review>Review</button></div>';
       } else if (form.step === 3) {
         var reasonText = (REASONS.filter(function (r) { return r[0] === form.reason; })[0] || [])[1] || '';
-        h += '<div class="review"><strong>Please review</strong><br>' + esc(reasonText) + '<br>New return: ' + esc(fmtIsoDate(form.date)) + (form.time ? ' · ' + esc(fmtTime(form.time)) : '') +
-          (form.carrier ? '<br>With: ' + esc(form.carrier) : '') + (form.note ? '<br>Note: ' + esc(form.note) : '') + '</div>' +
-          '<p class="muted">This does not change your Makers Air flight. Our valet team will confirm.</p>' +
+        h += '<div class="review"><strong>Please review</strong><br>' + (form.set ? '' : esc(reasonText) + '<br>') + (form.set ? 'Your return: ' : 'New return: ') + esc(fmtIsoDate(form.date)) + (form.time ? ' · ' + esc(fmtTime(form.time)) : '') +
+          (form.carrier ? '<br>With: ' + esc(form.carrier) : '') + (form.set && form.after ? '<br>Arriving after valet hours' : '') + (form.note ? '<br>Note: ' + esc(form.note) : '') + '</div>' +
+          '<p class="muted">This only updates your car pickup with our valet team. It does not change your flight or reservation' +
+          (p.contacts && p.contacts.reservations_phone ? ' (Makers Air reservations: ' + esc(p.contacts.reservations_phone) + ')' : '') + '. Our valet team will confirm.</p>' +
           (form.err ? '<p class="err" role="alert">' + esc(form.err) + '</p>' : '') +
           '<div class="actions"><button class="btn quiet" type="button" data-edit>Edit</button><button class="btn primary" type="button" data-send' + (form.busy ? ' disabled' : '') + '>' + (form.busy ? 'Sending…' : 'Send request') + '</button></div>';
       } else {
-        h += '<div class="okbox"><strong>Request sent</strong><br>Our valet team has your update and will confirm shortly. Your current return stays on file until then.</div>' +
+        h += '<div class="okbox"><strong>Request sent</strong><br>Our valet team has your update and will confirm shortly.' + (form.set ? '' : ' Your current return stays on file until then.') + '</div>' +
           '<button class="btn primary" type="button" data-close>Done</button>';
       }
+    } else if (form.kind === 'photo') {
+      h = head('Your car') + (photoUrl ? '<img class="photo-full" src="' + photoUrl + '" alt="Your ' + (p.vehicle ? esc(niceVehicle(p.vehicle)) : 'car') + ', parked by our valet team" width="1200" height="672">' : '') +
+        '<p class="muted">Photo taken by our valet team when your car was parked.</p>' +
+        '<button class="btn primary" type="button" data-close>Done</button>';
     } else if (form.kind === 'wash') {
       h = head('Car wash');
       var lead = p.car_wash_lead_hours || 48;
@@ -573,10 +753,11 @@
       }
     } else if (form.kind === 'gratuity') {
       var chips = !!p.gratuity_checkout;
-      h = head('Gratuity') + '<p class="p0">' + esc(GRATUITY_COPY) + '</p>' +
+      // Re-check 3: the card already says GRATUITY_COPY; the sheet only says what to do next.
+      h = head('Gratuity') + '<p class="p0">' + (chips ? 'Choose an amount. Always optional.' : 'You choose the amount on the next page. Always optional.') + '</p>' +
         (chips ? gratuityLinks(p, '')
                : '<a class="btn primary" href="' + esc(p.gratuity_url) + '" target="_blank" rel="noopener noreferrer" data-grat>Continue to secure payment</a>') +
-        '<p class="muted">Secure payment by Stripe · Matt Solutions &amp; Services.' + (chips ? '' : ' You choose the amount.') + '</p>';
+        '<p class="muted">Secure payment by Stripe · Matt Solutions &amp; Services.</p>';
     } else if (form.kind === 'other') {
       var gco = p.gratuity_checkout || {};
       h = head('Other amount') + '<p class="p0">Enter any amount from ' + esc(money(gco.min || 1)) + ' to ' + esc(money(gco.max || 500)) + '.</p>' +
@@ -587,18 +768,18 @@
     } else if (form.kind === 'info') {
       // Facts only, from the existing settings (decision 10). No legal terms here.
       var ci = p.contacts || {}, hi = hoursText(p.valet_hours);
-      h = head('Valet information') + '<p class="p0">Our valet service is complimentary.</p>' +
+      h = head('Valet information') + '<p class="p0">Our valet service is complimentary. Farber Parking is the valet company at Makers Air: we do not handle flights or reservations.</p>' +
         (hi ? '<div class="info-row"><p class="k">Valet hours</p><p class="info-v">' + esc(hi) + '</p></div>' : '') +
         '<div class="info-row"><p class="k">Where</p><p class="info-v">Makers Air, Hangar 19, Fort Lauderdale</p></div>' +
         '<div class="info-row"><p class="k">Contact</p><p class="info-v"><a href="' + esc(tel(contactValet(p))) + '">Call valet ' + esc(contactValet(p)) + '</a></p>' +
           (ci.text_phone ? '<p class="info-v"><a href="' + esc(sms(ci.text_phone)) + '">Text ' + esc(ci.text_phone) + '</a></p>' : '') +
-          (ci.reservations_phone ? '<p class="info-v"><a href="' + esc(tel(ci.reservations_phone)) + '">Makers Air flights ' + esc(ci.reservations_phone) + '</a></p>' : '') + '</div>' +
+          (ci.reservations_phone ? '<p class="info-v"><a href="' + esc(tel(ci.reservations_phone)) + '">Makers Air reservations ' + esc(ci.reservations_phone) + '</a></p>' : '') + '</div>' +
         '<div class="info-row"><p class="k">Operated by</p><p class="info-v">Farber Parking \u00b7 <a href="tel:+15617740494">(561) 774-0494</a></p></div>' +
         '<button class="btn quiet" type="button" data-close>Close</button>';
     } else if (form.kind === 'chat') {
       // Owner 2026-11-19: "um chat bem real tipo text message, bem profissional" — a messages-app layout.
       var canSend = !!(form.draft && form.draft.trim()) && !form.busy;
-      h = '<div class="ch-head"><div class="ch-av" aria-hidden="true">MA</div><div class="ch-who"><h2 id="sheetTitle">Makers Air Valet</h2><p>Valet team \u00b7 Fort Lauderdale</p></div>' +
+      h = '<div class="ch-head"><div class="ch-av" aria-hidden="true">AV</div><div class="ch-who"><h2 id="sheetTitle">AirValet by Farber Parking</h2><p>Valet team \u00b7 Fort Lauderdale</p></div>' +
           '<button class="x" type="button" data-close aria-label="Close">\u2715</button></div>' +
         '<div class="ch-list" id="chatList" aria-live="polite">' + chatHtml() + '</div>' +
         (form.err ? '<p class="ch-err" role="alert">' + esc(form.err) + '</p>' : '') +
@@ -633,10 +814,15 @@
       if (form.reason === 'OTHER_CARRIER' && (!form.carrier || form.carrier.trim().length < 2)) { form.err = 'Please enter the airline or company.'; return drawSheet(); }
       form.err = null; form.step = 3; drawSheet();
     });
-    on('[data-send]', function () { sendRequest({ kind: 'RETURN_CHANGE', reason: form.reason, date: form.date, time: form.time || null, carrier: form.carrier || null, note: form.note || null }, 4); });
+    on('[data-send]', function () { sendRequest({ kind: 'RETURN_CHANGE', reason: form.reason, date: form.date, time: form.time || null, carrier: form.reason === 'OTHER_CARRIER' ? form.carrier : null, note: sendNote() }, 4); });
+    function sendNote() {
+      var n = (form.note || '').trim();
+      if (form.set && form.after && form.reason !== 'AFTER_HOURS') n = ('Arriving after valet hours. ' + n).trim();
+      return n ? n.slice(0, 280) : null;
+    }
     on('[data-wash]', function () { sendRequest({ kind: 'CAR_WASH' }, 9); });
     on('[data-chatsend]', sendChat);
-    on('[data-quick]', function (e) { var t = document.getElementById('chatText'); if (!t) return; t.value = e.currentTarget.getAttribute('data-quick'); form.draft = t.value; t.focus(); });
+    on('[data-quick]', function (e) { var t = document.getElementById('chatText'); if (!t) return; var q = e.currentTarget.getAttribute('data-quick'); t.value = q; form.draft = t.value; t.dispatchEvent(new Event('input')); if (q === 'I landed') return sendChat(); t.focus(); }); // input → Send button enabled (critic 12/09)
     // Other amount lives in a sheet: the 30 s refresh never wipes what the guest types.
     on('[data-tipother]', function (e) {
       var inp = document.getElementById('tipAmt'), gc = (pass && pass.gratuity_checkout) || {};
@@ -658,12 +844,16 @@
   function keep() {
     var d = document.getElementById('fDate'), t = document.getElementById('fTime'), c = document.getElementById('fCarrier'), n = document.getElementById('fNote');
     if (d) form.date = d.value; if (t) form.time = t.value; if (c) form.carrier = c.value; if (n) form.note = n.value;
+    var a = document.getElementById('fAfter'); if (a) form.after = a.checked;
+    // Set your return: the reason follows what the guest filled in. The server keeps the carrier only with
+    // OTHER_CARRIER, so with both the airline wins and "after valet hours" rides in the note.
+    if (form.set) form.reason = (form.carrier && form.carrier.trim()) ? 'OTHER_CARRIER' : form.after ? 'AFTER_HOURS' : 'NEW_DATE_TIME';
   }
 
   // ── Valet chat (no SMS for the passenger's messages) ──
   var chatMsgs = [], chatTimer = null;
   function chatHtml() {
-    var intro = '<p class="ch-intro">Messages with the Makers Air Valet team. Our replies also arrive by text message.</p>';
+    var intro = '<p class="ch-intro">Messages with the AirValet team (Farber Parking). Our replies also arrive by text message.</p>';
     if (!chatMsgs.length) return intro + '<p class="ch-intro">Send us a message about your car or your return. We usually reply quickly during valet hours.</p>';
     var now = new Date(), out = intro, prevT = 0, prevFrom = '', lastMe = -1;
     chatMsgs.forEach(function (m, i) { if (m.from === 'guest') lastMe = i; });
@@ -676,12 +866,22 @@
       }
       var me = m.from === 'guest', next = chatMsgs[i + 1];
       var tail = !next || (next.from === 'guest') !== me || (new Date(next.at).getTime() - ms > 15 * 60000);
-      out += '<div class="bub ' + (me ? 'me' : 'them') + (tail ? ' tail' : '') + (prevFrom && prevFrom !== m.from ? ' turn' : '') + '">' + esc(m.body) + '</div>';
-      if (i === lastMe && i === chatMsgs.length - 1) out += '<p class="ch-status">Delivered</p>';
+      out += '<div class="bub ' + (me ? 'me' : 'them') + (tail ? ' tail' : '') + (prevFrom && prevFrom !== m.from ? ' turn' : '') + '">' + esc(me ? m.body : noName(m.body)) + '</div>';
+      if (i === lastMe && i === chatMsgs.length - 1) out += '<p class="ch-status">Sent</p>';
       prevT = ms || prevT; prevFrom = m.from;
     });
     if (form.busy) out += '<p class="ch-status">Sending\u2026</p>';
     return out;
+  }
+  // Re-check 3 (owner rule 12/08: never the guest's name): older team replies said "Hi John," /
+  // "Welcome back John!" / "Thank you John!". On screen the name after a greeting is dropped
+  // ("Hi, …", "Welcome back!"), and so is the first name the API may still send (until 20261176).
+  var GREET_NAME = /\b(Hi|Hello|Hey|Dear|Welcome back|Welcome|Thank you|Thanks|Bom dia|Boa tarde|Boa noite|Olá|Oi)(,?)\s+[A-ZÀ-Þ][a-zß-ÿ'’-]+(?:\s+[A-ZÀ-Þ][a-zß-ÿ'’-]+)?(?=\s*[,!.:?;]|\s*$)/g;
+  function noName(body) {
+    var t = String(body || '').replace(GREET_NAME, '$1');
+    var fn = pass && pass.first_name ? String(pass.first_name).trim() : '';
+    if (fn.length >= 2) t = t.replace(new RegExp('\\s*\\b' + fn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi'), '');
+    return t.replace(/(^|:)\s*[,;]\s*/g, '$1 ').replace(/^\s+/, '');   // "John, your car…" → "your car…"
   }
   async function loadChat() {
     try {
@@ -709,7 +909,7 @@
       var res = r.data && r.data.result;
       if (r.data && r.data.state === 'expired') { closeSheet(); return load(); }
       if (r.status === 429 || res === 'LIMITED') form.err = 'Too many messages. Please wait a little or call our valet team.';
-      else if (res === 'OK') { form.draft = ''; form.ck = clientKey(); form.ckText = null; await loadChat(); }
+      else if (res === 'OK') { form.draft = ''; form.ck = clientKey(); form.ckText = null; if (text === 'I landed' && pass && canLand(pass)) { markLanded(); render(); } await loadChat(); }
       else if (res === 'UNAVAILABLE') form.err = 'Chat is not available right now. Please call our valet team.';
       else form.err = 'Could not send. Please try again.';
     } catch (e) { form.busy = false; form.err = 'No connection. Your message was not sent yet; please try again.'; }
@@ -745,6 +945,9 @@
   // A different link opened in the same tab: show that pass, never the previous one.
   window.addEventListener('hashchange', function () {
     TOKEN = tokenFromUrl(); pass = null; chatMsgs = []; lastOk = null;
+    // Critic 12/09 (also on main): the previous car's photo stayed when the hash switched to another pass.
+    if (photoUrl) { try { URL.revokeObjectURL(photoUrl); } catch (e) { /* ignore */ } }
+    photoUrl = null; photoTried = false; photoFailed = false;
     if (!sheetBg.hidden) closeSheet();
     setHero(null);  // never keep the previous guest's name on screen
     app.innerHTML = '<div class="center"><p class="muted">Loading your valet pass…</p></div>';

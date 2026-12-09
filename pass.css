@@ -1,4 +1,4 @@
-/* Makers Air Valet passenger page (pass.html). Identity: Makers Air
+/* AirValet by Farber Parking passenger page (pass.html). Was Makers Air
    Concept C (approved 2026-10-11, ported 2026-10-27): navy hero with the
    Grand Caravan flight band, white cards, gold accent, Sora + Inter
    (self-hosted). Mobile-first, 44px targets, left-aligned text, reduced
@@ -6,22 +6,24 @@
 @font-face{font-family:Sora;font-style:normal;font-weight:600 800;font-display:swap;src:url(assets/fonts/sora-latin-v17.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Inter;font-style:normal;font-weight:400 700;font-display:swap;src:url(assets/fonts/inter-latin-v20.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
-  --navy:#061433;--navy2:#0B2547;--blue:#1557E0;--gold:#FFC547;--accent:#E8A93B;--accent-soft:rgba(232,169,59,.14);--brass:#C79A2B;--green:#0E6A4C;
-  --ink:#0B1A33;--mu:#5A6B8C;--soft:#EEF2F8;--bg:#F4F6FB;--line:#E1E7F2;--card:#FFFFFF;
+  /* AirValet by Farber Parking (rebrand 2026-12-08): Preto Farber #0E0E0D, ivory #F6F4EF, champagne #D6C49A (#8A7138/#7A6430 on light). */
+  --navy:#0E0E0D;--navy2:#1A1A18;--blue:#0E0E0D;--gold:#D6C49A;--accent:#8A7138;--accent-soft:rgba(214,196,154,.22);--brass:#A88F5A;--green:#0E6A4C;
+  --link:#7A6430;
+  --ink:#0E0E0D;--mu:#625F57;--soft:#EFECE4;--bg:#F6F4EF;--line:#E4DFD3;--card:#FFFFFF;--on-navy:#fff;
   --amber-bg:#FFF4D6;--amber-ink:#6B4300;--ok-bg:#E9F7F0;--ok-ink:#11744D;
-  --shadow:0 14px 34px -20px rgba(11,37,71,.45);
+  --shadow:0 14px 34px -20px rgba(14,14,13,.4);
 }
 *{box-sizing:border-box}
 html{font-size:17px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,.display{font-family:Sora,Inter,-apple-system,sans-serif}
-a{color:var(--blue)}
+a{color:var(--link)}
 button,a.btn{font:inherit}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .wrap{max-width:28rem;margin:0 auto}
 
 /* Hero: static markup (pass.html), animated once per page load */
-.hero{position:relative;overflow:hidden;background:linear-gradient(165deg,#061433 0%,#0B2547 55%,#16407A 100%);color:#fff;text-align:center;
+.hero{position:relative;overflow:hidden;background:radial-gradient(90% 70% at 88% 18%,rgba(214,196,154,.09),transparent 62%),linear-gradient(165deg,#0E0E0D 0%,#181816 60%,#2A2722 100%);color:#fff;text-align:center;
   padding:calc(1.6rem + env(safe-area-inset-top)) 1.2rem 3.9rem}
 .hero::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-1px;height:3.4rem;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
 .stars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 20% 30%,rgba(255,255,255,.5),transparent),radial-gradient(1px 1px at 70% 20%,rgba(255,255,255,.35),transparent),radial-gradient(1px 1px at 85% 55%,rgba(255,255,255,.3),transparent),radial-gradient(1.5px 1.5px at 40% 65%,rgba(255,197,71,.35),transparent);opacity:.8}
@@ -30,7 +32,7 @@ button,a.btn{font:inherit}
 .route{position:absolute;inset:0;width:390px;height:96px;overflow:visible}
 .route .trail{fill:none;stroke:rgba(255,255,255,.28);stroke-width:1.4;stroke-dasharray:2 7;stroke-linecap:round}
 .route .glow{fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:0 1000;opacity:.9}
-.plane{position:absolute;left:0;top:0;width:112px;height:41px;color:#fff;--plane-win:#0B2547;opacity:0;
+.plane{position:absolute;left:0;top:0;width:112px;height:41px;color:#fff;--plane-win:#181816;opacity:0;
   offset-path:path("M -130 62 C -10 62, 110 54, 215 56 S 390 42, 540 36");offset-rotate:auto;offset-distance:0%}
 .plane svg,.fw-plane svg{display:block;width:100%;height:100%;overflow:visible}
 .plane .b,.fw-plane .b{fill:currentColor}.plane .d,.fw-plane .d{fill:currentColor;fill-opacity:.6}
@@ -41,35 +43,58 @@ button,a.btn{font:inherit}
 .plane.plane3d{width:150px;height:66px;offset-path:path("M -130 90 C -20 90, 100 84, 200 62 S 380 16, 540 0")}
 /* Floating chat button + quick messages (owner preview 2026-11-10) */
 .chat-fab{position:fixed;right:1rem;bottom:calc(1.1rem + env(safe-area-inset-bottom));z-index:15;display:flex;align-items:center;gap:.5rem;min-height:3.1rem;
-  padding:0 1.15rem 0 .95rem;border:0;border-radius:999px;background:var(--navy);color:#fff;font:700 .95rem Sora,Inter,sans-serif;
-  box-shadow:0 12px 26px -10px rgba(6,20,51,.6);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  padding:0 1.15rem 0 .95rem;border:0;border-radius:999px;background:var(--navy);color:var(--on-navy);font:700 .95rem Sora,Inter,sans-serif;
+  box-shadow:0 12px 26px -10px rgba(14,14,13,.6);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .chat-fab svg{width:1.35rem;height:1.35rem;fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round}
 .quick{display:flex;gap:.45rem;flex-wrap:wrap}
-.quick button{min-height:2.5rem;padding:0 .9rem;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--navy);font:600 .9rem Inter,sans-serif;cursor:pointer}
+.quick button{min-height:2.5rem;padding:0 .9rem;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--navy);font:600 .9rem Inter,sans-serif;cursor:pointer}
 .plane.plane3d svg{display:none}
-.plane.plane3d .p3d{display:block;width:100%;height:100%;object-fit:contain;filter:brightness(1.06) contrast(.86) saturate(.88) drop-shadow(0 4px 10px rgba(0,0,0,.18))}
+/* Polish 12/09 (owner: "o avião fica… deixar mais fancy"): on the Preto Farber hero the cool white Caravan read as a
+   cut-out. Warm late-sun grade, a fine ivory rim so the edge is clean on black, a real shadow below, and a slow
+   sun glint across the fuselage (masked by the same image: no new bytes). */
+.plane.plane3d .p3d{display:block;width:100%;height:100%;object-fit:contain;
+  filter:sepia(.07) saturate(.92) contrast(1.03) brightness(.99) drop-shadow(0 0 .6px rgba(246,244,239,.55)) drop-shadow(0 9px 12px rgba(0,0,0,.55))}
+.plane.plane3d .p3d-t{position:absolute;inset:0;transform-origin:55% 70%}
+.plane.plane3d .glint{position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:linear-gradient(104deg,transparent 38%,rgba(255,248,230,0) 42%,rgba(255,248,230,.5) 50%,rgba(255,248,230,0) 58%,transparent 62%) 120% 0/260% 100% no-repeat;
+  /* only the upper (white) fuselage and wing catch the sun: the dark belly stays dark */
+  -webkit-mask:url(/assets/makers-caravan-3d.webp) center/contain no-repeat,linear-gradient(#000 52%,transparent 66%);-webkit-mask-composite:source-in;
+  mask:url(/assets/makers-caravan-3d.webp) center/contain no-repeat,linear-gradient(#000 52%,transparent 66%);mask-composite:intersect;mix-blend-mode:screen}
 /* 3D flight (owner 2026-11-10: "only flies straight"): climbs in nose-up and levels off, then floats gently
    with the propeller turning; on delivery it pitches up and climbs away. Pitch only — the path stays the same. */
 .plane.plane3d .p3d-w{position:absolute;inset:0;transform-origin:55% 70%}
 .plane.plane3d .prop3d{position:absolute;left:94.2%;top:47%;width:4%;height:42%;border-radius:50%;
   background:radial-gradient(ellipse at center,rgba(255,255,255,.55) 0%,rgba(255,255,255,.18) 55%,transparent 72%);opacity:0}
-.hero.go .plane.plane3d .p3d-w{animation:p3dIn 5.8s cubic-bezier(.45,.05,.25,1) .3s both,p3dFloat 3.4s ease-in-out 6.1s infinite}
+.hero.go .plane.plane3d .p3d-w{animation:p3dIn 5.8s cubic-bezier(.45,.05,.25,1) .3s both,p3dBob 5.2s ease-in-out 6.1s infinite}
+/* Two slow, unsynced motions (bob 5.2 s, pitch 7.3 s) read as air, not as a loop. */
+.hero.go .plane.plane3d .p3d-t{animation:p3dPitch 7.3s ease-in-out 6.1s infinite}
+/* Glint: once as it levels off, then every 14 s. */
+.hero.go .plane.plane3d .glint{animation:p3dGlint 14s ease-in-out 5.4s infinite}
 .hero.go .plane.plane3d .prop3d{opacity:1;animation:p3dProp .14s linear infinite}
 .hero.go.done .plane.plane3d .p3d-w{animation:p3dOut 6.5s cubic-bezier(.5,0,.2,1) .4s both}
 @keyframes p3dIn{0%{transform:rotate(-11deg) scale(.86)}45%{transform:rotate(-6deg) scale(.95)}80%{transform:rotate(-1.5deg) scale(1)}100%{transform:rotate(0) scale(1)}}
-@keyframes p3dFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-1.2deg)}}
+@keyframes p3dBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@keyframes p3dPitch{0%,100%{transform:rotate(0)}35%{transform:rotate(-.9deg)}70%{transform:rotate(.4deg)}}
+@keyframes p3dGlint{0%{opacity:0;background-position:120% 0}3%{opacity:1}16%{opacity:1;background-position:-20% 0}19%,100%{opacity:0;background-position:-20% 0}}
 @keyframes p3dOut{0%{transform:rotate(0) scale(1)}25%{transform:rotate(-9deg) scale(1)}100%{transform:rotate(-15deg) scale(.62)}}
 /* Return day: comes down to land — descending line, nose slightly down, flares level at the end */
 .hero.landing .plane.plane3d{offset-path:path("M -130 0 C -30 0, 80 18, 170 50 S 330 76, 540 78")}
-.hero.go.landing .plane.plane3d .p3d-w{animation:p3dLand 5.8s cubic-bezier(.45,.05,.25,1) .3s both,p3dFloat 3.4s ease-in-out 6.1s infinite}
+.hero.go.landing .plane.plane3d .p3d-w{animation:p3dLand 5.8s cubic-bezier(.45,.05,.25,1) .3s both,p3dBob 5.2s ease-in-out 6.1s infinite}
 @keyframes p3dLand{0%{transform:rotate(4deg) scale(.86)}55%{transform:rotate(1deg) scale(.96)}85%{transform:rotate(-5deg) scale(1)}100%{transform:rotate(-4deg) scale(1)}}
 @keyframes p3dProp{0%{transform:scaleY(1)}50%{transform:scaleY(.35)}100%{transform:scaleY(1)}}
-@media (prefers-reduced-motion: reduce){.hero.go .plane.plane3d .p3d-w,.hero.go .plane.plane3d .prop3d{animation:none}}
+/* Reduced motion (critic 12/09: the landing/departure rules out-ranked the old one): the Caravan just sits on the line. */
+@media (prefers-reduced-motion: reduce){
+  .hero.go .plane.plane3d .p3d-w,.hero.go.landing .plane.plane3d .p3d-w,.hero.go.done .plane.plane3d .p3d-w,
+  .hero.go .plane.plane3d .p3d-t,.hero.go .plane.plane3d .prop3d,.hero.go .plane.plane3d .glint{animation:none!important;transform:none}
+  .hero.go .plane.plane3d .prop3d{opacity:.6}
+}
 .nav-g{fill:#3DDC84}.beacon{fill:#FF5A5A}.strobe{fill:#fff;opacity:0}
 .fw-plane .l,.fw-plane .lt{display:none}
 .hello{position:relative;z-index:3;margin:.2rem 0 0;font:800 1.75rem/1.12 Sora,Inter,sans-serif;letter-spacing:-.01em;overflow-wrap:anywhere}
-.hello-sub{position:relative;z-index:3;margin:.35rem 0 0;font-size:.95rem;color:#A9BBD9}
-.hello[hidden],.hello-sub[hidden]{display:none}
+.hello-sub{position:relative;z-index:3;margin:.35rem 0 0;font-size:.95rem;color:#CFC8B8}
+/* Critic 12/09 (CLS 0.057): the heading keeps its space while hidden, so showing it moves nothing */
+.hello[hidden],.hello-sub[hidden]{display:block;visibility:hidden}
+.hello:empty{min-height:1.12em}.hello-sub:empty{min-height:1.5em}
 /* the flight: starts once the first pass is known (.go), departs on DELIVERED (.done) */
 .hero.go .plane{opacity:1;animation:fly 5.8s cubic-bezier(.45,.05,.25,1) .3s both}
 .hero.go .route .glow{animation:trace 5.8s cubic-bezier(.45,.05,.25,1) .3s both}
@@ -96,7 +121,8 @@ button,a.btn{font:inherit}
   .hero.go.done .plane{opacity:0}
   .hero.go .route .glow{animation:none;stroke-dasharray:none;opacity:.35}
 }
-main{position:relative;z-index:4;padding:0 1rem 2.4rem;margin-top:-2.6rem;display:flex;flex-direction:column;gap:.75rem}
+/* Critic 12/09 (A2P): the fixed Chat button must never cover the SMS program / Privacy links at the bottom. */
+main{position:relative;z-index:4;padding:0 1rem calc(6rem + env(safe-area-inset-bottom));margin-top:-2.6rem;display:flex;flex-direction:column;gap:.75rem}
 
 /* The pass: ticket card + details card */
 .pass{display:flex;flex-direction:column;gap:.75rem}
@@ -107,7 +133,7 @@ main{position:relative;z-index:4;padding:0 1rem 2.4rem;margin-top:-2.6rem;displa
 .pass-status{display:inline-flex;align-items:center;gap:.5rem;margin:.65rem 0 0;border-radius:999px;padding:.42rem .95rem;font:700 .95rem/1.2 Inter,sans-serif;background:var(--ok-bg);color:var(--ok-ink)}
 .pass-status i{width:.5rem;height:.5rem;border-radius:50%;background:currentColor;flex:none}
 .tone-ready .pass-status{background:#FFF3D6;color:#7A4A00}
-.tone-customs .pass-status,.tone-returning .pass-status{background:#E6EEFF;color:#123E8C}
+.tone-customs .pass-status,.tone-returning .pass-status{background:#F1ECE0;color:#4A3F26}
 .pass-line{margin:.6rem auto 0;font-size:.98rem;line-height:1.45;color:var(--ink);max-width:22rem}
 .tl{display:flex;justify-content:space-between;position:relative;list-style:none;margin:1rem .2rem .1rem;padding:0}
 .tl::before{content:"";position:absolute;left:1.9rem;right:1.9rem;top:.6rem;height:2px;background:var(--line)}
@@ -125,7 +151,7 @@ main{position:relative;z-index:4;padding:0 1rem 2.4rem;margin-top:-2.6rem;displa
 .v{margin:.2rem 0 0;font-family:Sora,Inter,sans-serif;font-size:1.25rem;font-weight:700;line-height:1.2;color:var(--navy2)}
 .v-soft{font-family:Inter,sans-serif;font-size:.95rem;font-weight:500;color:var(--mu)}
 .v2{margin:.1rem 0 0;font-size:.95rem;font-weight:600;color:var(--ink)}
-.link{margin-top:.55rem;padding:.35rem 0;min-height:2.75rem;border:0;background:none;color:var(--blue);font-weight:600;font-size:.95rem;cursor:pointer;text-align:left}
+.link{margin-top:.55rem;padding:.35rem 0;min-height:2.75rem;border:0;background:none;color:var(--link);font-weight:600;font-size:.95rem;cursor:pointer;text-align:left}
 .howto{margin:1rem 0 0;padding-top:1rem;border-top:1px solid var(--soft)}
 .steps[hidden]{display:none}
 .steps{margin:.2rem 0 .2rem;padding:0;list-style:none;counter-reset:s}
@@ -133,7 +159,7 @@ main{position:relative;z-index:4;padding:0 1rem 2.4rem;margin-top:-2.6rem;displa
 .steps li::before{content:counter(s);position:absolute;left:0;top:0;width:1.45rem;height:1.45rem;border-radius:50%;background:var(--soft);color:var(--navy);font-size:.8rem;font-weight:700;display:grid;place-items:center}
 .steps li:not(:last-child)::after{content:"";position:absolute;left:.7rem;top:1.55rem;bottom:.15rem;width:1px;background:var(--line)}
 .steps li:last-child{padding-bottom:0}
-.steps li:last-child::before{background:var(--navy);color:#fff}
+.steps li:last-child::before{background:var(--navy);color:var(--on-navy)}
 .pass-ticket{margin:1rem 0 0;padding-top:.8rem;border-top:1px solid var(--soft);font-size:.82rem;color:var(--mu)}
 .pass-ticket strong{color:var(--ink);font-weight:600;letter-spacing:.02em}
 .pending{margin:.9rem 0 0;background:var(--amber-bg);color:var(--amber-ink);border-radius:.8rem;padding:.65rem .8rem;font-size:.92rem}
@@ -147,8 +173,8 @@ main{position:relative;z-index:4;padding:0 1rem 2.4rem;margin-top:-2.6rem;displa
 
 /* Actions */
 .btn{white-space:nowrap;min-height:2.75rem;border-radius:.95rem;border:0;padding:0 1rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-.btn.primary{background:var(--navy);color:#fff;width:100%;min-height:3.3rem;font-size:1.02rem}
-.btn.outline{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.btn.primary{background:var(--navy);color:var(--on-navy);width:100%;min-height:3.3rem;font-size:1.02rem}
+.btn.outline{background:var(--card);color:var(--blue);border:1.5px solid var(--blue)}
 .btn.quiet{background:var(--soft);color:var(--navy)}
 .btn.brass{width:100%;min-height:3.3rem;margin-top:1rem;background:var(--gold);color:var(--navy);font-size:1.02rem}
 .btn.brass.solo{margin-top:0}
@@ -172,7 +198,7 @@ footer p{margin:0}
 .operator{display:flex;align-items:center;gap:.75rem;margin-bottom:.5rem}
 .operator img{width:2.75rem;height:2.75rem;flex:none;border-radius:50%}
 .operator p{font-size:.85rem;color:var(--ink)}
-.operator a{color:var(--blue);font-weight:600}
+.operator a{color:var(--link);font-weight:600}
 footer a{color:var(--mu)}
 .p0{margin:0}
 .mt{margin-top:.4rem}
@@ -182,25 +208,25 @@ footer a{color:var(--mu)}
 .msg p{margin:0;padding:.6rem .8rem;border-radius:1rem;font-size:1rem;line-height:1.4;white-space:pre-wrap;word-break:break-word}
 .msg span{font-size:.72rem;color:var(--mu);padding:0 .3rem}
 .msg.me{align-self:flex-end;align-items:flex-end}
-.msg.me p{background:var(--navy);color:#fff;border-bottom-right-radius:.35rem}
+.msg.me p{background:var(--navy);color:var(--on-navy);border-bottom-right-radius:.35rem}
 .msg.them{align-self:flex-start}
 .msg.them p{background:var(--soft);color:var(--ink);border-bottom-left-radius:.35rem}
 .sr{position:absolute;left:-9999px}
 .center{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;text-align:center;padding:2rem 1.2rem}
 .center h2{margin:0;font-size:1.3rem}
 /* Bottom sheet */
-.sheet-bg{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;background:rgba(1,21,50,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet-bg{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;background:rgba(14,14,13,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
 .sheet-bg[hidden]{display:none}
 /* 2026-11-18: sheet sized to the visible area (pass.js fitSheet), ✕ header pinned, page behind locked */
 html.sheet-open{overflow:hidden}
-.sheet{width:100%;max-width:30rem;max-height:92%;overflow:auto;overscroll-behavior:contain;background:#fff;border-radius:1.5rem 1.5rem 0 0;padding:1.3rem 1.2rem calc(1.6rem + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:.85rem;animation:up .22s ease-out}
+.sheet{width:100%;max-width:30rem;max-height:92%;overflow:auto;overscroll-behavior:contain;background:var(--card);border-radius:1.5rem 1.5rem 0 0;padding:1.3rem 1.2rem calc(1.6rem + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:.85rem;animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
-.sheet .head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;position:sticky;top:-1.3rem;z-index:1;margin-top:-1.3rem;padding-top:1.3rem;background:#fff}
+.sheet .head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;position:sticky;top:-1.3rem;z-index:1;margin-top:-1.3rem;padding-top:1.3rem;background:var(--card)}
 .sheet h2{margin:0;font-size:1.3rem}
 .x{width:2.75rem;height:2.75rem;border-radius:50%;border:0;background:var(--soft);color:var(--navy);font-size:1.05rem;cursor:pointer;flex:none}
-.choice{min-height:3.3rem;border-radius:.9rem;border:1.5px solid var(--line);background:#fff;text-align:left;padding:0 1rem;font-weight:600;font-size:1rem;color:var(--ink);cursor:pointer}
+.choice{min-height:3.3rem;border-radius:.9rem;border:1.5px solid var(--line);background:var(--card);text-align:left;padding:0 1rem;font-weight:600;font-size:1rem;color:var(--ink);cursor:pointer}
 label.f{display:flex;flex-direction:column;gap:.35rem;font-size:.9rem;font-weight:600}
-label.f input,label.f textarea{min-height:3rem;border-radius:.8rem;border:1.5px solid var(--line);padding:.6rem .8rem;font:inherit;font-size:1rem;color:var(--ink);background:#fff;width:100%}
+label.f input,label.f textarea{min-height:3rem;border-radius:.8rem;border:1.5px solid var(--line);padding:.6rem .8rem;font:inherit;font-size:1rem;color:var(--ink);background:var(--card);width:100%}
 label.f textarea{min-height:5rem;resize:vertical}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;align-items:end}
 /* Owner 2026-11-19 (iPhone photo: Landing time ran off the screen): iOS date/time inputs keep a native min-width
@@ -244,10 +270,10 @@ header.top h1,.pass-car,.v{overflow-wrap:anywhere}
 .grat-t{margin:0;font-family:Sora,Inter,sans-serif;font-size:1.1rem;font-weight:700;color:var(--navy)}
 .grat-copy{margin:.35rem 0 .9rem;font-size:.98rem;line-height:1.5;color:var(--ink)}
 .grat .fine{margin-top:.6rem}
-.btn.grat-btn{width:100%;min-height:3.1rem;background:#fff;color:var(--navy);border:1.5px solid var(--navy);font-size:1rem}
+.btn.grat-btn{width:100%;min-height:3.1rem;background:var(--card);color:var(--navy);border:1.5px solid var(--navy);font-size:1rem}
 /* $5 $10 $20 / $40 $50 Other: two rows of three on the iPhone */
 .grat-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
-.chip{min-height:3.25rem;border-radius:.9rem;border:1.5px solid var(--line);background:#fff;color:var(--navy);font-family:Sora,Inter,sans-serif;font-weight:700;font-size:1.08rem;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.chip{min-height:3.25rem;border-radius:.9rem;border:1.5px solid var(--line);background:var(--card);color:var(--navy);font-family:Sora,Inter,sans-serif;font-weight:700;font-size:1.08rem;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
 .chip:active{background:var(--soft);border-color:var(--gold)}
 .chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .chip:disabled{opacity:.6;cursor:default}
@@ -275,7 +301,7 @@ footer a,footer .flink{display:inline-flex;align-items:center;min-height:44px;pa
 .tc-top{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
 .tc-top .pass-status{margin:0;padding:.34rem .8rem;font-size:.88rem}
 .pass-car{margin:.7rem 0 0;font-size:1.35rem;line-height:1.25;letter-spacing:-.005em}
-.pass-line{margin:.45rem 0 0;max-width:none;font-size:1rem;line-height:1.5;color:#33415C}
+.pass-line{margin:.45rem 0 0;max-width:none;font-size:1rem;line-height:1.5;color:#2E2D29}
 .keychip{display:inline-flex;align-items:center;gap:.45rem;margin:.8rem 0 0;padding:.4rem .8rem;border-radius:999px;background:var(--ok-bg);color:var(--ok-ink);font:600 .9rem/1.2 Inter,sans-serif}
 .keychip svg{width:1.05rem;height:1.05rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .callout{margin:.8rem 0 0;padding:.75rem .9rem;border-radius:.85rem;background:var(--amber-bg);color:var(--amber-ink);border-left:3px solid var(--accent);font-size:.95rem;line-height:1.45}
@@ -292,18 +318,18 @@ main{gap:.9rem}
 .bp-top{padding:1.2rem 1.25rem 1.15rem}
 .bp-status{display:flex;align-items:center;gap:.55rem;margin:0;font:700 1.02rem/1.2 Sora,Inter,sans-serif;color:var(--navy2)}
 .bp-mark{width:.7rem;height:.7rem;border-radius:.2rem;background:currentColor;flex:none}
-.tone-parked .bp-status{color:#1B3B6F}
+.tone-parked .bp-status{color:#2E2D29}
 .tone-ready .bp-status,.tone-done .bp-status{color:#11744D}
-.tone-customs .bp-status,.tone-returning .bp-status{color:#123E8C}
+.tone-customs .bp-status,.tone-returning .bp-status{color:#6B5728}
 .bp.is-day .bp-status{color:#8A5A00}
 .bp-car{margin:.55rem 0 0;font:700 1.45rem/1.2 Sora,Inter,sans-serif;letter-spacing:-.01em;color:var(--ink)}
-.bp-line{margin:.5rem 0 0;font-size:1rem;line-height:1.5;color:#33415C}
-.bp-sign{margin:.7rem 0 0;font:600 .9rem/1.3 Sora,Inter,sans-serif;color:#8A6416}
+.bp-line{margin:.5rem 0 0;font-size:1rem;line-height:1.5;color:#2E2D29}
+.bp-sign{margin:.7rem 0 0;font:600 .9rem/1.3 Sora,Inter,sans-serif;color:#7A6430}
 .bp-steps{margin:.55rem 0 0;padding:0;list-style:none;counter-reset:s}
 .bp-steps li{counter-increment:s;position:relative;padding:.1rem 0 .55rem 2.1rem;font-size:1.02rem;line-height:1.4;color:var(--ink)}
 .bp-steps li::before{content:counter(s);position:absolute;left:0;top:.05rem;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--soft);color:var(--navy);font:700 .82rem/1.5rem Inter,sans-serif;text-align:center}
 .bp-steps li:last-child{padding-bottom:0;font-weight:600}
-.bp-steps li:last-child::before{background:var(--navy);color:#fff}
+.bp-steps li:last-child::before{background:var(--navy);color:var(--on-navy)}
 .bp-warn{margin:.85rem 0 0;padding:.7rem .85rem;border-radius:.75rem;background:var(--amber-bg);color:var(--amber-ink);font-size:.94rem;line-height:1.45}
 .bp .tl{margin:1.15rem .1rem 0}
 .tl-n3 li{width:5.2rem}
@@ -316,11 +342,14 @@ main{gap:.9rem}
 .bp-grid{display:grid;grid-template-columns:1fr 1fr;gap:.95rem 1rem}
 .bp-grid .v{font-size:1.15rem}
 .bp-grid .link{min-height:2.75rem;margin-top:.15rem}
+/* Owner 2026-12-08: "Set your return date" when no return is on file */
+.bp-set{margin-top:1rem}
+.bp-set-why{margin:.45rem 0 0;text-align:center}
 /* Gratuity: one calm section, brass rule on the left, never a colored banner */
 .tip{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:1.1rem;padding:1.05rem 1.2rem 1.1rem}
 .tip-t{margin:0;font:700 1.08rem/1.3 Sora,Inter,sans-serif;color:var(--navy)}
-.tip-c{margin:.3rem 0 .85rem;font-size:.96rem;line-height:1.5;color:#33415C}
-.btn.tip-btn{width:100%;min-height:3rem;background:#fff;color:#6B4E12;border:1.5px solid var(--brass);font-size:1rem}
+.tip-c{margin:.3rem 0 .85rem;font-size:.96rem;line-height:1.5;color:#2E2D29}
+.btn.tip-btn{width:100%;min-height:3rem;background:var(--card);color:#6B5728;border:1.5px solid var(--brass);font-size:1rem}
 .tip .grat-chips .chip{border-color:#E3CF9F}
 .tip-fine{margin:.6rem 0 0;font-size:.82rem;color:var(--mu)}
 .info{padding:.2rem .2rem 0}
@@ -329,22 +358,22 @@ main{gap:.9rem}
 .foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:.35rem 1rem}
 
 /* ── v3b: less "AI look" — flat, printed-ticket feel (2026-11-06) ── */
-.hero{background:#061433}
+.hero{background:#0E0E0D}
 .stars{display:none}
 .hero::after{border-radius:0;height:2.6rem}
 .route .glow{display:none}
 .route .trail{stroke:rgba(255,255,255,.35)}
-.bp{border-radius:.6rem;box-shadow:none;border:1px solid #CDD6E4}
-.bp-perf::before,.bp-perf::after{border-color:#CDD6E4}
-.bp-perf{border-top-color:#CDD6E4}
-.bp-stub{background:#fff}
+.bp{border-radius:.6rem;box-shadow:none;border:1px solid #DDD6C6}
+.bp-perf::before,.bp-perf::after{border-color:#DDD6C6}
+.bp-perf{border-top-color:#DDD6C6}
+.bp-stub{background:var(--card)}
 .bp-status{font-size:.98rem}
 .bp-steps li{padding-left:1.5rem}
 .bp-steps li::before{content:counter(s) ".";width:auto;height:auto;border-radius:0;background:none;color:var(--ink);font:700 1.02rem/1.4 Inter,sans-serif;text-align:left;top:.1rem}
 .bp-steps li:last-child::before{background:none;color:var(--ink)}
 .bp-warn{border-radius:.4rem;border:1px solid #EAD49A}
 .tl .now .dot{box-shadow:none}
-.tip{border-radius:.6rem;border:1px solid #CDD6E4;border-left:1px solid #CDD6E4;box-shadow:none;background:#fff}
+.tip{border-radius:.6rem;border:1px solid #DDD6C6;border-left:1px solid #DDD6C6;box-shadow:none;background:var(--card)}
 .tip-t span{font-weight:500;color:var(--mu)}
 .btn.tip-btn{border-radius:.5rem}
 .tip .grat-chips .chip{border-radius:.5rem}
@@ -352,42 +381,132 @@ main{gap:.9rem}
 .list{border-radius:.6rem;box-shadow:none}
 
 /* Car photo on the pass (2026-11-06) */
-.bp-photo{margin:0;border-bottom:1px solid #CDD6E4;background:#0B1A33}
+.bp-photo{margin:0;border-bottom:1px solid #DDD6C6;background:#0E0E0D}
 .bp-photo img{display:block;width:100%;height:auto;aspect-ratio:1200/672;object-fit:cover}
-.bp-photo figcaption{padding:.45rem 1.25rem;font-size:.8rem;color:#C9D3E6;background:#0B1A33}
+/* critic 12/09: the photo used to push the page down ~191 px when it arrived; its space is held from the start */
+.bp-photo.ph{aspect-ratio:1200/672;background:linear-gradient(100deg,#141412 30%,#22211E 50%,#141412 70%) 0 0/200% 100%;animation:phShine 1.6s linear infinite}
+@keyframes phShine{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.bp-photo.ph{animation:none!important}}
+.bp-photo figcaption{padding:.45rem 1.25rem;font-size:.8rem;color:#CFC8B8;background:#0E0E0D}
 
 /* Owner 2026-11-19: "um chat bem real tipo text message, bem profissional" — messages-app layout. */
 .sheet.is-chat{padding:0;gap:0;height:92%;max-height:92%;overflow:hidden;display:flex;flex-direction:column;border-radius:1.1rem 1.1rem 0 0}
 @media (max-width:600px){.sheet.is-chat{height:100%;max-height:100%;border-radius:.9rem .9rem 0 0}}
-.ch-head{display:flex;align-items:center;gap:.7rem;padding:.7rem .85rem .7rem 1rem;border-bottom:1px solid var(--line);background:#fff;flex:none}
+.ch-head{display:flex;align-items:center;gap:.7rem;padding:.7rem .85rem .7rem 1rem;border-bottom:1px solid var(--line);background:var(--card);flex:none}
 .ch-av{width:2.5rem;height:2.5rem;border-radius:50%;background:var(--navy);color:var(--gold);display:grid;place-items:center;font:800 .82rem Sora,Inter,sans-serif;letter-spacing:.04em;flex:none}
 .ch-who{flex:1;min-width:0}
 .ch-who h2{margin:0;font:700 1.02rem Inter,sans-serif;color:var(--ink)}
 .ch-who p{margin:.05rem 0 0;font-size:.78rem;color:var(--mu)}
-.ch-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:.6rem .85rem .9rem;display:flex;flex-direction:column;gap:3px;background:#fff}
-.ch-intro{align-self:center;text-align:center;max-width:85%;margin:.3rem 0 .5rem;font-size:.78rem;line-height:1.4;color:#8A94A6}
-.ch-day{align-self:center;margin:.75rem 0 .35rem;font-size:.72rem;font-weight:600;color:#8A94A6}
+.ch-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:.6rem .85rem .9rem;display:flex;flex-direction:column;gap:3px;background:var(--card)}
+.ch-intro{align-self:center;text-align:center;max-width:85%;margin:.3rem 0 .5rem;font-size:.78rem;line-height:1.4;color:#6B685F}
+.ch-day{align-self:center;margin:.75rem 0 .35rem;font-size:.72rem;font-weight:600;color:#6B685F}
 .bub{max-width:78%;padding:.5rem .82rem;border-radius:1.15rem;font-size:1rem;line-height:1.35;white-space:pre-wrap;word-break:break-word}
-.bub.me{align-self:flex-end;background:var(--blue);color:#fff}
+.bub.me{align-self:flex-end;background:var(--blue);color:var(--on-navy)}
 .bub.them{align-self:flex-start;background:#E9E9EB;color:#111}
 .bub.me.tail{border-bottom-right-radius:.3rem}
 .bub.them.tail{border-bottom-left-radius:.3rem}
 .bub.turn{margin-top:.5rem}
-.ch-status{align-self:flex-end;margin:.15rem .25rem 0;font-size:.7rem;font-weight:600;color:#8A94A6}
+.ch-status{align-self:flex-end;margin:.15rem .25rem 0;font-size:.7rem;font-weight:600;color:#6B685F}
 .ch-err{margin:0;padding:.45rem 1rem;font-size:.85rem;color:#A12A1F;background:#FDECEA;flex:none}
-.ch-quick{display:flex;gap:.45rem;overflow-x:auto;padding:.5rem .85rem;border-top:1px solid var(--line);background:#fff;flex:none}
-.ch-quick button{flex:none;min-height:2.3rem;padding:0 .9rem;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--blue);font:600 .88rem Inter,sans-serif;cursor:pointer}
+.ch-quick{display:flex;gap:.45rem;overflow-x:auto;padding:.5rem .85rem;border-top:1px solid var(--line);background:var(--card);flex:none}
+.ch-quick button{flex:none;min-height:2.75rem;padding:0 .9rem;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--blue);font:600 .88rem Inter,sans-serif;cursor:pointer}
 .ch-bar{display:flex;align-items:flex-end;gap:.5rem;padding:.5rem .7rem calc(.55rem + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#F6F7F9;flex:none}
-.ch-bar textarea{flex:1;min-width:0;min-height:2.45rem;max-height:7.5rem;resize:none;border:1px solid #CBD2DE;border-radius:1.25rem;padding:.55rem .9rem;font:inherit;font-size:1rem;line-height:1.3;color:var(--ink);background:#fff}
+.ch-bar textarea{flex:1;min-width:0;min-height:2.75rem;max-height:7.5rem;resize:none;border:1px solid #CBD2DE;border-radius:1.375rem;padding:.7rem .9rem;font:inherit;font-size:1rem;line-height:1.3;color:var(--ink);background:var(--card)}
 .ch-bar textarea:focus{outline:none;border-color:var(--blue)}
-.ch-send{flex:none;width:2.45rem;height:2.45rem;border-radius:50%;border:0;background:var(--blue);display:grid;place-items:center;cursor:pointer}
-.ch-send:disabled{background:#B7C2D6;cursor:default}
-.ch-send svg{width:1.15rem;height:1.15rem;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ch-send{flex:none;width:2.75rem;height:2.75rem;border-radius:50%;border:0;background:var(--blue);display:grid;place-items:center;cursor:pointer}
+.ch-send:disabled{background:#C9C3B5;cursor:default}
+.ch-send svg{width:1.15rem;height:1.15rem;fill:none;stroke:var(--on-navy);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 /* Other cars on the same phone (owner 2026-11-21) */
 .others-h{margin:.6rem .2rem -.2rem;font:700 1.02rem/1.3 Sora,Inter,sans-serif;color:var(--navy2)}
 .bp-other .bp-car{font-size:1.2rem}
 
 /* After-hours lockbox code (owner 2026-11-28) */
-.lb-code{background:var(--navy);color:#fff;border-radius:1rem;padding:1rem 1.1rem 1.1rem;text-align:center;box-shadow:var(--shadow)}
+.lb-code{background:var(--navy);color:var(--on-navy);border-radius:1rem;padding:1rem 1.1rem 1.1rem;text-align:center;box-shadow:var(--shadow)}
 .lb-code small{display:block;font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.8;margin-bottom:.2rem}
 .lb-code .code{color:var(--gold);font-size:2.4rem;letter-spacing:.3em;padding-left:.3em}
+/* Set your return: "Arriving after valet hours" — whole row is the 44 pt target */
+label.f-check{display:flex;align-items:center;gap:.7rem;min-height:2.75rem;font-size:1rem;font-weight:600;color:var(--ink);cursor:pointer}
+label.f-check input{width:1.4rem;height:1.4rem;margin:0;flex:none;accent-color:var(--ink)}
+
+/* Critic 12/09: "I\u2019ve landed" — one tap on today\u2019s return card */
+.bp-landed{display:block;width:100%;margin-top:.9rem}
+/* Critic 12/09: short phones (iPhone SE 667 pt) — where the car is (Pickup) fits on the first screen */
+@media (max-height:700px){
+  .hero{padding:calc(.6rem + env(safe-area-inset-top)) 1.2rem 3.3rem}
+  .hero-logo{width:min(11.5rem,56vw)}
+  .sky{height:84px}
+  /* "Welcome." and the line under it are kept for screen readers only: the logo already says it, and the
+     plane's path ends where they sat (critic P3-4: the plane crossed "Welcome." on the SE) */
+  .hello,.hello-sub{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+  .bp-photo,.bp-photo.ph{aspect-ratio:auto;height:7.25rem}
+  .bp-photo img{height:100%;aspect-ratio:auto}
+  .bp-top{padding:.85rem 1.25rem .8rem}
+  .bp-landed{margin-top:.6rem}
+  .tl{margin-top:.6rem}
+  .bp-stub{padding-top:.75rem}
+}
+
+/* Critic 12/09: dark mode. Same layout; Preto Farber surfaces, ivory text, champagne accents.
+   --navy/--blue double as "strong text" and "primary button", so filled buttons get dark text here. */
+@media (prefers-color-scheme:dark){
+  :root{color-scheme:dark;
+    --navy:#F6F4EF;--navy2:#ECE7DC;--blue:#F6F4EF;--accent:#D6C49A;--accent-soft:rgba(214,196,154,.18);--brass:#B9A273;
+    --link:#E3CF9F;--ink:#F6F4EF;--mu:#B4AE9F;--soft:#24221E;--bg:#0E0E0D;--line:#2E2B25;--card:#181816;--on-navy:#0E0E0D;
+    --amber-bg:#2B2310;--amber-ink:#F1D9A0;--ok-bg:#10261D;--ok-ink:#8FD9B6;
+    --shadow:0 14px 34px -20px rgba(0,0,0,.8)}
+  .btn.primary,.chat-fab,.bub.me,.bp-steps li:last-child::before{color:#0E0E0D}
+  .ch-send svg{stroke:#0E0E0D}
+  .chat-fab svg{stroke:#6B5728}
+  .btn.tip-btn{background:var(--card);border-color:var(--brass)}
+  .ch-send:disabled{background:#3A372F}
+  .hero::after{background:var(--bg)}
+  .bp,.bp-stub,.tip,.sheet,.ch-head,.ch-quick,.choice,.chip,.btn.outline,.btn.grat-btn,.quick button,.ch-quick button,
+  label.f input,label.f textarea,.ch-bar textarea{background:var(--card);color:var(--ink)}
+  .ch-bar{background:#121210}
+  .ch-list,.sheet.is-chat{background:var(--bg)}
+  .ch-bar textarea{border-color:#3A372F}
+  .bub.them{background:#2A2824;color:#F6F4EF}
+  .ch-intro,.ch-day,.ch-status{color:#B4AE9F}
+  .bp,.tip{border-color:#2E2B25}
+  .bp-perf,.bp-perf::before,.bp-perf::after{border-color:#2E2B25}
+  .tone-parked .bp-status,.bp-line,.pass-line,.tip-c{color:#E4DFD3}
+  .tone-ready .bp-status,.tone-done .bp-status{color:#8FD9B6}
+  .tone-customs .bp-status,.tone-returning .bp-status,.bp-sign,.btn.tip-btn{color:#E3CF9F}
+  .bp.is-day .bp-status{color:#F1C66B}
+  .tone-customs .pass-status,.tone-returning .pass-status{background:#2B2618;color:#E3CF9F}
+  .bp-warn{border-color:#5A4A22}
+  .stale{background:#2B2310;color:#F1D9A0}
+  .err{color:#FF9C8F}
+  .bp-photo{border-bottom-color:#2E2B25}
+  .sheet-bg{background:rgba(0,0,0,.65)}
+  .tone-ready .pass-status{background:#10261D;color:#8FD9B6}
+  .callout b{color:#F6E2B0}
+  .tip .grat-chips .chip{border-color:#5A4A22}
+  .ch-err{background:#3A1712;color:#FFB3A8}
+  .ch-av{background:#2A2824;color:var(--gold)}
+}
+
+/* Critic 12/09: failed photo keeps its space, calm; chat button turns into an icon with large text */
+.bp-photo.ph.fail{animation:none;background:#141412;display:flex;align-items:center;justify-content:center}
+.bp-photo.ph.fail p{margin:0;padding:0 1rem;font-size:.9rem;color:#CFC8B8;text-align:center}
+.chat-fab.compact{width:56px;min-height:56px;height:56px;padding:0;justify-content:center;right:8px;bottom:calc(10px + env(safe-area-inset-bottom))}
+.chat-fab.compact svg{width:26px;height:26px}
+.chat-fab.compact span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Critic 12/09 (CLS): "Loading…" sits where the card will be (main has the same -2.6rem) */
+#app > .center{margin-top:-2.6rem}
+/* Re-check 3: the photo opens whole in a sheet */
+.bp-photo-btn{display:block;width:100%;height:100%;padding:0;margin:0;border:0;background:none;cursor:zoom-in}
+.bp-photo-btn img{pointer-events:none}
+.photo-full{display:block;width:100%;height:auto;max-height:50vh;object-fit:contain;border-radius:.8rem;background:#0E0E0D}
+/* Owner 2026-12-09: Hangar 19 rule box on the return day; on short phones Pickup / Return stay on screen */
+.pl-quiet .bp-top>.bp-line{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.has-pilots .bp-pilots{margin-top:.55rem;padding:.55rem .75rem;font-size:.9rem;line-height:1.4}
+@media (max-height:900px){
+  .has-pilots .bp-photo,.has-pilots .bp-photo.ph{height:7.25rem;aspect-ratio:auto}
+  /* Re-check 6: at 390/393 px the img kept its natural height and ran 75 px over the car name */
+  .has-pilots .bp-photo img,.has-pilots .bp-photo-btn{height:100%;aspect-ratio:auto;object-fit:cover}
+}
+@media (max-height:700px){
+  .has-pilots .bp-photo,.has-pilots .bp-photo.ph{height:5.5rem}
+  .has-pilots .bp-pilots{font-size:.88rem;padding:.5rem .7rem}
+}
