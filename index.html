@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><!-- owner 12/08 (iPhone photo): solid black status bar; the translucent one let iOS draw a light glass smear over the header -->
 <script>/* v272 (owner 12/09 iPad photo): iPadOS ignores "black" and draws a light status bar over the app. On iPad only,
    "black-translucent" puts the solid black header (it already pads env(safe-area-inset-top)) under the clock. iPhone keeps "black". */
@@ -139,7 +140,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v278</div>
+  <div class="sb-version" id="sbVersion">AirValet v279</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -593,7 +594,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
 
 <button class="fab" onclick="openAdd()"><i class="fa-solid fa-circle-plus"></i> New Entry</button>
 <!-- iPhone tab bar (owner 2026-11-20): the things the team does all day, one tap, thumb reach.
-     v2-A: navigation only (Cars · Search · Messages · More); New check-in moved to the "+" in the top bar, always visible. -->
+     v2-A7: Cars · Search · New (+, center) · Messages · More. On iPad New check-in sits next to the page title (v276). -->
 <nav class="ibar" id="iBar" aria-label="Main" hidden>
   <button type="button" data-go="day"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span></button>
   <button type="button" data-go="all"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Search</span></button>
@@ -2520,7 +2521,7 @@ function ftaTxt(flight, time){
   return [f, t].filter(Boolean).join(' ');
 }
 async function ftaLoad(){
-  if (isTvMode() || !_authToken || document.hidden) return;
+  if (isTvMode() || !_authToken || document.hidden || navigator.onLine === false) return;
   var rows;
   try { rows = await smsApi('/rest/v1/rpc/airvalet_flight_tag_alerts_open', { method: 'POST', body: '{}' }); } catch(e) { return; }
   if (!Array.isArray(rows)) return;
@@ -3862,7 +3863,7 @@ function thumbWatch(){
   els.forEach(function(el){ var b = thumbBox(el); b._avThumb = el; _thumb.io.observe(b); });
 }
 async function thumbKick(){
-  if (!thumbOn()) return;
+  if (!thumbOn() || navigator.onLine === false) return;
   if (_thumb.busy) { _thumb.again = true; return; }
   var ids = [], lazy = typeof IntersectionObserver === 'function';
   Array.prototype.forEach.call(document.querySelectorAll('.dc-ph[data-thumb]'), function(el){ var n = Number(el.getAttribute('data-thumb')); if (n > 0 && ids.indexOf(n) < 0 && (!lazy || thumbNear(el))) ids.push(n); });
@@ -3919,6 +3920,7 @@ function finCands(arrived){
   return (arrived || []).filter(function(r){ return (r.status === 'PENDING' || r.status === 'NO DATE') && !r.isOfflinePending && typeof r.id === 'number'; });
 }
 async function finPoll(ids){
+  if (navigator.onLine === false) return;
   var key = ids.join(','); if (_fin.busy || (key === _fin.ids && Date.now() - _fin.at < 10000)) return;
   _fin.busy = true;
   try {
@@ -3944,7 +3946,7 @@ function finRender(arrived){
   // v278 (owner 12/09, 5 cars at once): every car without a rear photo is listed, full name, compact rows when many.
   box.classList.toggle('fin-many', miss.length > 2);
   box.innerHTML = miss.map(function(r){
-    return '<div class="fin"><div class="fin-ic" aria-hidden="true"><i class="fa-solid fa-camera" aria-hidden="true"></i></div><div class="fin-t"><b>' + escapeHTML((r.ticket || '') + ' · ' + (r.name || '')) + '</b><span>Finish check-in: rear photo missing</span></div>'
+    return '<div class="fin"><div class="fin-ic" aria-hidden="true"><i class="fa-solid fa-camera" aria-hidden="true"></i></div><div class="fin-t"><b>' + escapeHTML(r.name || '') + '</b><span>' + escapeHTML(r.ticket ? '#' + r.ticket + ' · ' : '') + 'rear photo missing</span></div>'
       + '<button type="button" class="fin-go" onclick="finTake(' + r.id + ')">Take photo</button></div>';
   }).join('')
     + '<input type="file" id="finIn" accept="image/*" capture="environment" hidden>';
@@ -5486,6 +5488,7 @@ async function vsConfirmClockOut(){
     showMsg(escapeHTML(shift?shift.valet_name:'Valet')+' clocked out!');
     vsCloseClockOut();
     await vsLoadActive();
+    if(_crAfterClockOut){ _crAfterClockOut=false; crReloadValets(); }
   }catch(e){
     console.error('vsConfirmClockOut error',e);
     showMsg('Clock Out failed: '+e.message,true);
@@ -6744,7 +6747,7 @@ function smsFinalBody(text, sms){ return sms && SMS_PREFIX_ON && text && !smsHas
 function smsCountLine(typed, fin){
   var seg = smsSegmentsEstimate(fin), gsm = smsIsGsm(fin), lim = gsm ? 160 : 70, extra = fin.length - typed.length;
   return { seg: seg, text: typed.length + '/' + (lim - extra) + (seg > 1 ? ' · goes as ' + seg + ' texts' : ''),
-    title: seg > 1 ? 'Longer than one text' + (extra ? ' with "Makers Air Valet: "' : '') + ': it goes as ' + seg + ' texts, each one charged.' : !gsm ? 'A special character (emoji or accent) lowers the limit to 70.' : extra ? '"Farber Parking: " is added in front (' + extra + ' characters).' : '' };
+    title: seg > 1 ? 'Longer than one text' + (extra ? ' with "Makers Air Valet: "' : '') + ': it goes as ' + seg + ' texts, each one charged.' : !gsm ? 'A special character (emoji or accent) lowers the limit to 70.' : extra ? '"' + SMS_PREFIX + '" is added in front (' + extra + ' characters).' : '' };
 }
 // Same count as the server (templates.ts countSegments): GSM-7, where ^ { } [ ] ~ | € \ take 2 places
 // (mensagens #13: the app used to call them Unicode and showed 70 per text).
@@ -7015,7 +7018,7 @@ function smsMarkOptedOut(pid){
   var e = smsE164(r.phone); _smsBlocks.pids[pid] = 2; _smsBlocks.local[pid] = Date.now(); if (e) _smsBlocks.tel[e] = { v: 2, pid: pid }; smsBlocksSave();
   try { sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'Passenger asked to stop texts (marked by the team)', { passenger_id: pid, field_name: 'sms_consent', old_value: '', new_value: 'opted_out' }); } catch(e) {}
   // Server opt-out (STOP list) once migration 20261171 is applied; until then this call fails quietly.
-  try { vpRpc('airvalet_sms_staff_opt_out', { p_passenger_id: pid }).catch(function(){}); } catch(e) {}
+  if (SRV_ON.sms_decline) try { vpRpc('airvalet_sms_staff_opt_out', { p_passenger_id: pid }).catch(function(){}); } catch(e) {}
   showMsg('Saved. No more texts to this passenger from the app.', false);
   if (_ibx.open === pid) renderThread(pid, false);
   renderInboxList();
@@ -7040,7 +7043,7 @@ function smsRecordDecline(pid, name, ticket, phone){
   var e = smsE164(phone || (paxById(pid) || {}).phone);
   _smsBlocks.pids[pid] = 1; _smsBlocks.local[pid] = Date.now(); if (e && !(_smsBlocks.tel[e] && _smsBlocks.tel[e].v >= 1)) _smsBlocks.tel[e] = { v: 1, pid: pid }; smsBlocksSave();
   try { sbLog('EDITED', name || '', ticket || '', '', 'Passenger chose no texts at check-in', { passenger_id: pid, field_name: 'sms_consent', old_value: '', new_value: 'declined' }); } catch(e) {}
-  try { vpRpc('airvalet_sms_record_decline', { p_passenger_id: pid }).catch(function(){}); } catch(e) {}
+  if (SRV_ON.sms_decline) try { vpRpc('airvalet_sms_record_decline', { p_passenger_id: pid }).catch(function(){}); } catch(e) {}
 }
 function smsConsentAgain(pid){
   var r = paxById(pid) || { id: pid };
@@ -9291,11 +9294,14 @@ function ci2Close(){
 // v2 RPC (migration 20261172, not applied yet): tail, exact departure and "the plane left" from Spidertracks;
 // until it exists the v1 list is used, exactly as before. Rows are normalized by mkRowsFrom (utils.js).
 var _mkNames = { at: 0, list: [], busy: false, v2: null, ver: '' };
+// v279 (critic 8): server features that need a migration not yet applied in prod. false = the app never calls them
+// (no red 404 in the console). Flip to true in the version that ships right after the migration is applied.
+var SRV_ON = { names_v2: false /* 20261172 */, travelers: false /* 20261173 */, sms_decline: false /* 20261171 */ };
 var MK_NAMES_TTL = 2 * 60000;
 function mkNamesLoad(force){
-  if (_mkNames.busy || (!force && Date.now() - _mkNames.at < MK_NAMES_TTL) || isTvMode()) return;
+  if (_mkNames.busy || (!force && Date.now() - _mkNames.at < MK_NAMES_TTL) || isTvMode() || navigator.onLine === false) return;
   _mkNames.busy = true;
-  var useV2 = _mkNames.v2 !== false, retryV1 = false;
+  var useV2 = SRV_ON.names_v2 && _mkNames.v2 !== false, retryV1 = false;
   (useV2 ? vpRpc('airvalet_makers_names_get_v2', { p_ver: _mkNames.ver || null }) : vpRpc('airvalet_makers_names_get', {})).then(function(res){
     if (useV2) {
       _mkNames.v2 = true;
@@ -9854,7 +9860,7 @@ function ci2NameHistory(name){
       box.hidden = true; box.innerHTML = '';
       showMsg('Phone filled from the last visit — confirm it with the passenger.', false);
       // The newest car and color of that guest too (the photo AI still replaces them if the car changed).
-      gxRpc('airvalet_guest_lookup_phone', { p_phone: x.phone }).then(function(lr){
+      if (navigator.onLine !== false) gxRpc('airvalet_guest_lookup_phone', { p_phone: x.phone }).then(function(lr){
         var gs = (lr && lr.guests) || [], nm = gxName(x.name);
         var gg = gs.filter(function(y){ return gxName(y.name) === nm; })[0] || (gs.length === 1 ? gs[0] : null);
         if (!gg || !gg.car || !_ci || _ci.created || _ci.make || _ci.vehText) return;
@@ -9871,6 +9877,7 @@ function ci2SetConsent(v){
   ci2El('ci2Yes').setAttribute('aria-pressed', String(v === true));
   ci2El('ci2No').setAttribute('aria-pressed', String(v === false));
   ci2El('ci2NoText').hidden = v !== false;
+  if (v === false) { var nb = ci2El('ci2NoText'); setTimeout(function(){ try { nb.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e) {} }, 60); }   // v279: iPhone, the button was below the script
   if (v === true) ci2StartCountdown();
   else if (_ci.timer) ci2Undo('Changed to No texts — nothing sent.');
 }
@@ -10496,6 +10503,7 @@ async function avShotPut(rec){
 var _carDet = { p: null, ok: false };
 function carDetLoad(){
   if (_carDet.p) return _carDet.p;
+  if (navigator.onLine === false) return Promise.resolve(null);   // v279: the model is not cached; the photo stays as taken
   var base = './vendor/mediapipe-1.3.0/';
   _carDet.p = import(base + 'vision_bundle.mjs').then(function(m){
     return m.FilesetResolver.forVisionTasks(base + 'wasm').then(function(fs){
@@ -10885,7 +10893,9 @@ function ci2QuickRender(){
     var which = tk.stale && td.stale ? 'both' : tk.stale ? 'key' : 'dash';
     st.innerHTML = CI2_QI.warn + '<p>Hangar changed to <b>' + escapeHTML(ci2QShort(_ci.hangar)) + '</b>.'
       + (_ci.oldHangar ? ' The printed ' + (which === 'both' ? 'tags still say ' : (which === 'key' ? 'key tag still says ' : 'dashboard tag still says ')) + '<b>' + escapeHTML(ci2QShort(_ci.oldHangar)) + '</b>.' : ' Reprint the tags.')
-      + '</p><button type="button" onclick="ci2Print(\'' + which + '\')">' + (which === 'both' ? 'Reprint both' : 'Reprint') + '</button>';
+      + '</p>' + (which === 'both'   // owner 12/09: key only, dashboard only, or both
+        ? '<div class="ci2-qstale-b"><button type="button" onclick="ci2Print(\'key\')">Key</button><button type="button" onclick="ci2Print(\'dash\')">Dashboard</button><button type="button" onclick="ci2Print(\'both\')">Both</button></div>'
+        : '<button type="button" onclick="ci2Print(\'' + which + '\')">Reprint</button>');
     st.hidden = false;
   } else st.hidden = true;
   var noH = !_ci.hangar;
@@ -11477,6 +11487,19 @@ function dxQuickShot(id){
   inp.onchange = function(){ var f = inp.files && inp.files[0]; inp.value = ''; if (f) carPhotoTake(r, f); };
   inp.click();
 }
+function dxReprintAsk(r, old, h){
+  dxSheet('Moved ' + old + ' → ' + h, '<p class="dx-sheet-note">The printed tags still say ' + escapeHTML(old) + '. Print new ones?</p><div class="dx-sheet-hg dx-rp">'
+    + '<button type="button" data-p="key">Key tag</button><button type="button" data-p="dash">Dashboard tag</button>'
+    + '<button type="button" data-p="both">Both</button><button type="button" data-p="no" class="dx-rp-no">Not now</button></div>');
+  var sh = document.getElementById('dxSheet');
+  sh.querySelectorAll('[data-p]').forEach(function(b){ b.onclick = async function(){
+    var w = b.getAttribute('data-p'); dxSheetClose(); if (w === 'no') return;
+    var ok = true;
+    if (w !== 'dash') ok = !!(await printKeyTicket(r)) && ok;
+    if (w !== 'key') ok = !!(await printDashboardTicket(r)) && ok;
+    if (!ok) showMsg('A tag did not print. Check the printer and use Reprint.', true);
+  }; });
+}
 async function dxQuickHangar(id, h){
   var r = data.find(function(x){ return x.id === id; }); if (!r || r.loc === h) return;
   if (r.isOfflinePending) { showMsg(OFFLINE_PENDING_SYNC_MSG, true); return; }
@@ -11487,7 +11510,8 @@ async function dxQuickHangar(id, h){
     dxSheetClose(); render(); showDet(id);
     showMsg('Moved to ' + h + '.', false);
     // Tags printed with the old hangar: offer new ones (they wait in the print queue off the hangar Wi-Fi).
-    if (old && confirm('Moved ' + old + ' → ' + h + '.\n\nPrint new tags (key + dashboard)?')) { await printKeyTicket(r); await printDashboardTicket(r); }
+    // Owner 12/09: "só preciso da cópia da chave" — pick Key / Dashboard / Both (was one confirm for both).
+    if (old) dxReprintAsk(r, old, h);
   } catch(e) { dxSheetClose(); showMsg('Hangar not changed: ' + e.message, true); showDet(id); }
 }
 async function dxQuickRet(id, iso){
@@ -12780,6 +12804,7 @@ function gxCheckinHint(){
   if (String(phone).replace(/\D/g, '').length < 10) { box.hidden = true; box.innerHTML = ''; return; }
   _gxCi.t = setTimeout(async function(){
     var my = ++_gxCi.seq, r;
+    if (navigator.onLine === false) return;
     try { r = await gxRpc('airvalet_guest_lookup_phone', { p_phone: phone }); } catch(e) { return; }   // never in the way of a check-in
     if (my !== _gxCi.seq) return;
     var g = (r && r.guests) || [];
@@ -12820,6 +12845,7 @@ var TRV_ROLES = ['ADMIN', 'IPAD_OPS', 'IPHONE_OPS', 'MANAGER'], TRV_TTL = 60000,
 function trvOn(){ return _trv.on === true && !isTvMode() && TRV_ROLES.indexOf(_currentUserRole) >= 0; }
 // One read of the lists of the cars with us. 404 / PGRST202 = the migration is not there: hide everything.
 function trvLoad(force){
+  if (!SRV_ON.travelers) { _trv.on = false; return Promise.resolve(false); }
   if (isTvMode() || TRV_ROLES.indexOf(_currentUserRole) < 0 || !_authToken || navigator.onLine === false) return Promise.resolve(false);
   if (_trv.busy) return _trv.busy;
   if (!force && _trv.on !== null && Date.now() - _trv.at < TRV_TTL) return Promise.resolve(_trv.on === true);
@@ -18539,6 +18565,7 @@ async function crLoadAutoData(){
     var shifts=await vsRes.json();
     _crValets=shifts.map(function(s){
       return{
+        id:s.id,
         name:s.valet_name||'',
         time_in:vsExtractTime(s.clock_in_at),
         time_out:s.clock_out_at?vsExtractTime(s.clock_out_at):'',
@@ -18580,6 +18607,21 @@ async function crLoadAutoData(){
   crUpdateTotal();
 }
 
+function crClockOut(id){
+  var v=_crValets.find(function(x){return x.id===id;}); if(!v) return;
+  if(!_vsShifts.some(function(s){return s.id===id;})) _vsShifts.push({id:id, valet_name:v.name});
+  _crAfterClockOut=true; vsStartClockOut(id);
+}
+var _crAfterClockOut=false;
+async function crReloadValets(){
+  try{
+    var r=await fetch(SUPABASE_URL+'/rest/v1/valet_shifts?business_date=eq.'+_crBusinessDate+'&order=clock_in_at.asc',{headers:sbHeaders()});
+    if(!r.ok) return;
+    _crValets=(await r.json()).map(function(s){ return {id:s.id,name:s.valet_name||'',time_in:vsExtractTime(s.clock_in_at),time_out:s.clock_out_at?vsExtractTime(s.clock_out_at):'',active:!s.clock_out_at}; });
+    _crHasActiveShifts=_crValets.some(function(v){return v.active;}); _crValetsError=false;
+    crRenderValets();
+  }catch(e){}
+}
 function crRenderValets(){
   var wrap=document.getElementById('crValetsList');
   if(!wrap) return;
@@ -18614,6 +18656,10 @@ function crRenderValets(){
   if(_crHasActiveShifts){
     var activeNames=_crValets.filter(function(v){return v.active;}).map(function(v){return v.name;});
     document.getElementById('crValetWarningText').textContent=activeNames.join(', ')+' still clocked in. Clock out before closing.';
+    // v279 (critic 9 P2-2): clock out right here, same sheet as New Entry → Valet (no detour).
+    var act=_crValets.filter(function(v){return v.active&&v.id!=null;}), bw=document.getElementById('crValetOutBtns');
+    if(!bw){ bw=document.createElement('div'); bw.id='crValetOutBtns'; bw.className='cr-vout'; warn.appendChild(bw); }
+    bw.innerHTML=act.map(function(v){ return '<button type="button" class="cr-vout-b" onclick="crClockOut('+Number(v.id)+')">Clock out '+escapeHTML(v.name)+'</button>'; }).join('');
     warn.style.display='';
   }else{
     warn.style.display='none';
@@ -19761,7 +19807,7 @@ function rpOpenOld(){
 // ══════════════════════════════════════════════════════════════
 
 function isTvMode(){
-  return /(^|[?&])mode=tv(&|$)/.test(location.search) || location.hash === '#tv';
+  return /(^|[?&])(mode=tv|tv=1)(&|$)/.test(location.search) || location.hash === '#tv';
 }
 
 var _tv = {
@@ -20991,6 +21037,7 @@ async function rideAct(id, action){
 function rideTime(iso){ var d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''; }
 function rideAgo(iso){ var m = iso ? Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)) : 0; return m < 1 ? 'just now' : m + ' min ago'; }
 async function ridesFetch(){
+  if (navigator.onLine === false) return _rides.list || [];   // v279: no background call offline
   var res = await fetch(SUPABASE_URL + '/rest/v1/rpc/airvalet_rides_board', { method: 'POST', headers: sbHeaders(), body: '{}' });
   if (!res.ok) throw new Error('rides ' + res.status);
   var l = await res.json(); return Array.isArray(l) ? l : [];
