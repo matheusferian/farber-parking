@@ -140,7 +140,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v285</div>
+  <div class="sb-version" id="sbVersion">AirValet v286</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -8378,7 +8378,9 @@ function getWelcomeBackEta(r){
 }
 
 function buildWelcomeBackSms(){
-  return 'Makers Air Valet: Welcome back!\n\nAfter clearing U.S. Customs, please remain with your pilots and return to Makers Air at Hangar 19, where your vehicle will be ready and waiting for you.\n\nPlease do not exit through the U.S. Customs terminal, as transportation back to Makers Air is not available from that location.\n\nWe hope you had a wonderful trip. We look forward to welcoming you back.';
+  // v286 (owner 12/09: "não tá muito grande?"): the preview shows exactly what the server sends (templates.ts
+  // HANGAR19_WELCOME_BACK, 1 segment). The old long text was only a preview; the server never sent it.
+  return 'Makers Air Valet: Welcome back! After Customs, stay with your pilots and return to Hangar 19. Your car is ready. Please don\'t exit through the Customs terminal.';
 }
 
 function welcomeBackButtonHtml(r){
@@ -8511,14 +8513,14 @@ function fmtSentTimestamp(iso){
 //   contacts the valet team on arrival for the key.
 function buildCustomsWelcomeSms(r){
   if(returnOperator(r)==='ASCEND'){
-    return 'Makers Air Valet: Welcome back! Your vehicle is ready at Customs. An Ascend team member will personally hand you your key when you arrive.';
+    return 'Makers Air Valet: Welcome back! Your car is ready at Customs. An Ascend team member will hand you your key when you arrive.';   // = server CUSTOMS_WELCOME
   }
   // Owner 2026-11-12: a car already delivered at Customs is parked there with the key on the front tire,
   // driver's side (always the same place).
   if(r&&r.status==='DELIVERED'&&r.delivery_type==='CUSTOMS'){
     return 'Makers Air Valet: Welcome back! Your car is parked at U.S. Customs. The key is on the front tire, driver\'s side. Questions? Reply here or call (954) 352-1010.';  // same as server VEHICLE_READY CUSTOMS_LEFT
   }
-  return 'Makers Air Valet: Welcome back! As arranged, your vehicle will be at Customs. When you arrive, reply here or call (954) 352-1010 for your key.';
+  return 'Makers Air Valet: Welcome back!\nYour vehicle is ready at Customs. Please reply to this message when you arrive so our valet team can assist you with your key.';   // = server CUSTOMS_EXCEPTION
 }
 function buildCustomsGratuitySms(r){
   // Already over 160 on origin/main: short prefix so it never grows (round 2, B9). Still starts with the registered brand.

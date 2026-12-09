@@ -112,7 +112,7 @@ test('TV panel: never "IN THE AIR" when nothing flies; a plane on the island say
   assert.match(html, /fly = all\.some\(function\(L\)\{ return L\.st\.k === 'live'; \}\)/);
 });
 
-test('v285 cache bump + keep_links on', () => { assert.match(sw, /CACHE_VERSION = 'v285'/); assert.match(html, /keep_links: true/); });
+test('v286 cache bump + keep_links on', () => { assert.match(sw, /CACHE_VERSION = 'v286'/); assert.match(html, /keep_links: true/); });
 
 test('v282 No date (owner 12/09, flight cancelled): Status NO DATE clears the date, clearing the date sets NO DATE, Return tappable', () => {
   const sv = html.slice(html.indexOf('async function saveEdits('), html.indexOf('async function saveEdits(') + 1600);
@@ -197,3 +197,14 @@ test('v284: Mark Ready moves the car to HANGAR 19 before marking it Ready (owner
   assert.ok(f.indexOf('moveHangarCore(') < f.indexOf("p_field: 'ready'"));
   assert.match(f, /render\(\); arrRender\(false\);/);
 });
+
+test('v286: Welcome Back previews = server templates (1 segment each)', () => {
+  const tpl = require_tpl();
+  for (const [fn, body] of [['buildWelcomeBackSms', "Makers Air Valet: Welcome back! After Customs, stay with your pilots and return to Hangar 19. Your car is ready. Please don\\'t exit through the Customs terminal."]]) {
+    assert.ok(html.includes("return '" + body + "'"), fn);
+  }
+  assert.ok(tpl.includes("stay with your pilots and return to Hangar 19. Your car is ready. Please don't exit through the Customs terminal."));
+  assert.match(html, /An Ascend team member will hand you your key when you arrive\.'; {3}\/\/ = server CUSTOMS_WELCOME/);
+  assert.match(html, /so our valet team can assist you with your key\.'; {3}\/\/ = server CUSTOMS_EXCEPTION/);
+});
+function require_tpl(){ return readFileSync(new URL('../supabase/functions/_shared/sms/templates.ts', import.meta.url), 'utf8'); }

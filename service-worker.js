@@ -168,7 +168,8 @@
 // v283: SRV_ON.keep_links on (20261177 live) — pass-link texts say old links keep working.
 // v284: arrival reminder 'Mark Ready' also moves the cars to HANGAR 19 (TV and lists follow) — owner 12/09.
 // v285: Mac window 1280–1365 pt — the side menu is the ☰ drawer again (it covered the page and could not close).
-var CACHE_VERSION = 'v285';
+// v286: Welcome Back previews show the exact server text (1 SMS), not the old long preview.
+var CACHE_VERSION = 'v286';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [
