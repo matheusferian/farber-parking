@@ -157,7 +157,8 @@
 // v272: iPad status bar black (no light band over the header) (owner 12/09 photo).
 // v273: iPad — black fixed strip under the clock, no white haze over the top bar (owner 12/09 photo).
 // v274: iPad top bar 16 pt taller so its buttons sit below the iPadOS gray fade (owner 12/09 screenshot).
-var CACHE_VERSION = 'v274';
+// v275: iPad side menu starts below the iPadOS fade (owner 12/09 screenshot).
+var CACHE_VERSION = 'v275';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [
