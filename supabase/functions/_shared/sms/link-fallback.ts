@@ -73,6 +73,9 @@ export const PASS_ASKING_KEYS = ['CHECK_IN_PASS_NOLINK', 'DELIVERED_NOLINK', 'CH
 // reply PASS twice); a new link no longer kills the old one (20261177: up to 3 active links per passenger).
 // Slot 1 keeps the old key, so a text already answered before this change counts as answered once.
 export const PASS_REPLIES_PER_TEXT = 3;
+// A retried PASS (same MessageSid) whose first attempt took no slot within this time died before answering.
+export const PASS_RETRY_GRACE_MS = 3000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const passReplyKeys = (copyId: string) =>
   Array.from({ length: PASS_REPLIES_PER_TEXT }, (_, i) => 'passreply:' + copyId + (i ? ':' + (i + 1) : ''));
 
@@ -80,7 +83,8 @@ export const passReplyKeys = (copyId: string) =>
 // the PASS goes to the Inbox as any other reply.
 // deno-lint-ignore no-explicit-any
 export async function passReply(admin: any, fromE164: string, sid: string, passBaseUrl: string, send: Send,
-  log?: (e: string, d: Record<string, unknown>) => void): Promise<boolean> {
+  log?: (e: string, d: Record<string, unknown>) => void, graceMs = PASS_RETRY_GRACE_MS): Promise<boolean> {
+  let claimed: string | null = null, slot = false;
   try {
     const since = new Date(Date.now() - PASS_WINDOW_DAYS * 86400_000).toISOString();
     const { data: copy } = await admin.from('airvalet_sms_messages')
@@ -91,12 +95,21 @@ export async function passReply(admin: any, fromE164: string, sid: string, passB
     // Critic 12/09 (Twilio webhook retry): the guest's PASS is stored FIRST, keyed by its MessageSid (unique). A
     // retried webhook (same MessageSid) hits that key and stops here: no second slot, link or text. The PASS shows
     // in the Inbox conversation, already read (the link answers it; no staff alert).
-    const { data: inb, error: inbErr } = await admin.from('airvalet_sms_messages').insert({
+    let { data: inb, error: inbErr } = await admin.from('airvalet_sms_messages').insert({
       direction: 'inbound', passenger_id: copy.passenger_id, ticket_snapshot: copy.ticket_snapshot, phone_e164: fromE164,
       message_type: 'INBOUND', body: 'PASS', provider: 'twilio', provider_message_sid: sid, status: 'received',
       match_method: 'last_outbound', received_at: new Date().toISOString(), read_at: new Date().toISOString(),
     }).select('id').maybeSingle();
-    if (inbErr?.code === '23505') { log?.('sms.pass_reply_retry', { copy: copy.id }); return true; }
+    if (inbErr?.code === '23505') {
+      // Critic v5: the first attempt may have died after storing the PASS and before taking a slot (no answer,
+      // no staff alert: the PASS is stored as read). It takes the slot right after storing the PASS, so after
+      // graceMs with no PASS_REPLY since that PASS it is dead: this retry answers. One retry only (read_at CAS).
+      inb = await passRetryClaim(admin, fromE164, sid, graceMs);
+      if (!inb?.id) { log?.('sms.pass_reply_retry', { copy: copy.id }); return true; }
+      inbErr = null;
+      log?.('sms.pass_reply_recover', { copy: copy.id });
+    }
+    claimed = inb?.id ?? null;
     if (inbErr || !inb?.id) { log?.('sms.pass_reply_skip', { code: inbErr?.code || 'none' }); return false; }
     const placeholder = passReplyBody(passBaseUrl + '*'.repeat(17));
     // The unique idempotency key takes the first free slot: concurrent PASS replies (or Twilio retries) never
@@ -110,13 +123,15 @@ export async function passReply(admin: any, fromE164: string, sid: string, passB
         body: placeholder, segments: countSegments(placeholder), provider: 'twilio', status: 'pending',
         idempotency_key: key, sent_by_name: 'Auto (reply PASS)',
       }).select('id').maybeSingle();
-      if (!error && data?.id) { ins = data; break; }
+      if (!error && data?.id) { ins = data; slot = true; break; }
       lastCode = error?.code || 'none';
       if (lastCode !== '23505') break;   // only "slot taken" tries the next slot
     }
     // Already answered 3 times (or the insert failed) → the normal Inbox path: the stored PASS is removed so the
     // webhook records it as any other reply (unread, staff alerted).
     if (!ins?.id) {
+      // Its alert event goes too (the webhook's own row brings a new one; the banner reads unread messages only).
+      await admin.from('airvalet_alert_events').delete().eq('ref_id', inb.id);
       await admin.from('airvalet_sms_messages').delete().eq('id', inb.id);
       log?.('sms.pass_reply_skip', { code: lastCode });
       return false;
@@ -143,6 +158,35 @@ export async function passReply(admin: any, fromE164: string, sid: string, passB
     return true;
   } catch {
     log?.('sms.pass_reply_error', {});
+    // Stored the PASS but took no slot → remove it, so the webhook records it as a normal (unread) reply.
+    if (claimed && !slot) {
+      try {
+        await admin.from('airvalet_alert_events').delete().eq('ref_id', claimed);
+        await admin.from('airvalet_sms_messages').delete().eq('id', claimed);
+      } catch { /* the Twilio retry (same MessageSid) still recovers it */ }
+    }
     return false;
   }
+}
+
+// The stored PASS with this MessageSid, if its first attempt never took a slot and this call wins it; else null.
+// deno-lint-ignore no-explicit-any
+async function passRetryClaim(admin: any, fromE164: string, sid: string, graceMs: number): Promise<{ id: string } | null> {
+  const { data: prev } = await admin.from('airvalet_sms_messages').select('id,created_at,read_at')
+    .eq('provider_message_sid', sid).eq('direction', 'inbound').maybeSingle();
+  if (!prev?.id || !prev.created_at) return null;
+  const answered = async () => {
+    const { data } = await admin.from('airvalet_sms_messages').select('id')
+      .eq('direction', 'outbound').eq('phone_e164', fromE164).eq('template_key', 'PASS_REPLY')
+      .gte('created_at', prev.created_at).limit(1).maybeSingle();
+    return !!data?.id;
+  };
+  if (await answered()) return null;
+  const wait = graceMs - (Date.now() - Date.parse(prev.created_at));
+  if (wait > 0) { await sleep(wait); if (await answered()) return null; }
+  // Compare-and-set on read_at: of two retries at once, only one answers.
+  let q = admin.from('airvalet_sms_messages').update({ read_at: new Date().toISOString() }).eq('id', prev.id);
+  q = prev.read_at ? q.eq('read_at', prev.read_at) : q.is('read_at', null);
+  const { data: won } = await q.select('id').maybeSingle();
+  return won?.id ? { id: won.id } : null;
 }

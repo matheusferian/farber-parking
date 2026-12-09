@@ -14,7 +14,7 @@ With the new SQL and the old functions nothing breaks (1 PASS answer per text, n
 | `airvalet_pass_restore_after_failed_send` | revokes the unsent link, brings back the rotated one | same; unsent link 'send_failed'; brings back the link this mint pushed out |
 | trigger `airvalet_pass_on_passenger_change`, DELIVERED → PENDING / NO DATE | `expires_at = null` on every active link | only on links still valid (an expired link stays expired) |
 | view `airvalet_sms_pass_status` (Inbox "pass opened / seen") | one row per active link | ONE row per passenger: same 7 columns, aggregated, + `opened`, `link_count` |
-| `passReply` (link-fallback.ts) | 1 answer per text (`passreply:<id>`) | up to 3 (`passreply:<id>`, `:2`, `:3`); the PASS is stored first by its MessageSid, so a Twilio retry answers nothing; a definitely failed send (not `send_unknown`) undoes the new link (restore) |
+| `passReply` (link-fallback.ts) | 1 answer per text (`passreply:<id>`) | up to 3 (`passreply:<id>`, `:2`, `:3`); the PASS is stored first by its MessageSid, so a Twilio retry answers nothing, unless the first attempt died before taking a slot (no PASS_REPLY 3 s after the PASS: the retry answers, once, read_at compare-and-set); a definitely failed send (not `send_unknown`) undoes the new link (restore); a 4th PASS or an error before a slot removes the stored PASS and its alert event, so the webhook records it unread for staff |
 
 View columns now: `passenger_id`, `created_at` (newest link), `expires_at` (null while any link has none, else the
 latest), `first_opened_at` (earliest), `last_opened_at` (latest), `open_count` (sum), `active` (any valid),
@@ -24,7 +24,7 @@ Unchanged: DELIVERED → `expires_at` now() + 7 days on every active link; ARCHI
 (`airvalet_pass_revoke`) kill every active link; resolve / view find a link by token hash; rate limits (portal per
 client/global, pass-share 2 min + 5 per guest per day).
 
-Tests: `deno test --allow-env --allow-read supabase/functions/_shared/sms/` (98 passed) and
+Tests: `deno test --allow-env --allow-read supabase/functions/_shared/sms/` (103 passed) and
 `sh tests/portal/pass_keep_links_1209/run.sh` (throwaway local Postgres with the production bodies: 71 checks).
 
 ## 0. Backups (before item 1)
@@ -93,7 +93,10 @@ select count(*), count(*) filter (where idempotency_key like 'passreply:%:%') as
        count(*) filter (where status = 'failed') as failed
   from public.airvalet_sms_messages where template_key = 'PASS_REPLY' and created_at > now() - interval '24 hours';
 ```
-Function logs: `sms.pass_reply_retry` (Twilio retry absorbed), `sms.pass_reply_restore_failed` (should be 0).
+Function logs: `sms.pass_reply_retry` (Twilio retry absorbed), `sms.pass_reply_recover` (retry answered a PASS whose
+first attempt died; rare), `sms.pass_reply_restore_failed` (should be 0).
+Alerts: the staff banner reads unread messages (`airvalet_tv_alerts`), never the alert event itself, so a removed
+PASS leaves no empty banner.
 
 ## Rollback
 

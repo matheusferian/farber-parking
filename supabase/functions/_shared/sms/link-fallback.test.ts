@@ -75,31 +75,68 @@ Deno.test('other errors and delivered texts never touch the DB', async () => {
 });
 
 // Fake for passReply: one query (latest no-link copy) + inserts with unique keys + rpc mint / mark.
-function passAdmin(copy: Record<string, unknown> | null, token: string | null = 'Ab3dE6gH9jK2mN4pQ', taken: string[] = [], failCode: string | null = null) {
+function passAdmin(copy: Record<string, unknown> | null, token: string | null = 'Ab3dE6gH9jK2mN4pQ', taken: string[] = [], failCode: string | null = null,
+  failOn: ((v: Record<string, unknown>) => boolean) | null = null) {
   const inserted: Record<string, unknown>[] = [], rpcs: [string, Record<string, unknown>][] = [], keys = new Set<string>(taken);
-  let n = 0;
-  const chain: Record<string, unknown> = {};
-  for (const k of ['select', 'eq', 'in', 'gte', 'order', 'limit']) chain[k] = () => chain;
-  chain.maybeSingle = async () => ({ data: copy });
-  const admin = {
-    from: () => ({
-      ...chain,
+  const eventsDeleted: string[] = [];
+  let n = 0, clock = Date.now();
+  const iso = () => new Date(++clock).toISOString();
+  const seedInbound = (sid: string, ageMs: number, phone = '+15615550100') => {
+    keys.add(sid);
+    const row = { id: 'seed-' + sid, direction: 'inbound', body: 'PASS', phone_e164: phone, provider_message_sid: sid,
+      created_at: new Date(Date.now() - ageMs).toISOString(), read_at: new Date(Date.now() - ageMs).toISOString() };
+    inserted.push(row);
+    return row;
+  };
+  // deno-lint-ignore no-explicit-any
+  const query = (table: string): any => {
+    const f: Record<string, unknown> = {}, g: Record<string, string> = {};
+    let upd: Record<string, unknown> | null = null;
+    const find = () => {
+      if (upd) {   // compare-and-set: every eq/is filter must match
+        const r = inserted.find((x) => x.id === f.id && (f.read_at === null ? x.read_at == null : x.read_at === f.read_at));
+        if (!r) return null;
+        Object.assign(r, upd); return { id: r.id };
+      }
+      if (f.provider_message_sid) {
+        const r = inserted.find((x) => x.provider_message_sid === f.provider_message_sid && x.direction === 'inbound');
+        return r ? { id: r.id, created_at: r.created_at, read_at: r.read_at } : null;
+      }
+      if (f.template_key === 'PASS_REPLY') {
+        const r = inserted.find((x) => x.template_key === 'PASS_REPLY' && x.phone_e164 === f.phone_e164 && String(x.created_at) >= g.created_at);
+        return r ? { id: r.id } : null;
+      }
+      return copy;
+    };
+    const q = {
+      select: () => q, in: () => q, order: () => q, limit: () => q,
+      eq: (c: string, v: unknown) => { f[c] = v; return q; },
+      is: (c: string, v: unknown) => { f[c] = v; return q; },
+      gte: (c: string, v: string) => { g[c] = v; return q; },
+      maybeSingle: async () => ({ data: find() }),
+      update: (v: Record<string, unknown>) => { upd = v; return q; },
       insert: (v: Record<string, unknown>) => {
+        if (failOn?.(v)) throw new Error('crash');
         const key = String(v.idempotency_key || v.provider_message_sid);
         const dup = keys.has(key), id = 'row-' + (++n);
-        if (!dup && !failCode) { keys.add(key); inserted.push({ ...v, id }); }
+        if (!dup && !failCode) { keys.add(key); inserted.push({ ...v, id, created_at: iso() }); }
         const res = failCode ? { data: null, error: { code: failCode } } : dup ? { data: null, error: { code: '23505' } } : { data: { id }, error: null };
         return Object.assign(Promise.resolve(res), { select: () => ({ maybeSingle: async () => res }) });
       },
       delete: () => ({ eq: async (_c: string, id: string) => {
+        if (table === 'airvalet_alert_events') { eventsDeleted.push(id); return { error: null }; }
         const i = inserted.findIndex((r) => r.id === id);
         if (i >= 0) { const r = inserted.splice(i, 1)[0]; keys.delete(String(r.idempotency_key || r.provider_message_sid)); }
         return { error: null };
       } }),
-    }),
+    };
+    return q;
+  };
+  const admin = {
+    from: (t: string) => query(t),
     rpc: async (fn: string, a: Record<string, unknown>) => { rpcs.push([fn, a]); return { data: fn === 'airvalet_pass_mint' ? token : null, error: null }; },
   };
-  return { admin, inserted, rpcs };
+  return { admin, inserted, rpcs, eventsDeleted, seedInbound };
 }
 const BASE = 'https://airvalet.farberos.com/p/';
 const okSend = (sent: string[]) => async (_to: string, body: string) => { sent.push(body); return { ok: true, sid: 'SMr', status: 'accepted', errorCode: null, errorMessage: null }; };
@@ -142,8 +179,51 @@ Deno.test('Twilio retries the same PASS (same MessageSid) → answered once: 1 l
 Deno.test('concurrent first delivery + retry of the same PASS → one answer', async () => {
   const f = passAdmin({ id: 'copy-1', passenger_id: 7, ticket_snapshot: '1116-6', message_type: 'CHECK_IN' });
   const sent: string[] = [];
-  await Promise.all(['SMx', 'SMx', 'SMx'].map((sid) => passReply(f.admin, '+15615550100', sid, BASE, okSend(sent))));
+  await Promise.all(['SMx', 'SMx', 'SMx'].map((sid) => passReply(f.admin, '+15615550100', sid, BASE, okSend(sent), undefined, 50)));
   assertEquals(sent.length, 1);
+});
+
+const COPY = { id: 'copy-1', passenger_id: 7, ticket_snapshot: '1116-6', message_type: 'CHECK_IN' };
+
+Deno.test('first attempt died after storing the PASS (no slot taken) → the Twilio retry answers it, once', async () => {
+  const f = passAdmin(COPY);
+  f.seedInbound('SMc', 10_000);                        // stored 10 s ago, never answered
+  const sent: string[] = [];
+  assertEquals(await passReply(f.admin, '+15615550100', 'SMc', BASE, okSend(sent)), true);
+  assertEquals(sent.length, 1);
+  assertEquals(f.inserted.filter((r) => r.provider_message_sid === 'SMc').length, 1);   // the same stored PASS
+  // a further retry finds the answer → nothing more
+  assertEquals(await passReply(f.admin, '+15615550100', 'SMc', BASE, okSend(sent)), true);
+  assertEquals(sent.length, 1);
+});
+
+Deno.test('retry right after a death (PASS stored < grace) waits the grace, then answers', async () => {
+  const f = passAdmin(COPY);
+  f.seedInbound('SMy', 0);
+  const sent: string[] = [];
+  assertEquals(await passReply(f.admin, '+15615550100', 'SMy', BASE, okSend(sent), undefined, 60), true);
+  assertEquals(sent.length, 1);
+});
+
+Deno.test('two retries at once after a death → one answer (read_at compare-and-set)', async () => {
+  const f = passAdmin(COPY);
+  f.seedInbound('SMd', 10_000);
+  const sent: string[] = [];
+  assertEquals(await Promise.all([1, 2, 3].map(() => passReply(f.admin, '+15615550100', 'SMd', BASE, okSend(sent)))), [true, true, true]);
+  assertEquals(sent.length, 1);
+});
+
+Deno.test('error after storing the PASS, before a slot → PASS removed (+ its alert event): the webhook records it for staff', async () => {
+  const f = passAdmin(COPY, 'Ab3dE6gH9jK2mN4pQ', [], null, (v) => v.template_key === 'PASS_REPLY');
+  const sent: string[] = [];
+  assertEquals(await passReply(f.admin, '+15615550100', 'SMe', BASE, okSend(sent)), false);
+  assertEquals([sent.length, f.inserted.length, f.eventsDeleted], [0, 0, ['row-1']]);
+});
+
+Deno.test('4th PASS → its stored row and alert event are removed (no orphan alert)', async () => {
+  const f = passAdmin(COPY, 'Ab3dE6gH9jK2mN4pQ', ['passreply:copy-1', 'passreply:copy-1:2', 'passreply:copy-1:3']);
+  assertEquals(await passReply(f.admin, '+15615550100', 'SM4', BASE, okSend([])), false);
+  assertEquals([f.inserted.length, f.eventsDeleted], [0, ['row-1']]);
 });
 
 const failSend = (status: string) => async () => ({ ok: false, sid: null, status, errorCode: '30003', errorMessage: 'x' });
