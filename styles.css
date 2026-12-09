@@ -4225,7 +4225,7 @@ body:not(.tv-active) .nav-backdrop{background:rgba(14,14,13,.32);}
 }
 
 /* ── iPhone tab bar: navigation only, floating translucent pill (Cars · Search · Messages · More) ── */
-body:not(.tv-active) .ibar{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));
+body:not(.tv-active) .ibar{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - 20px));
   height:62px;padding:4px;border-radius:31px;border:0;background:rgba(255,255,255,.86);
   -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
   box-shadow:0 8px 28px rgba(14,14,13,.14),0 0 0 .5px rgba(14,14,13,.08);grid-template-columns:repeat(auto-fit,minmax(0,1fr));}
@@ -4233,7 +4233,9 @@ body:not(.tv-active) .ibar button{min-height:54px;height:54px;border-radius:27px
 body:not(.tv-active) .ibar button i{font-size:21px;height:26px;}
 body:not(.tv-active) .ibar button[aria-current="page"]{color:var(--ink);background:var(--fill);}
 body:not(.tv-active) .ibar em{top:3px;background:#C0392E;font:700 11px/18px var(--ui);}
-body.has-ibar:not(.tv-active){padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));}
+body.has-ibar:not(.tv-active){padding-bottom:calc(84px + max(0px,env(safe-area-inset-bottom,0px) - 20px));}
+/* v271 (owner 12/09, iPhone print): the bar sat a full safe area (34 pt) above the screen edge with cards showing under it;
+   now ~14 pt from the edge, just over the home line, like the iOS tab bar. */
 
 /* ── v2-A KIOSK (every device; owner 2026-11-12 layout kept: board on iPad, tabs on iPhone) ──
    Counts read as one iOS segmented control: neutral track, the selected segment white; the number
