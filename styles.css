@@ -4894,7 +4894,7 @@ html.is-ipad body:not(.tv-active) .nb-add-lt:active{opacity:.7}
 html.is-ipad body:not(.tv-active) header .nb-add{display:none}
 html.is-ipad body:not(.tv-active) .nb-large .nb-title,html.is-ipad body:not(.tv-active) .nb-large .nb-meta{padding-right:260px}
 /* v278 (owner 12/09: "só vejo 3, preciso ver todos os nomes"): full name (2 lines max), compact rows when 3+ cars. */
-body:not(.tv-active) .fin-t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body:not(.tv-active) .fin-t b{white-space:normal;text-overflow:clip;overflow:visible;overflow-wrap:anywhere;line-height:1.2}
 body:not(.tv-active) .fin-many{display:flex;flex-direction:column;gap:6px}
 body:not(.tv-active) .fin-many .fin{padding:6px 10px;gap:10px;animation:none;border-width:1.5px}
 body:not(.tv-active) .fin-many .fin-ic{width:36px;height:36px;font-size:15px}
@@ -4903,3 +4903,10 @@ body:not(.tv-active) .fin-many .fin-go{min-height:44px;padding:0 14px}
 /* v279: clock out from the closing warning */
 .cr-vout{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .cr-vout-b{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--ink,#0E0E0D);color:#fff;font:700 15px var(--f-ui,Inter,sans-serif)}
+/* v279 (critic 8): iPhone, many cars: shorter rows and a smaller button so the full name fits. */
+@media (max-width:600px){
+  body:not(.tv-active) .fin-many .fin{padding:5px 8px}
+  body:not(.tv-active) .fin-many .fin-ic{display:none}
+  body:not(.tv-active) .fin-many .fin-t b{font-size:14px}
+  body:not(.tv-active) .fin-many .fin-go{padding:0 12px;font-size:14px}
+}

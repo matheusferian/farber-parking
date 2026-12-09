@@ -3946,7 +3946,7 @@ function finRender(arrived){
   // v278 (owner 12/09, 5 cars at once): every car without a rear photo is listed, full name, compact rows when many.
   box.classList.toggle('fin-many', miss.length > 2);
   box.innerHTML = miss.map(function(r){
-    return '<div class="fin"><div class="fin-ic" aria-hidden="true"><i class="fa-solid fa-camera" aria-hidden="true"></i></div><div class="fin-t"><b>' + escapeHTML((r.ticket || '') + ' · ' + (r.name || '')) + '</b><span>Finish check-in: rear photo missing</span></div>'
+    return '<div class="fin"><div class="fin-ic" aria-hidden="true"><i class="fa-solid fa-camera" aria-hidden="true"></i></div><div class="fin-t"><b>' + escapeHTML(r.name || '') + '</b><span>' + escapeHTML(r.ticket ? '#' + r.ticket + ' · ' : '') + 'rear photo missing</span></div>'
       + '<button type="button" class="fin-go" onclick="finTake(' + r.id + ')">Take photo</button></div>';
   }).join('')
     + '<input type="file" id="finIn" accept="image/*" capture="environment" hidden>';
@@ -6747,7 +6747,7 @@ function smsFinalBody(text, sms){ return sms && SMS_PREFIX_ON && text && !smsHas
 function smsCountLine(typed, fin){
   var seg = smsSegmentsEstimate(fin), gsm = smsIsGsm(fin), lim = gsm ? 160 : 70, extra = fin.length - typed.length;
   return { seg: seg, text: typed.length + '/' + (lim - extra) + (seg > 1 ? ' · goes as ' + seg + ' texts' : ''),
-    title: seg > 1 ? 'Longer than one text' + (extra ? ' with "Makers Air Valet: "' : '') + ': it goes as ' + seg + ' texts, each one charged.' : !gsm ? 'A special character (emoji or accent) lowers the limit to 70.' : extra ? '"Farber Parking: " is added in front (' + extra + ' characters).' : '' };
+    title: seg > 1 ? 'Longer than one text' + (extra ? ' with "Makers Air Valet: "' : '') + ': it goes as ' + seg + ' texts, each one charged.' : !gsm ? 'A special character (emoji or accent) lowers the limit to 70.' : extra ? '"' + SMS_PREFIX + '" is added in front (' + extra + ' characters).' : '' };
 }
 // Same count as the server (templates.ts countSegments): GSM-7, where ^ { } [ ] ~ | € \ take 2 places
 // (mensagens #13: the app used to call them Unicode and showed 70 per text).
@@ -9299,7 +9299,7 @@ var _mkNames = { at: 0, list: [], busy: false, v2: null, ver: '' };
 var SRV_ON = { names_v2: false /* 20261172 */, travelers: false /* 20261173 */, sms_decline: false /* 20261171 */ };
 var MK_NAMES_TTL = 2 * 60000;
 function mkNamesLoad(force){
-  if (_mkNames.busy || (!force && Date.now() - _mkNames.at < MK_NAMES_TTL) || isTvMode()) return;
+  if (_mkNames.busy || (!force && Date.now() - _mkNames.at < MK_NAMES_TTL) || isTvMode() || navigator.onLine === false) return;
   _mkNames.busy = true;
   var useV2 = SRV_ON.names_v2 && _mkNames.v2 !== false, retryV1 = false;
   (useV2 ? vpRpc('airvalet_makers_names_get_v2', { p_ver: _mkNames.ver || null }) : vpRpc('airvalet_makers_names_get', {})).then(function(res){
@@ -9877,6 +9877,7 @@ function ci2SetConsent(v){
   ci2El('ci2Yes').setAttribute('aria-pressed', String(v === true));
   ci2El('ci2No').setAttribute('aria-pressed', String(v === false));
   ci2El('ci2NoText').hidden = v !== false;
+  if (v === false) { var nb = ci2El('ci2NoText'); setTimeout(function(){ try { nb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(e) {} }, 60); }   // v279: iPhone, the button was below the script
   if (v === true) ci2StartCountdown();
   else if (_ci.timer) ci2Undo('Changed to No texts — nothing sent.');
 }
@@ -10502,6 +10503,7 @@ async function avShotPut(rec){
 var _carDet = { p: null, ok: false };
 function carDetLoad(){
   if (_carDet.p) return _carDet.p;
+  if (navigator.onLine === false) return Promise.resolve(null);   // v279: the model is not cached; the photo stays as taken
   var base = './vendor/mediapipe-1.3.0/';
   _carDet.p = import(base + 'vision_bundle.mjs').then(function(m){
     return m.FilesetResolver.forVisionTasks(base + 'wasm').then(function(fs){
@@ -21019,6 +21021,7 @@ async function rideAct(id, action){
 function rideTime(iso){ var d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''; }
 function rideAgo(iso){ var m = iso ? Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)) : 0; return m < 1 ? 'just now' : m + ' min ago'; }
 async function ridesFetch(){
+  if (navigator.onLine === false) return _rides.list || [];   // v279: no background call offline
   var res = await fetch(SUPABASE_URL + '/rest/v1/rpc/airvalet_rides_board', { method: 'POST', headers: sbHeaders(), body: '{}' });
   if (!res.ok) throw new Error('rides ' + res.status);
   var l = await res.json(); return Array.isArray(l) ? l : [];
