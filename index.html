@@ -3441,6 +3441,9 @@ async function loadData() {
       // built on every full load, on the way to the first screen).
       L.maxUpd = -Infinity;
       L.rows.forEach(function(r, i){ L.idx[r.id] = i; }); rows.forEach(function(r){ L.raw[r.id] = r; liveNoteUpd(r); });
+      // v2-E (critic A): one light-list read a few seconds after every full load, so a ticket deleted later is seen as
+      // "gone" by the next light list (before, L.active stayed empty for up to 5 min after each full load).
+      L.active = null; L.delIds = {}; L.activeAt = 0; clearTimeout(L.seedT); L.seedT = setTimeout(liveRefreshData, 5000);
       if(L.delta !== false) L.delta = rows.length > 0 && Object.prototype.hasOwnProperty.call(rows[0], 'updated_at') && isFinite(L.maxUpd);
       L.pendSig = JSON.stringify(pendingRows || []);
     }
@@ -3828,9 +3831,34 @@ function thumbPaint(){
     el.classList.toggle('on', !!u); el.style.backgroundImage = u ? 'url(' + u + ')' : '';
   });
 }
+// v2-E (stress #7, lazy photos): only the tiles on screen (or one screen away) fetch their picture; the others wait
+// until they are scrolled to or their pane is opened (an IntersectionObserver calls thumbKick again). Same pictures,
+// same look; the iPad no longer downloads ~60 car photos it is not showing.
+// The tile itself has no size until it has a picture, so its card is what is on screen or not.
+function thumbBox(el){ return (el.closest && el.closest('.dcard')) || el.parentElement || el; }
+function thumbNear(el){
+  var r = thumbBox(el).getBoundingClientRect(), h = window.innerHeight || 800, w = window.innerWidth || 1200;
+  return r.width > 0 && r.height > 0 && r.bottom > -h && r.top < 2 * h && r.right > -w && r.left < 2 * w;
+}
+function thumbWatch(){
+  if (typeof IntersectionObserver !== 'function') return;
+  if (!_thumb.io) _thumb.io = new IntersectionObserver(function(es){
+    // only a tile that came into view and was not asked for yet starts a new round (no loop on the first report)
+    var asked = ',' + _thumb.ids + ',';
+    if (!es.some(function(e){ var t = e.target._avThumb; return e.isIntersecting && t && asked.indexOf(',' + t.getAttribute('data-thumb') + ',') < 0; })) return;
+    clearTimeout(_thumb.ioT); _thumb.ioT = setTimeout(thumbKick, 150);
+  }, { rootMargin: '100% 100%' });
+  var els = Array.prototype.slice.call(document.querySelectorAll('.dc-ph[data-thumb]')), old = _thumb.els || [];
+  if (els.length === old.length && els.every(function(el, i){ return el === old[i]; })) return;   // same tiles: nothing to re-watch
+  _thumb.els = els; _thumb.io.disconnect();
+  els.forEach(function(el){ var b = thumbBox(el); b._avThumb = el; _thumb.io.observe(b); });
+}
 async function thumbKick(){
-  if (!thumbOn() || _thumb.busy) return;
-  var ids = []; Array.prototype.forEach.call(document.querySelectorAll('.dc-ph[data-thumb]'), function(el){ var n = Number(el.getAttribute('data-thumb')); if (n > 0 && ids.indexOf(n) < 0) ids.push(n); });
+  if (!thumbOn()) return;
+  if (_thumb.busy) { _thumb.again = true; return; }
+  var ids = [], lazy = typeof IntersectionObserver === 'function';
+  Array.prototype.forEach.call(document.querySelectorAll('.dc-ph[data-thumb]'), function(el){ var n = Number(el.getAttribute('data-thumb')); if (n > 0 && ids.indexOf(n) < 0 && (!lazy || thumbNear(el))) ids.push(n); });
+  thumbWatch();
   ids = ids.slice(0, 60); var key = ids.join(',');
   if (!ids.length || (key === _thumb.ids && Date.now() - _thumb.when < 60000)) { thumbPaint(); return; }
   _thumb.busy = true;
@@ -3856,6 +3884,7 @@ async function thumbKick(){
   } catch(e) { console.warn('Kiosk thumbnails unavailable (keeping the last ones):', e); }
   _thumb.busy = false;
   thumbPaint();
+  if (_thumb.again) { _thumb.again = false; setTimeout(thumbKick, 0); }
 }
 // 240 px wide is plenty for a 72 px tile on a Retina iPad; keeps memory low with 40+ cars.
 async function thumbShrink(blob){
@@ -3941,7 +3970,14 @@ async function finUpload(pid, file){
 // older iPad, and every save did it twice). The Dashboard is drawn only while it is open (a change while another
 // page is open marks it, and it is drawn the moment the Dashboard opens), and each column rewrites only the
 // cards whose content changed (dayPatch). A card with a field someone is typing in is never rewritten under them.
-var _dayDirty = false;
+var _dayDirty = false, _dayBgNow = false, _dayBgT = null;
+// v2-E (critic, P3): on the iPad the hidden Dashboard is drawn when the device is idle, so opening it is instant again.
+// Phones and the TV skip this (a hidden draw there would only cost battery / CPU).
+function dayBgSoon(){
+  if(_dayBgT || (typeof isTvMode === 'function' && isTvMode()) || (window.matchMedia && window.matchMedia('(max-width:600px)').matches)) return;
+  var go = function(){ _dayBgT = null; if(!_dayDirty || document.visibilityState === 'hidden') return; _dayBgNow = true; try { renderDay(); } finally { _dayBgNow = false; } };
+  _dayBgT = typeof requestIdleCallback === 'function' ? requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 1500);
+}
 function dayInputsDirty(card){
   if(!card.querySelector('input')) return false;
   var ins = card.querySelectorAll('input');
@@ -3981,7 +4017,7 @@ function dayPatch(el, parts){
 }
 function renderDay() {
   var _dp = document.getElementById('pane-day');
-  if(_dp && !_dp.classList.contains('on')){ _dayDirty = true; return; }
+  if(_dp && !_dp.classList.contains('on') && !_dayBgNow){ _dayDirty = true; dayBgSoon(); return; }
   _dayDirty = false;
   var arrived=data
     .filter(function(r){return isArrToday(r.ts)&&r.status!=='ARCHIVED';})
@@ -10910,7 +10946,7 @@ async function ackReturnReview(id,resolution){
 function carPhotoB64(blob){
   return new Promise(function(res, rej){ var fr = new FileReader(); fr.onload = function(){ res(String(fr.result).split(',')[1]); }; fr.onerror = rej; fr.readAsDataURL(blob); });
 }
-// Owner 2026-11-20 (1120-3 RODERICK CIFERRI: the photo reached the pass but not the ticket): the upload is
+// Owner 2026-11-20 (1120-3 RODERICK CIFTEST: the photo reached the pass but not the ticket): the upload is
 // awaited, a heavy photo is made smaller first (bucket limit 1 MB), it is tried twice, and a failure is said
 // on screen and logged — never silent.
 async function carPhotoSmall(blob){
@@ -13905,7 +13941,7 @@ async function liveRefreshData(){
   try{
     var useDelta = L.delta === true && isFinite(L.maxUpd) && !!L.rows;
     var full = !L.rows || now - L.fullAt > 600000 || (!useDelta && now - L.activeOff < 600000), changed = false, raw;
-    var ev = L.evAny, evDel = L.evDel; L.evAny = false; L.evDel = false;
+    var ev = L.evAny, evDel = L.evDel; L.evDel = false;   // evAny stays set until the light list is really read (below)
     if(full){
       raw = await sbGet();
       if(seq !== _liveData.seq) return;
@@ -13914,8 +13950,13 @@ async function liveRefreshData(){
       L.raw = oldRaw;
       raw.forEach(function(r){ nextRaw[r.id] = r; if(!changed && liveRawStr(r.id) !== JSON.stringify(r)) changed = true; });   // kept as objects: text only when compared (memory)
       if(changed){ rows = raw.map(mapPassengerRow); rows.forEach(function(r, i){ idx[r.id] = i; }); L.rows = rows; L.idx = idx; }
-      L.raw = nextRaw; L.fullAt = Date.now(); L.active = null; L.activeAt = Date.now();
+      L.raw = nextRaw; L.fullAt = Date.now(); L.active = null; L.activeAt = 0; L.delIds = {}; L.evAny = false;
       L.maxUpd = -Infinity; raw.forEach(liveNoteUpd);
+      // ...and the light list right after it (critic A): the base the next "gone" check compares with.
+      if(now - L.activeOff >= 600000){
+        try { var a0 = await sbGetActive(); if(seq !== _liveData.seq) return; L.active = {}; a0.forEach(function(r){ L.active[r.id] = true; }); L.activeAt = Date.now(); }
+        catch(e){ if(e && (e.status === 400 || e.status === 403 || e.status === 404)) L.activeOff = Date.now(); }
+      }
     } else {
       var st = { added: false }, seen = {};
       if(useDelta){
@@ -13927,6 +13968,7 @@ async function liveRefreshData(){
       }
       // The light list: always without "since" mode, every 5 min, after a realtime delete, or when a realtime
       // change came and "since" brought nothing new (at most every 15 s).
+      if(ev && changed) L.evAny = false;   // "since" brought the change the realtime event was about
       var activeDue = !useDelta || evDel || now - (L.activeAt || 0) > 300000 || (ev && !changed && now - (L.activeAt || 0) > 15000);
       if(activeDue && now - L.activeOff >= 600000){
         try { raw = await sbGetActive(); }
@@ -13946,9 +13988,18 @@ async function liveRefreshData(){
           var missed = 0;
           raw.forEach(function(r){ if(liveMerge(r, st)){ changed = true; if(useDelta && !seen[r.id]) missed++; } });
           if(missed){ L.delta = false; console.warn('Live refresh: ' + missed + ' change(s) not seen by updated_at; using the light list only on this device.'); }
-          L.active = ids;
+          L.active = ids; L.evAny = false;
         }
+      } else if(L.evAny && useDelta && now - L.activeOff >= 600000){
+        // v2-E (critic B): a realtime change that "since" did not bring and the light list is on its 15 s pause: read it
+        // as soon as the pause ends (a write that does not move updated_at must not wait 5 min).
+        clearTimeout(L.evT); L.evT = setTimeout(liveRefreshData, Math.max(500, 15050 - (now - (L.activeAt || 0))));
       }
+      // Deleted on another device (realtime DELETE with the old id): out now, without waiting for the light list.
+      Object.keys(L.delIds || {}).forEach(function(id){
+        id = +id; delete L.delIds[id];
+        if(L.idx[id] != null){ L.rows.splice(L.idx[id], 1); delete L.raw[id]; if(L.active) delete L.active[id]; changed = true; L.idx = {}; L.rows.forEach(function(r, i){ L.idx[r.id] = i; }); }
+      });
       if(st.added){ L.rows.sort(function(a, b){ return a.id - b.id; }); L.idx = {}; L.rows.forEach(function(r, i){ L.idx[r.id] = i; }); }
     }
     var pendingRows = await loadPendingOfflineRows();
@@ -13975,7 +14026,8 @@ function liveSubscribe(){
     if(_supaClient.realtime && typeof _supaClient.realtime.setAuth === 'function' && _authToken) _supaClient.realtime.setAuth(_authToken);
     _liveData.channel = _supaClient.channel('ops-passengers-' + Date.now())
       .on('postgres_changes', {event:'*', schema:'public', table:'passengers'}, function(p){
-        _liveData.evAny = true; if(p && p.eventType === 'DELETE') _liveData.evDel = true;
+        _liveData.evAny = true;
+        if(p && p.eventType === 'DELETE'){ _liveData.evDel = true; var oid = p.old && p.old.id; if(oid != null){ (_liveData.delIds = _liveData.delIds || {})[oid] = true; } }
         if(_liveData.debounce) clearTimeout(_liveData.debounce);
         _liveData.debounce = setTimeout(liveRefreshData, 600);
       })
