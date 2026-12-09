@@ -1,6 +1,7 @@
 // node --test tests/v281-arrivals.test.mjs
-// v281 (owner 2026-12-09): arrival reminders — Mark Ready ~2 h before a Makers leg lands, Welcome Back ~15 min
-// before. Never sends by itself. Fictitious names only (FAKERSON, EXEMPLO, TESTA).
+// v281 (owner 2026-12-09) + critic fixes: arrival reminders — one card per Makers flight: Ready from ~2 h before,
+// Welcome Back from ~15 min before only for cars already Ready / Customs confirmed, only when the satellite or radar
+// sees the plane (schedule alone = "Plane is landing" tap first). Never sends by itself. Fictitious names only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,78 +11,99 @@ const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const html = read('index.html'), utils = read('utils.js'), sw = read('service-worker.js');
 const between = (a, b) => { const i = html.indexOf(a); const j = html.indexOf(b, i + 1); assert.ok(i >= 0 && j > i, `block ${a}`); return html.slice(i, j); };
 
-function ctx({ legs, st = {}, phoneBlock = {}, native = {} }) {
-  const c = { console, Date, Promise, navigator: { onLine: true } };
+function ctx({ legs, st = {}, phoneBlock = {}, native = {}, arrMs = null, data = [] }) {
+  const c = { console, Date, Promise, navigator: { onLine: true }, document: { body: { classList: { contains: () => false } } } };
   vm.createContext(c);
   vm.runInContext(utils, c);
-  vm.runInContext(between('// ── Arrival reminders on the iPhone', 'async function arrMarkReady('), c);
+  vm.runInContext(between('// ── Arrival reminders on the iPhone', 'function arrList('), c);
   c._tv = { makers: {} };
   c.tv4InboundLegs = () => legs;
-  c.tv4TodayMs = () => null;
+  c.tv4TodayMs = () => arrMs;
   c.isDayTripRow = r => !!r.dayTrip;
   c.smsTextBlock = r => phoneBlock[r.id] || null;
   c.smsRouteFor = id => native[id] ? 'native' : 'server';
   c.escapeHTML = s => String(s);
+  c.data = data;
   c._arr.st = st;
   return c;
 }
 const today = (() => { const d = new Date(); return (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear(); })();
 const car = (id, o = {}) => Object.assign({ id, name: 'FAKERSON ' + id, ticket: '1209-' + id, status: 'PENDING', ret: today, return_operator: 'MAKERS', phone: '+1305555010' + id }, o);
-const leg = (guests, stObj, o = {}) => Object.assign({ flight: '512', reg: 'N1AB', tail: 'AB', place: 'Bimini', code: 'BIM', ascend: false, o: { arrival_time: '14:00' }, st: stObj, guests }, o);
+const leg = (guests, st, o = {}) => Object.assign({ flight: '512', reg: 'N1AB', tail: 'AB', place: 'Bimini', code: 'BIM', ascend: false, o: { arrival_time: '14:00' }, st, guests }, o);
+const sat = (eta) => ({ k: 'live', eta, src: 'sat' });
+const R = { ready: true }, N = { ready: false };
 
-test('pd() reads the test date format', () => {
-  const c = ctx({ legs: [] });
-  assert.ok(c.sd(c.pd(today), new Date()));
-});
-
-test('Ready: listed from 2 h before landing, only Hangar 19 cars not Ready', () => {
+test('Ready: one card per flight from 2 h before, Hangar 19 not Ready + arranged Customs not confirmed', () => {
   const g = [car(1), car(2), car(3, { delivery_at_customs: true }), car(4)];
-  const c = ctx({ legs: [leg(g, { k: 'way', eta: 110 })], st: { 1: { ready: false }, 2: { ready: true }, 3: { customs_confirmed: false }, 4: { ready: false, lockbox_authorized: true } } });
-  const it = c.arrItems();
+  const it = ctx({ legs: [leg(g, sat(110))], st: { 1: N, 2: R, 3: { customs_confirmed: false }, 4: { ready: false, lockbox_authorized: true } } }).arrItems();
   assert.equal(it.length, 1);
-  assert.deepEqual(it[0].h19.map(r => r.id), [1]);
-  assert.deepEqual(it[0].cus.map(r => r.id), [3]);
+  assert.deepEqual(it[0].notReady.map(r => r.id), [1]);
+  assert.deepEqual(it[0].cusOpen.map(r => r.id), [3]);
+  assert.equal(it[0].wb.length, 0);
 });
 
-test('Ready: nothing more than 2 h before, nothing for Ascend legs or Ascend / Other guests', () => {
-  const g = [car(1)];
-  assert.equal(ctx({ legs: [leg(g, { k: 'sched' }, { o: { arrival_time: '23:59' } })], st: { 1: { ready: false } } }).arrItems().length, 0);
-  assert.equal(ctx({ legs: [leg(g, { k: 'way', eta: 130 })], st: { 1: { ready: false } } }).arrItems().length, 0);
-  assert.equal(ctx({ legs: [leg(g, { k: 'way', eta: 60 }, { ascend: true })], st: { 1: { ready: false } } }).arrItems().length, 0);
-  assert.equal(ctx({ legs: [leg([car(1, { return_operator: 'ASCEND' }), car(2, { return_operator: 'OTHER' })], { k: 'way', eta: 60 })], st: { 1: {}, 2: {} } }).arrItems().length, 0);
+test('Nothing > 2 h before, nothing for Ascend legs, Ascend / Other guests, delivered, other day, day trip, unknown state', () => {
+  assert.equal(ctx({ legs: [leg([car(1)], sat(130))], st: { 1: N } }).arrItems().length, 0);
+  assert.equal(ctx({ legs: [leg([car(1)], sat(60), { ascend: true })], st: { 1: N } }).arrItems().length, 0);
+  const g = [car(1, { return_operator: 'ASCEND' }), car(2, { return_operator: 'OTHER' }), car(3, { status: 'DELIVERED' }), car(4, { ret: '1/1/2020' }), car(5, { dayTrip: true }), car(6)];
+  assert.equal(ctx({ legs: [leg(g, sat(60))], st: { 1: N, 2: N, 3: N, 4: N, 5: N } }).arrItems().length, 0);
 });
 
-test('No false reminders: delivered, other return day, day trip, unknown pass state, pending Customs request', () => {
-  const g = [car(1, { status: 'DELIVERED' }), car(2, { ret: '1/1/2020' }), car(3, { dayTrip: true }), car(4), car(5, { customs_exception_requested_at: '2026-12-09T10:00:00Z' })];
-  const it = ctx({ legs: [leg(g, { k: 'way', eta: 60 })], st: { 1: { ready: false }, 2: { ready: false }, 3: { ready: false }, 5: { ready: false } } }).arrItems();
-  assert.equal(it.length, 0);
+test('Welcome Back only for cars already Ready (or Customs confirmed); never lockbox, sent, STOP, no phone, pending Customs', () => {
+  const g = [car(1), car(2), car(3, { delivery_at_customs: true }), car(4, { delivery_at_customs: true }), car(5), car(6, { welcome_back_sent_at: 'x' }), car(7), car(8, { phone: '' }), car(9, { customs_exception_requested_at: 'x' })];
+  const st = { 1: R, 2: N, 3: { customs_confirmed: true }, 4: { customs_confirmed: false }, 5: { ready: true, lockbox_authorized: true }, 6: R, 7: R, 8: R, 9: R };
+  const it = ctx({ legs: [leg(g, sat(15))], st, phoneBlock: { 7: { code: 'STOP' } } }).arrItems()[0];
+  assert.deepEqual(it.wb.map(r => r.id), [1, 3]);
+  assert.deepEqual(it.notReady.map(r => r.id), [2]);
+  assert.equal(it.wbLocked, false);
+  assert.equal(ctx({ legs: [leg(g, sat(16))], st }).arrItems()[0].wb.length, 0);
 });
 
-test('Welcome Back: only from 15 min before landing until 60 min after; skips sent, Customs delivery, no phone, STOP', () => {
-  const g = [car(1), car(2, { welcome_back_sent_at: '2026-12-09T14:00:00Z' }), car(3, { delivery_type: 'CUSTOMS' }), car(4, { phone: '' }), car(5)];
-  const st = { 1: { ready: true }, 2: { ready: true }, 3: { ready: true }, 4: { ready: true }, 5: { ready: true } };
-  assert.equal(ctx({ legs: [leg(g, { k: 'live', eta: 16 })], st }).arrItems().filter(x => x.kind === 'wb').length, 0);
-  const wb = ctx({ legs: [leg(g, { k: 'live', eta: 15 })], st, phoneBlock: { 5: { code: 'STOP' } } }).arrItems().filter(x => x.kind === 'wb');
-  assert.equal(wb.length, 1);
-  assert.deepEqual(wb[0].wb.map(r => r.id), [1]);
-  assert.equal(ctx({ legs: [leg(g, { k: 'landed', mins: 61 })], st }).arrItems().length, 0);
-  assert.equal(ctx({ legs: [leg(g, { k: 'landed', mins: 30 })], st }).arrItems().filter(x => x.kind === 'wb').length, 1);
+test('Schedule only (satellite missed it): Welcome Back stays locked until "Plane is landing"', () => {
+  const c = ctx({ legs: [leg([car(1)], { k: 'way', eta: 10 })], st: { 1: R }, arrMs: Date.now() + 10 * 60000 });
+  let it = c.arrItems()[0];
+  assert.equal(it.src, 'sched'); assert.equal(it.wb.length, 1); assert.equal(it.wbLocked, true);
+  c._arr.seen['512|N1AB'] = Date.now();
+  it = c.arrItems()[0]; assert.equal(it.wbLocked, false);
 });
 
-test('Later hides that flight step for 10 min', () => {
-  const c = ctx({ legs: [leg([car(1)], { k: 'way', eta: 60 })], st: { 1: { ready: false } } });
-  assert.equal(c.arrItems().length, 1);
-  c._arr.snooze['r|512|N1AB'] = Date.now() + 600000;
+test('A flight that never landed does not stay "landing now" forever; landed stays 90 min for a pending Welcome Back', () => {
+  assert.equal(ctx({ legs: [leg([car(1)], { k: 'due' })], st: { 1: R }, arrMs: Date.now() - 200 * 60000 }).arrItems().length, 0);
+  assert.equal(ctx({ legs: [leg([car(1)], { k: 'landed', mins: 80, src: 'sat' })], st: { 1: R } }).arrItems().length, 1);
+  assert.equal(ctx({ legs: [leg([car(1)], { k: 'landed', mins: 95, src: 'sat' })], st: { 1: R } }).arrItems().length, 0);
+});
+
+test('Back today with no flight linked is listed (never silent); Later hides one flight', () => {
+  const c = ctx({ legs: [leg([car(1)], sat(60))], st: { 1: N }, data: [car(1), car(2)] });
+  c.arrItems();
+  assert.deepEqual(c._arr.loose.map(r => r.id), [2]);
+  c._arr.snooze['512|N1AB'] = Date.now() + 600000;
   assert.equal(c.arrItems().length, 0);
 });
 
-test('Never sends by itself: the strip only renders; sends happen in arrSendWb after a confirm, family phone = one text', () => {
+test('Card badge follows the reminder when the flight is known', () => {
+  const c = ctx({ legs: [leg([car(1), car(2)], sat(10))], st: { 1: R, 2: N } });
+  c._arr.items = c.arrItems();
+  assert.equal(c.arrWbDue(1), true); assert.equal(c.arrWbDue(2), false); assert.equal(c.arrWbDue(99), null);
+  assert.match(html, /var urgent=due!==null\?due:/);
+});
+
+test('Never sends by itself; batch preview shows each place text + masked phone; family = same phone AND same place', () => {
   const blk = between('// ── Arrival reminders on the iPhone', '\nasync function arrSendWb(');
-  assert.doesNotMatch(blk, /sendServerSms|sendPassengerSms|sendWelcomeBackSms\(\w+\.id, *\{/);
-  const send = html.slice(html.indexOf('async function arrSendWb('), html.indexOf('async function arrSendWb(') + 2500);
+  assert.doesNotMatch(blk, /sendServerSms|sendPassengerSms|sendWelcomeBackSms\(\w+\[\w+\]\.id, *\{/);
+  const send = between('async function arrSendWb(', 'async function fetchTvMakersBoard(');
   assert.match(send, /if \(!confirm\(/);
-  assert.match(send, /byPhone\[p\]/);
+  assert.match(send, /buildCustomsWelcomeSms/);
+  assert.match(send, /arrMask\(r\.phone\)/);
+  assert.match(send, /pickupLocation\(r\); \};/);
+  assert.match(send, /it\.wbLocked\) return;/);
   assert.match(html, /if \(opt\.previewed\) sendOpts\._previewed = true;/);
+});
+
+test('TV panel: never "IN THE AIR" when nothing flies; a plane on the island says NOT LEFT YET', () => {
+  assert.match(html, /'COMING LATER &middot; NOT LEFT YET'/);
+  assert.match(html, /tv4-wait">NOT LEFT YET</);
+  assert.doesNotMatch(html, /<b>IN THE AIR &middot; TO FXE<\/b><\/div>'/);
 });
 
 test('v281 cache bump', () => { assert.match(sw, /CACHE_VERSION = 'v281'/); });
