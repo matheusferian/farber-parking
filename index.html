@@ -140,7 +140,7 @@
   <div class="sw">
     <div class="sb">
       <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      <input id="srch" type="text" placeholder="Search name, ticket, phone, car..." autocomplete="off">
+      <input id="srch" type="text" enterkeyhint="search" placeholder="Search name, ticket, phone, car..." autocomplete="off">
     </div>
   </div>
   <div class="fltrs">
@@ -2226,7 +2226,7 @@ async function sbGetTvModePassengersFull() {
 }
 
 async function sbInsert(obj) {
-  // Owner 2026-11-21 (BRIAN ROCKWOOD): the database was overloaded for ~20 s and answered 500 after a long
+  // Owner 2026-11-21 (a guest's check-in): the database was overloaded for ~20 s and answered 500 after a long
   // wait. Never wait forever (25 s), and keep the HTTP status on the error so saveEntry() can tell
   // "server busy / no answer" (save on this device) from a real refusal.
   var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
@@ -3436,16 +3436,22 @@ async function loadData() {
     data = rows.map(mapPassengerRow).concat(pendingRows);
     // Owner 2026-12-08: this full load is also the base the light 30 s refresh builds on (liveRefreshData).
     if(typeof _liveData !== 'undefined'){
-      var L = _liveData; L.rows = data.slice(0, rows.length); L.idx = {}; L.raw = {}; L.active = null; L.fullAt = Date.now();
-      L.rows.forEach(function(r, i){ L.idx[r.id] = i; }); rows.forEach(function(r){ L.raw[r.id] = JSON.stringify(r); });
+      var L = _liveData; L.rows = data.slice(0, rows.length); L.idx = {}; L.raw = {}; L.active = null; L.fullAt = Date.now(); L.activeAt = Date.now();
+      // v2-E: the server rows are kept as they came and turned into text only when compared (was ~6 MB of text
+      // built on every full load, on the way to the first screen).
+      L.maxUpd = -Infinity;
+      L.rows.forEach(function(r, i){ L.idx[r.id] = i; }); rows.forEach(function(r){ L.raw[r.id] = r; liveNoteUpd(r); });
+      if(L.delta !== false) L.delta = rows.length > 0 && Object.prototype.hasOwnProperty.call(rows[0], 'updated_at') && isFinite(L.maxUpd);
       L.pendSig = JSON.stringify(pendingRows || []);
     }
     // Snapshot reflects true server state only — never includes local
     // pending rows (those live in offline_checkins and are re-merged on
     // every load; the snapshot is just the ticket-math/cold-launch
     // starting point). Only written after sbGet() actually succeeded.
+    // v2-E: written a few seconds later (and at once if the app goes to the background), not on the way to the screen.
     if(typeof offlineSnapshotSave === 'function'){
-      offlineSnapshotSave(rows.map(mapPassengerRow)).catch(function(e){ console.error('Could not save offline snapshot', e); });
+      if(typeof liveSnapshotSoon === 'function' && typeof _liveData !== 'undefined'){ clearTimeout(_snapT); _snapT = null; liveSnapshotSoon(4000); }
+      else offlineSnapshotSave(rows.map(mapPassengerRow)).catch(function(e){ console.error('Could not save offline snapshot', e); });
     }
     render();
     updateSyncStatus();
@@ -3493,11 +3499,13 @@ function sortBy(col) {
 }
 
 // ── FILTER ─────────────────────────────────────────────────────
+// v2-E: one collator for the text sorts = String.localeCompare (same locale, same order), without building it per pair.
+var _tblColl = (typeof Intl !== 'undefined' && Intl.Collator) ? new Intl.Collator() : { compare: function(a, b){ return String(a).localeCompare(b); } };
 function getFiltered() {
   var rows=data.slice();
   if(srchTerm){
     var q=srchTerm.toLowerCase();
-    var qd=q.replace(/\D/g,''); // "8385", "754 270 8385" → match the phone digits
+    var qd=q.replace(/\D/g,''); // "0142", "305 555 0142" → match the phone digits
     rows=rows.filter(function(r){return r.name.toLowerCase().indexOf(q)>=0||r.phone.indexOf(q)>=0||(qd.length>=4&&String(r.phone||'').replace(/\D/g,'').indexOf(qd)>=0)||r.ticket.toLowerCase().indexOf(q)>=0||r.car.toLowerCase().indexOf(q)>=0||r.loc.toLowerCase().indexOf(q)>=0||(r.color&&r.color.toLowerCase().indexOf(q)>=0);});
   }
   if(curFilter==='PENDING') rows=rows.filter(function(r){return r.status==='PENDING';});
@@ -3517,6 +3525,18 @@ function getFiltered() {
   // already produced — not another curFilter value — so "Pending + Sep 8"
   // and "Delivered + Sep 8" both work by combining with the filter above.
   if(dateFilterValue) rows=rows.filter(function(r){return sd(pd(r.ret), pd(dateFilterValue));});
+  // v2-E: each date is read once per sort (it was read again on every comparison, ~90,000 times for 3,900 rows).
+  // Same order as before.
+  var dk=null;
+  if(sortCol==='ret'||sortCol==='ts'){
+    dk=new Map();
+    rows.forEach(function(r){
+      var v=r[sortCol]||'', d;
+      if(sortCol==='ret'){ d=pd(v); d=d?d.getTime():null; }
+      else { d=pd(v)||new Date(v||0); d=d.getTime(); }
+      dk.set(r,d);
+    });
+  }
   rows.sort(function(a,b){
     var av=a[sortCol]||'', bv=b[sortCol]||'';
     if(sortCol==='ret'){
@@ -3524,17 +3544,17 @@ function getFiltered() {
       // matches the All Passengers default (nearest return date first,
       // No Date at the end) and stays correct if a user manually re-sorts
       // by Return Date in either direction.
-      var adr=pd(av), bdr=pd(bv);
-      if(!adr && !bdr) return 0;
-      if(!adr) return 1;
-      if(!bdr) return -1;
+      var adr=dk.get(a), bdr=dk.get(b);
+      if(adr==null && bdr==null) return 0;
+      if(adr==null) return 1;
+      if(bdr==null) return -1;
       return sortAsc?(adr-bdr):(bdr-adr);
     }
     if(sortCol==='ts'){
-      var ad=pd(av)||new Date(av||0), bd=pd(bv)||new Date(bv||0);
+      var ad=dk.get(a), bd=dk.get(b);
       return sortAsc?(ad-bd):(bd-ad);
     }
-    return sortAsc?av.localeCompare(bv):bv.localeCompare(av);
+    return sortAsc?_tblColl.compare(av,bv):_tblColl.compare(bv,av);
   });
   return rows;
 }
@@ -3662,23 +3682,17 @@ var OTHER_BOAT_DASH_ICON_HTML = '<span class="tag t-otherboat" role="img" title=
 var OTHER_BOAT_TV_BADGE_HTML = '<span class="tv-badge tv-badge-otherboat" role="img" title="'+OTHER_BOAT_TITLE+'" aria-label="'+OTHER_BOAT_TITLE+'"><i class="fa-solid fa-ship" aria-hidden="true"></i></span>';
 
 // ── RENDER TABLE ───────────────────────────────────────────────
-function renderTable() {
-  var rows=getFiltered();
-  var tbody=document.getElementById('tbody');
-  var tbodyCards=document.getElementById('tbodyCards');
-  var emptyMsg=document.getElementById('emptyMsg');
-  if(!tbody) return;
-  if(!rows.length){
-    tbody.innerHTML='';
-    if(tbodyCards) tbodyCards.innerHTML='';
-    if(emptyMsg)emptyMsg.style.display='block';
-    return;
-  }
-  if(emptyMsg)emptyMsg.style.display='none';
-  var cnt={};
-  data.forEach(function(r){var k=r.name.toLowerCase();cnt[k]=(cnt[k]||0)+1;});
-  var h='',hc='';
-  rows.forEach(function(r){
+// v2-E (stress test 12/08: 3,900 rows drew a table AND a card list, even with the page closed, 138,000 nodes,
+// 3.4 s on an older iPad). Now the list is drawn only while All Passengers is open, only in the layout this
+// screen shows (table on iPad/Mac, cards at ≤600 px, the same CSS rule as styles.css), and 150 rows at a
+// time: the next 150 come by themselves when the end of the list scrolls near (or with "Show more").
+// Search, filters, sort, the counts and "select all" still cover every row; the search waits for typing to
+// pause (150 ms). Each row is the same HTML as before.
+var TBL_SLICE = 150;
+var _tbl = { dirty: true, rows: [], cnt: {}, shown: 0, phone: false, key: '', io: null };
+function tblPhone(){ try { return window.matchMedia('(max-width:600px)').matches; } catch(e) { return false; } }
+function tblOpen(){ var p = document.getElementById('pane-all'); return !!(p && p.classList.contains('on')); }
+function tblRowHtml(r, cnt, phone){
     var rt=isToday(r.ret),rm=isTmrw(r.ret),ro=isLate(r.ret);
     var freq=cnt[r.name.toLowerCase()]>1;
     var rc='fut',rl=fmtD(r.ret);
@@ -3705,7 +3719,7 @@ function renderTable() {
     var authTag=authOn?'<span class="tag t-authpk" title="Authorized pickup: '+escapeHTML(r.pickup_auth_name)+'">AUTHORIZED PICKUP</span>':'';
     var authLine=authOn?'<div class="dc-l dc-authpk"><b>AUTHORIZED PICKUP</b> · '+escapeHTML(r.pickup_auth_name)+(r.pickup_auth_phone?' · '+escapeHTML(fmtP(r.pickup_auth_phone)):'')+(r.pickup_auth_location?' · '+escapeHTML(r.pickup_auth_location):'')+'</div>':'';
     var actionBtn=r.status!=='DELIVERED'?'<button class="qd-btn'+(ro?' late':r.status==='NO DATE'?' nodate':'')+'" onclick="quickDeliver('+r.id+')">✓</button>':'<span style="color:var(--mu);font-size:var(--fz12,12px)">—</span>';
-    h+='<tr class="passenger-row'+(notReturning?' other-boat-row':'')+'" data-id="'+r.id+'" style="'+(sel?'background:rgba(232,160,48,.12)':'')+';cursor:pointer">'+
+    if(!phone) return '<tr class="passenger-row'+(notReturning?' other-boat-row':'')+'" data-id="'+r.id+'" style="'+(sel?'background:rgba(232,160,48,.12)':'')+';cursor:pointer">'+
       '<td class="cbtd" onclick="event.stopPropagation()"><input type="checkbox" data-id="'+r.id+'" '+(sel?'checked':'')+' onchange="rowChk(this)"></td>'+
       '<td style="font-weight:500">'+(isAscend(r)?'[A] ':'')+escapeHTML(r.name)+nameTags+authTag+'</td>'+
       '<td style="font-family:monospace;font-size:var(--fz12,12px);color:var(--mu)">'+escapeHTML(fmtP(r.phone))+'</td>'+
@@ -3718,7 +3732,7 @@ function renderTable() {
       '<td style="cursor:pointer"><span class="badge '+bc+'">'+escapeHTML(r.status)+'</span></td>'+
       '<td style="text-align:center;padding:8px" onclick="event.stopPropagation()">'+actionBtn+'</td>'+
     '</tr>';
-    hc+='<div class="dcard tw-card'+(notReturning?' other-boat-card':'')+'" data-id="'+r.id+'">'+
+    return '<div class="dcard tw-card'+(notReturning?' other-boat-card':'')+'" data-id="'+r.id+'">'+
       '<div class="dc-top">'+
         '<div class="cbtd tw-card-cb" onclick="event.stopPropagation()"><input type="checkbox" data-id="'+r.id+'" '+(sel?'checked':'')+' onchange="rowChk(this)"></div>'+
         '<div class="dc-body">'+
@@ -3731,10 +3745,72 @@ function renderTable() {
         '<div class="tw-card-action" onclick="event.stopPropagation()">'+actionBtn+'</div>'+
       '</div>'+
     '</div>';
-  });
-  tbody.innerHTML=h;
-  if(tbodyCards) tbodyCards.innerHTML=hc;
 }
+function tblMoreEl(){
+  var b = document.getElementById('tblMore');
+  if (!b) {
+    var emptyMsg = document.getElementById('emptyMsg'); if (!emptyMsg) return null;
+    b = document.createElement('button'); b.type = 'button'; b.id = 'tblMore'; b.className = 'gx-more'; b.hidden = true;
+    b.addEventListener('click', function(){ tblMore(); });
+    emptyMsg.parentNode.insertBefore(b, emptyMsg);
+    if (typeof IntersectionObserver === 'function') {
+      _tbl.io = new IntersectionObserver(function(es){ if (es.some(function(e){ return e.isIntersecting; }) && !b.hidden && tblOpen()) tblMore(); }, { rootMargin: '900px 0px' });
+      _tbl.io.observe(b);
+    }
+  }
+  return b;
+}
+// Draws the next slice (or up to `upTo` rows) under the rows already on screen.
+function tblMore(upTo){
+  var rows = _tbl.rows, from = _tbl.shown, to = Math.min(rows.length, upTo || (from + TBL_SLICE));
+  var box = document.getElementById(_tbl.phone ? 'tbodyCards' : 'tbody');
+  if (box && to > from) {
+    var h = '';
+    for (var i = from; i < to; i++) h += tblRowHtml(rows[i], _tbl.cnt, _tbl.phone);
+    box.insertAdjacentHTML('beforeend', h);
+    _tbl.shown = to;
+  }
+  var b = tblMoreEl(); if (!b) return;
+  var left = rows.length - _tbl.shown;
+  b.hidden = left <= 0;
+  if (left > 0) b.textContent = 'Show more · ' + left + ' more';
+}
+function renderTable() {
+  var tbody=document.getElementById('tbody');
+  var tbodyCards=document.getElementById('tbodyCards');
+  var emptyMsg=document.getElementById('emptyMsg');
+  if(!tbody) return;
+  if(!tblOpen()){ _tbl.dirty=true; return; }   // drawn when the page opens (see the watcher below)
+  _tbl.dirty=false;
+  var rows=getFiltered(), phone=tblPhone();
+  // Same search / filter / sort / layout as the last drawing (a live refresh or a save): keep as many rows as
+  // were on screen, so the list does not jump back to the top.
+  var key=[curFilter,srchTerm,sortCol,sortAsc,dateFilterValue,phone].join('|');
+  var keep=(key===_tbl.key)?_tbl.shown:0;
+  _tbl.key=key; _tbl.rows=rows; _tbl.phone=phone; _tbl.shown=0;
+  tbody.innerHTML='';
+  if(tbodyCards) tbodyCards.innerHTML='';
+  if(!rows.length){
+    if(emptyMsg)emptyMsg.style.display='block';
+    tblMore();
+    return;
+  }
+  if(emptyMsg)emptyMsg.style.display='none';
+  var cnt={};
+  data.forEach(function(r){var k=r.name.toLowerCase();cnt[k]=(cnt[k]||0)+1;});
+  _tbl.cnt=cnt;
+  tblMore(Math.max(TBL_SLICE, keep));
+}
+(function(){
+  var pane=document.getElementById('pane-all');
+  if(pane && typeof MutationObserver==='function'){
+    new MutationObserver(function(){ if(_tbl.dirty && tblOpen()) renderTable(); }).observe(pane, { attributes:true, attributeFilter:['class'] });
+  }
+  try {
+    var mq=window.matchMedia('(max-width:600px)'), onMq=function(){ _tbl.dirty=true; if(tblOpen()) renderTable(); };
+    if(mq.addEventListener) mq.addEventListener('change', onMq); else if(mq.addListener) mq.addListener(onMq);
+  } catch(e) {}
+})();
 
 // ── Car photo thumbnail on the iPad Kiosk cards (owner 2026-11-20). The rear photo on the valet pass, small,
 // left of the name; iPad only (on the iPhone it would squeeze the name). Fetched once per photo version,
@@ -3861,7 +3937,52 @@ async function finUpload(pid, file){
     else showMsg('Rear photo is NOT saved on ticket ' + (r.ticket || '') + '. Open the ticket and tap Take photo again.', true);
   } catch(e) { showMsg('Photo not saved. Try again.', true); }
 }
+// v2-E (stress test 12/08: one car changed on another device redrew every card of every column, ~0.4 s on an
+// older iPad, and every save did it twice). The Dashboard is drawn only while it is open (a change while another
+// page is open marks it, and it is drawn the moment the Dashboard opens), and each column rewrites only the
+// cards whose content changed (dayPatch). A card with a field someone is typing in is never rewritten under them.
+var _dayDirty = false;
+function dayInputsDirty(card){
+  if(!card.querySelector('input')) return false;
+  var ins = card.querySelectorAll('input');
+  for(var j = 0; j < ins.length; j++){
+    if(ins[j] === document.activeElement) continue;
+    // An input left with an unsaved / refused value goes back to the saved value, as the full redraw did.
+    if(ins[j].value !== ins[j].defaultValue || ins[j].classList.contains('dep-time-invalid')) return true;
+  }
+  return false;
+}
+function dayPatch(el, parts){
+  if(!el) return;
+  if(typeof parts === 'string') parts = [parts];
+  var kids = el.children, old = el._avParts, i;
+  var intact = !!old && el._avFirst === el.firstChild && el._avN === el.childNodes.length;   // nobody else rewrote it
+  if(intact && old.length === parts.length && kids.length === parts.length){
+    var diff = [];
+    for(i = 0; i < parts.length; i++){ if(parts[i] !== old[i] || dayInputsDirty(kids[i])) diff.push(i); }
+    if(diff.length <= 8){
+      var targets = diff.map(function(x){ return kids[x]; }), nodes = [], ok = true;
+      for(i = 0; i < diff.length; i++){
+        if(targets[i].contains(document.activeElement)){ parts[diff[i]] = old[diff[i]]; nodes.push(null); continue; }   // someone is typing in it
+        var t = document.createElement('template'); t.innerHTML = parts[diff[i]];
+        if(t.content.childNodes.length !== 1 || !t.content.firstElementChild){ ok = false; break; }
+        nodes.push(t.content.firstElementChild);
+      }
+      if(ok){
+        for(i = 0; i < targets.length; i++){ if(nodes[i]) targets[i].replaceWith(nodes[i]); }
+        el._avParts = parts; el._avFirst = el.firstChild; el._avN = el.childNodes.length;
+        return;
+      }
+    }
+  }
+  el.innerHTML = parts.join('');
+  el._avFirst = el.firstChild; el._avN = el.childNodes.length;
+  el._avParts = (el.childNodes.length === parts.length && el.children.length === parts.length) ? parts : null;
+}
 function renderDay() {
+  var _dp = document.getElementById('pane-day');
+  if(_dp && !_dp.classList.contains('on')){ _dayDirty = true; return; }
+  _dayDirty = false;
   var arrived=data
     .filter(function(r){return isArrToday(r.ts)&&r.status!=='ARCHIVED';})
     .sort(function(a,b){
@@ -3876,7 +3997,7 @@ function renderDay() {
   var ls=data.filter(function(r){return isSunday(r.ret)&&r.status!=='DELIVERED'&&r.status!=='ARCHIVED';});
   var sun=nextSunday();
   function mkCards(list,cls,btnCls,showCustoms,showDeliver,showCheckin,showReturnFlight,isArrivedSection,showFlightPrint,showWelcomeBack,showQuickH19,showCarwashBadge){
-    if(!list.length) return '<div class="eday">No cars in this group</div>';
+    if(!list.length) return ['<div class="eday">No cars in this group</div>'];
     return list.map(function(r){
       var isApprox=isApproxRecord(r);
       // Which section this is is the caller's explicit decision
@@ -3949,11 +4070,11 @@ function renderDay() {
         '</div>'+
         actionHtml+
       '</div>';
-    }).join('');
+    });
   }
-  document.getElementById('dArrived').innerHTML=mkCards(arrived,'ca','',false,false,true,false,true,false,false);
-  document.getElementById('dToday').innerHTML=mkCards(lt,'ct','',true,true,false,true,false,true,true,true,true);
-  document.getElementById('dTomorrow').innerHTML=(function(){
+  dayPatch(document.getElementById('dArrived'),mkCards(arrived,'ca','',false,false,true,false,true,false,false));
+  dayPatch(document.getElementById('dToday'),mkCards(lt,'ct','',true,true,false,true,false,true,true,true,true));
+  dayPatch(document.getElementById('dTomorrow'),(function(){
     // Build tail+time group counts
     var tailTimeCounts={};
     lm.forEach(function(r){
@@ -3967,8 +4088,8 @@ function renderDay() {
     var warnKeys={};
     Object.keys(tailTimeCounts).forEach(function(k){if(tailTimeCounts[k].count>=3)warnKeys[k]=true;});
     if(!Object.keys(warnKeys).length)return mkCards(lm,'cm','',false,true,false,true,false,true,false,true);
-    var warned={};
-    return lm.map(function(r){
+    var warned={}, parts=[];
+    lm.forEach(function(r){
       var tail=(r.return_flight||'').trim().toUpperCase();
       var time=getDepartureTime(r);
       var banner='';
@@ -3982,10 +4103,12 @@ function renderDay() {
           banner='<div style="background:rgba(231,76,60,0.1);border-left:3px solid var(--red);padding:7px 12px;font-size:var(--fz12,12px);font-weight:700;color:var(--red);margin:4px 0 2px;border-radius:0 var(--rz6,6px) var(--rz6,6px) 0"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> '+escapeHTML(g.tail)+' GROUP: '+g.count+' passengers • '+escapeHTML(tf)+'</div>';
         }
       }
-      return banner+mkCards([r],'cm','',false,true,false,true,false,true,false,true);
-    }).join('');
-  })();
-  document.getElementById('dSunday').innerHTML=mkCards(ls,'cm','',false,true,false,true,false,false,false);
+      if(banner) parts.push(banner);
+      parts.push(mkCards([r],'cm','',false,true,false,true,false,true,false,true)[0]);
+    });
+    return parts;
+  })());
+  dayPatch(document.getElementById('dSunday'),mkCards(ls,'cm','',false,true,false,true,false,false,false));
   var _mhc=arrived.filter(function(r){return !r.loc||!String(r.loc).trim();}).length;
   var _mhAlert=_mhc>0?'<span class="hangar-missing-alert"><i class="fa-solid fa-circle av-dot" aria-hidden="true"></i> '+_mhc+' MISSING HANGAR'+(_mhc===1?'':'S')+'</span>':'';
   try { finRender(arrived); } catch(e) { console.warn('finRender', e); }
@@ -4036,7 +4159,7 @@ function renderDay() {
   }).sort(function(a,b){ return pd(a.ret)-pd(b.ret); });
   if(forgot.length){
     document.getElementById('forgotSection').style.display='block';
-    document.getElementById('dForgot').innerHTML=mkCards(forgot,'cr','late',false,true,false,true,false,false,false);
+    dayPatch(document.getElementById('dForgot'),mkCards(forgot,'cr','late',false,true,false,true,false,false,false));
     document.getElementById('titleForgot').innerHTML='<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Return passed — not delivered <span class="tbadge" style="background:var(--red);color:#fff">'+forgot.length+'</span>';
   } else {
     document.getElementById('forgotSection').style.display='none';
@@ -4044,6 +4167,10 @@ function renderDay() {
   kioskGlance(arrived,lt,lm,forgot,ls);
   thumbKick();
 }
+(function(){
+  var pane=document.getElementById('pane-day');
+  if(pane && typeof MutationObserver==='function') new MutationObserver(function(){ if(_dayDirty && pane.classList.contains('on')) renderDay(); }).observe(pane, { attributes:true, attributeFilter:['class'] });
+})();
 
 // ── iPad KIOSK VIEW (owner 2026-11-12, opt-in per device) ──────────
 // Same Dashboard laid out as a board: rides / tips / counts on top, then
@@ -4171,17 +4298,18 @@ function render(){renderStats();renderTable();renderDay();renderTasks();updateRe
 // ── SELECTION ──────────────────────────────────────────────────
 function rowChk(cb){
   var id=parseInt(cb.getAttribute('data-id'),10);
-  if(cb.checked){selected[id]=true;cb.closest('tr').style.background='rgba(232,160,48,.12)';}
-  else{delete selected[id];cb.closest('tr').style.background='';}
+  var tr=cb.closest('tr');   // v2-E: the phone card has no <tr> (this used to throw and skip the bulk bar)
+  if(cb.checked){selected[id]=true;if(tr)tr.style.background='rgba(232,160,48,.12)';}
+  else{delete selected[id];if(tr)tr.style.background='';}
   updateBulk();
 }
 function selAllFn(cb){
-  var boxes=document.querySelectorAll('#tbody input[type=checkbox]');
+  // v2-E: every row of the list (search + filter), also the ones not drawn yet, exactly like before.
+  (_tbl.rows||[]).forEach(function(r){ if(cb.checked) selected[r.id]=true; else delete selected[r.id]; });
+  var boxes=document.querySelectorAll('#tbody input[type=checkbox],#tbodyCards input[type=checkbox]');
   for(var i=0;i<boxes.length;i++){
-    var id=parseInt(boxes[i].getAttribute('data-id'),10);
     boxes[i].checked=cb.checked;
-    if(cb.checked){selected[id]=true;boxes[i].closest('tr').style.background='rgba(232,160,48,.12)';}
-    else{delete selected[id];boxes[i].closest('tr').style.background='';}
+    var tr=boxes[i].closest('tr'); if(tr) tr.style.background=cb.checked?'rgba(232,160,48,.12)':'';
   }
   updateBulk();
 }
@@ -4201,8 +4329,8 @@ function updateBulk(){
 }
 function clearSel(){
   selected={};
-  var boxes=document.querySelectorAll('#tbody input[type=checkbox]');
-  for(var i=0;i<boxes.length;i++){boxes[i].checked=false;boxes[i].closest('tr').style.background='';}
+  var boxes=document.querySelectorAll('#tbody input[type=checkbox],#tbodyCards input[type=checkbox]');
+  for(var i=0;i<boxes.length;i++){boxes[i].checked=false;var tr=boxes[i].closest('tr');if(tr)tr.style.background='';}
   document.getElementById('selAll').checked=false;
   updateBulk();
 }
@@ -4581,7 +4709,14 @@ document.querySelectorAll('.fb').forEach(function(b){
     renderTable();
   });
 });
-document.getElementById('srch').addEventListener('input',function(e){srchTerm=e.target.value.trim();renderTable();});
+// v2-E: the list is searched when typing pauses (150 ms), not on every key; Enter or clearing searches at once.
+(function(){
+  var q=document.getElementById('srch'), t=null;
+  var go=function(){ clearTimeout(t); t=null; var v=q.value.trim(); if(v===srchTerm) return; srchTerm=v; renderTable(); };
+  q.addEventListener('input',function(){ clearTimeout(t); if(!q.value.trim()) go(); else t=setTimeout(go,150); });
+  q.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+  q.addEventListener('search',go);
+})();
 
 // ── FORM HELPERS ───────────────────────────────────────────────
 function autoTab(el,nextId,maxLen){
@@ -6055,11 +6190,15 @@ async function loadInbox(){
     _ibx.convs = convs; _ibx.review = review; _ibx.alerts = alerts || []; _ibx.opened = opened; _ibx.loadError = false;
   } catch(e) {
     _ibx.loadError = true; // keep the last data on screen; say it could not refresh
-  } finally { _ibx.loading = false; }
-  renderInboxList(); updateMessagesBadge();
-  if (_ibx.open != null) await loadThread(_ibx.open, true);
+  } finally { _ibx.loading = false; _ibx.at = Date.now(); }
+  // v2-E: the list and the open conversation are drawn only while Messages is open (they are drawn the moment it
+  // opens); the badges (menu, tab bar) are counted every time.
+  if (ibxPaneOpen()) renderInboxList(); else _ibx.dirty = true;
+  updateMessagesBadge();
+  if (_ibx.open != null && ibxPaneOpen()) await loadThread(_ibx.open, true);
   loadPassRequests();
 }
+function ibxPaneOpen(){ var p = document.getElementById('pane-messages'); return !!(p && p.classList.contains('on')); }
 function paxById(id){ for (var i = 0; i < data.length; i++) if (data[i].id === id) return data[i]; return null; }
 // ── v2-B MESSAGES: list (All · Unread · To do) + iMessage-style conversation ─────────────────────
 // Owner 2026-12-08: "a área de mensagem como se fosse um chat de iPhone com os passageiros".
@@ -6127,6 +6266,7 @@ function ibxTodoLinesHtml(t, parts){
 function ibxBadge(id, n){ var e = document.getElementById(id); if (e) { e.textContent = n || ''; e.hidden = !n; } }
 function ibxConvVisible(c){ return !/^TEST-/i.test(String(c.ticket || '')); } // archived owner tests stay in history, off the list
 function renderInboxList(){
+  _ibx.dirty = false;
   var box = document.getElementById('ibxConvs'); if (!box) return;
   var q = ((document.getElementById('ibxSearch') || {}).value || '').trim().toLowerCase();
   var t = ibxTodoCounts(), seg = _ibxSegV;
@@ -6597,7 +6737,21 @@ function initSmsInbox(){
   if (_ibx.open != null) document.body.classList.add('ibx-th-on');
   renderReturnReviewList();
   ibxFit();
-  if (!_ibx.timer) _ibx.timer = setInterval(function(){ if (!document.hidden && _authToken) loadInbox(); }, 15000);
+  // v2-E (stress test: 69% of an idle iPad's requests were this list, every 15 s on any page). Every 15 s while
+  // Messages is open; on the other pages every 60 s (badge counts); a new text or request still comes at once by
+  // realtime (vpOnChange), and coming back to the app refreshes it (avResume).
+  if (!_ibx.timer) _ibx.timer = setInterval(function(){ if (!document.hidden && _authToken && (ibxPaneOpen() || Date.now() - (_ibx.at || 0) > 58000)) loadInbox(); }, 15000);
+  if (!_ibx.watch) {
+    var pm = document.getElementById('pane-messages');
+    if (pm && typeof MutationObserver === 'function') {
+      _ibx.watch = new MutationObserver(function(){
+        if (!ibxPaneOpen()) return;
+        if (_ibx.dirty) { _ibx.dirty = false; renderInboxList(); }
+        if (_ibx.open != null && !_ibx.loading) loadThread(_ibx.open, true);   // (a load in flight draws it when it ends)
+      });
+      _ibx.watch.observe(pm, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
   tplLoad().then(function(){ if (_ibx.open != null) { var sg = document.getElementById('ibxSugg'); if (sg) { sg.innerHTML = qrChipsHtml(_ibx.open); onInboxDraft(_ibx.open); } } });
   loadInbox();
 }
@@ -7081,7 +7235,8 @@ async function vpDecide(id, decision, force){
     showMsg('Could not save the decision: ' + e.message, true);
   }
   await loadPassRequests();
-  if (typeof loadData === 'function') loadData();
+  // v2-E: the decision changed one ticket on the server: the light refresh brings it (not the whole table).
+  if (SAVE_LIGHT && typeof liveRefreshSoon === 'function') liveRefreshSoon(); else if (typeof loadData === 'function') loadData();
 }
 
 // Realtime: Inbox refresh + in-app alert banner (polling every 15 s stays).
@@ -8799,7 +8954,10 @@ async function saveEntry(sendSms, printMode, opts){
           body:smsBody, consent:_smsConsent, metadata:{trigger:'Check-in — Save + Review SMS / Save + Print + Review SMS'}
         });
       }
-      await loadData();
+      // v2-E: the row the server just returned goes into the list now (no full download, the Save button is free
+      // at once); a light refresh follows in the background. SAVE_LIGHT=false = the old full reload.
+      if(SAVE_LIGHT && liveApplyRows(_newRows)){ render(); updateSyncStatus(); liveRefreshSoon(); loadReturnReviews(); }
+      else await loadData();
       resetSaveButtons();
       return {ok:true, id:_newId, ticket:ticket, consent:!!_smsConsent};
     }catch(e){
@@ -12635,7 +12793,7 @@ async function deliverWithTip(id, deliveryType, tipReceived, inPerson){
   }
   return deliveryOk;
 }
-// International number with a valet pass (owner 2026-11-06, Elaine Enstone +44): the same delivered text the
+// International number with a valet pass (owner 2026-11-06, a guest with a +44 number): the same delivered text the
 // US guests get by AirValet SMS (thank-you note + Gratuity on the pass), sent from this device by
 // WhatsApp / iMessage. Never the old text — only if the link cannot be made (then the old one, as before).
 async function deliveredShareIntl(r, tipReceived){
@@ -12991,9 +13149,9 @@ async function changeDate(id){
     var upd={ret:newDate};
     if(r.status==='NO DATE') upd.status='PENDING';
     if(isApproxRecord(r)) upd.obs=cleanApproxFromObs(r.obs);
-    await sbUpdate(r.id,upd);
+    var _rows=await sbUpdate(r.id,upd);
     showMsg('Date updated!', false);
-    closeAll(); loadData();
+    closeAll(); saveLightOrReload(_rows);
   }catch(e){showMsg('Error: '+e.message,true);}
   finally{loading(false);}
 }
@@ -13014,10 +13172,10 @@ async function changeArrDate(id) {
   var newTs = mo+'/'+d+'/'+y;
   loading(true);
   try {
-    await sbUpdate(r.id, {ts: newTs});
+    var _rows = await sbUpdate(r.id, {ts: newTs});
     sbLog('EDITED', r.name, r.ticket, r.loc, 'arrival date → '+newTs);
     showMsg('Arrival date updated!', false);
-    closeAll(); loadData();
+    closeAll(); saveLightOrReload(_rows);
   } catch(e) { showMsg('Error: '+e.message, true); }
   finally { loading(false); }
 }
@@ -13627,6 +13785,57 @@ async function confirmPrintUpdatedKeyCopy(id){
   }
 }
 
+// ── v2-E: SAVE WITHOUT THE FULL DOWNLOAD ─────────────────────────
+// Stress test 12/08: every save downloaded the whole table again (16 requests, ~530 kB) and redrew everything;
+// on a slow connection the check-in Save button stayed "Saving..." for 19-24 s. Now the row the server returns
+// with the save (return=representation) goes straight into the list, and the light refresh (the 30 s one) runs
+// a moment later in the background for anything a database trigger changed. The full table still comes with the
+// Refresh button, when the app opens and every 10 min (HISTORICO D132). SAVE_LIGHT=false = the old behavior.
+var SAVE_LIGHT = true;
+function liveApplyRows(rows){
+  if(!Array.isArray(rows)) rows = rows ? [rows] : [];
+  var L = _liveData, n = 0;
+  rows.forEach(function(raw){
+    if(!raw || typeof raw.id !== 'number') return;
+    var m = mapPassengerRow(raw), at = -1, firstPend = -1;
+    for(var k = 0; k < data.length; k++){
+      if(data[k].id === raw.id){ at = k; break; }
+      if(firstPend < 0 && data[k].isOfflinePending) firstPend = k;
+    }
+    if(at >= 0) data[at] = m; else if(firstPend >= 0) data.splice(firstPend, 0, m); else data.push(m);
+    if(L.rows && L.idx && L.raw){
+      if(L.idx[raw.id] != null) L.rows[L.idx[raw.id]] = m;
+      else { L.rows.push(m); L.rows.sort(function(a, b){ return a.id - b.id; }); L.idx = {}; L.rows.forEach(function(r, j){ L.idx[r.id] = j; }); }
+      L.raw[raw.id] = raw; liveNoteUpd(raw);
+    }
+    n++;
+  });
+  if(n) liveSnapshotSoon();
+  return n;
+}
+function liveRefreshSoon(ms){
+  if(_liveData.debounce) clearTimeout(_liveData.debounce);
+  _liveData.debounce = setTimeout(liveRefreshData, ms || 900);
+}
+function saveLightOrReload(rows){
+  if(SAVE_LIGHT && liveApplyRows(rows)){ render(); updateSyncStatus(); liveRefreshSoon(); }
+  else loadData();
+}
+// The offline copy of the list (cold start / ticket numbers without internet) is written at most every 20 s and
+// whenever the app goes to the background, not on every change (it is ~3,900 rows: a long pause on an older iPad).
+var _snapT = null;
+function liveSnapshotSoon(ms){
+  if(typeof offlineSnapshotSave !== 'function' || _snapT) return;
+  _snapT = setTimeout(liveSnapshotFlush, ms || 20000);
+}
+function liveSnapshotFlush(){
+  clearTimeout(_snapT); _snapT = null;
+  var L = _liveData; if(!L.rows || typeof offlineSnapshotSave !== 'function' || _avSignedOut) return;
+  offlineSnapshotSave(L.rows.slice()).catch(function(e){ console.error('Could not save offline snapshot', e); });
+}
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden' && _snapT) liveSnapshotFlush(); });
+window.addEventListener('pagehide', function(){ if(_snapT) liveSnapshotFlush(); });
+
 // ── LIVE LIST (audit A3-01) ───────────────────────────────────
 // iPads/iPhones follow what other devices change: Realtime on passengers
 // (debounced), a 60 s fallback poll while the app is visible, and a refresh
@@ -13634,7 +13843,8 @@ async function confirmPrintUpdatedKeyCopy(id){
 // no toast; a failure just waits for the next tick (loadData() keeps the
 // offline snapshot fallback). The TV keeps its own refresh path.
 var _liveData = { seq: 0, inFlight: false, debounce: null, channel: null, started: false,
-  rows: null, idx: null, raw: null, active: null, fullAt: 0, activeOff: 0, pendSig: '' };
+  rows: null, idx: null, raw: null, active: null, fullAt: 0, activeOff: 0, pendSig: '',
+  delta: null, maxUpd: -Infinity, activeAt: 0, evAny: false, evDel: false };   // v2-E: "since" mode (see liveRefreshData)
 // Owner 2026-12-08 (stress test iPad / iPhone: each open device downloaded the WHOLE table, ~4.8 MB, every 30 s
 // and on every change). Now the whole table comes when the app opens and every 10 min; the 30 s / realtime
 // refresh asks only the cars that can still change (get_ops_passengers_active, ~180 rows), cars that left that
@@ -13654,44 +13864,92 @@ async function sbGetByIds(ids){
   }
   return out;
 }
+// v2-E (stress test 12/08; owner: "pede só o que mudou desde a última vez"). When the rows carry an updated_at
+// (kept by the database), the 30 s / realtime refresh asks only the rows changed since the newest one this device
+// has (minus 2 min for a save that committed late): a few bytes when nothing changed, instead of the ~620 active
+// rows every time. The light "cars still with us" list is still read every 5 min, after a realtime delete, and
+// when a realtime change brought nothing through the "since" question, to catch removed tickets. If that check
+// ever finds a change the "since" question missed (no trigger on updated_at), this device goes back to the light
+// list for good. Only what changed is redrawn (renderDay patches the card, the All list draws only when open).
+function liveRawStr(id){ var v = _liveData.raw && _liveData.raw[id]; if(v && typeof v === 'object'){ v = JSON.stringify(v); _liveData.raw[id] = v; } return v; }
+function liveUpdMs(s){
+  var m = /^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(\.\d+)?(Z|[+-]\d\d(?::?\d\d)?)?$/.exec(String(s || ''));
+  if(!m) return NaN;
+  var tz = m[4] || 'Z'; if(/^[+-]\d\d$/.test(tz)) tz += ':00'; else if(/^[+-]\d{4}$/.test(tz)) tz = tz.slice(0, 3) + ':' + tz.slice(3);
+  return Date.parse(m[1] + 'T' + m[2] + (m[3] ? m[3].slice(0, 4) : '') + tz);
+}
+function liveNoteUpd(raw){
+  var u = raw && raw.updated_at; if(typeof u !== 'string' || !u) return;
+  var ms = liveUpdMs(u); if(isFinite(ms) && !(ms <= _liveData.maxUpd)) _liveData.maxUpd = ms;
+}
+async function sbGetChangedSince(ms){
+  var since = new Date(ms - 120000).toISOString();
+  var res = await fetch(SUPABASE_URL + '/rest/v1/' + TABLE + '?updated_at=gte.' + encodeURIComponent(since) + '&order=id.asc', { headers: sbHeaders() });
+  if (!res.ok) { var e = new Error('Load failed: ' + res.status); e.status = res.status; throw e; }
+  return res.json();
+}
+// One server row into the live base; true when it is new or different from what this device has.
+function liveMerge(r, st){
+  var L = _liveData, j = JSON.stringify(r);
+  if(L.raw[r.id] != null && liveRawStr(r.id) === j) return false;
+  L.raw[r.id] = j; liveNoteUpd(r);
+  var m = mapPassengerRow(r);
+  if(L.idx[r.id] != null) L.rows[L.idx[r.id]] = m; else { L.rows.push(m); st.added = true; }
+  return true;
+}
 async function liveRefreshData(){
   if(!_authToken || isTvMode() || _liveData.inFlight || document.visibilityState === 'hidden') return;
   if(typeof navigator !== 'undefined' && navigator.onLine === false) return;
   _liveData.inFlight = true;
   var seq = _liveData.seq, L = _liveData, now = Date.now();
   try{
-    var full = !L.rows || now - L.fullAt > 600000 || now - L.activeOff < 600000, changed = false, raw;
-    if(!full){
-      try { raw = await sbGetActive(); }
-      catch(e){ if(e && (e.status === 400 || e.status === 403 || e.status === 404)){ L.activeOff = Date.now(); full = true; } else throw e; }
-    }
+    var useDelta = L.delta === true && isFinite(L.maxUpd) && !!L.rows;
+    var full = !L.rows || now - L.fullAt > 600000 || (!useDelta && now - L.activeOff < 600000), changed = false, raw;
+    var ev = L.evAny, evDel = L.evDel; L.evAny = false; L.evDel = false;
     if(full){
       raw = await sbGet();
       if(seq !== _liveData.seq) return;
-      var oldRaw = L.raw || {}, nextRaw = {}, rows = [], idx = {};
-      changed = !L.raw || Object.keys(oldRaw).length !== raw.length;
-      raw.forEach(function(r){ var j = JSON.stringify(r); nextRaw[r.id] = j; if(!changed && oldRaw[r.id] !== j) changed = true; });
+      var oldRaw = L.raw || {}, nextRaw = {}, rows = [], idx = {}, n0 = Object.keys(oldRaw).length;
+      changed = !L.raw || n0 !== raw.length;
+      L.raw = oldRaw;
+      raw.forEach(function(r){ var j = JSON.stringify(r); nextRaw[r.id] = j; if(!changed && liveRawStr(r.id) !== j) changed = true; });
       if(changed){ rows = raw.map(mapPassengerRow); rows.forEach(function(r, i){ idx[r.id] = i; }); L.rows = rows; L.idx = idx; }
-      L.raw = nextRaw; L.fullAt = Date.now(); L.active = null;
+      L.raw = nextRaw; L.fullAt = Date.now(); L.active = null; L.activeAt = Date.now();
+      L.maxUpd = -Infinity; raw.forEach(liveNoteUpd);
     } else {
-      var ids = {}; raw.forEach(function(r){ ids[r.id] = true; });
-      // Cars that were in the light set and are not any more (e.g. archived): read them again by id.
-      var gone = L.active ? Object.keys(L.active).filter(function(id){ return !ids[id]; }).map(Number) : [];
-      if(gone.length){
-        var back = await sbGetByIds(gone), got = {};
-        back.forEach(function(r){ got[r.id] = true; raw.push(r); });
-        gone.forEach(function(id){ if(!got[id] && L.idx[id] != null){ L.rows.splice(L.idx[id], 1); delete L.raw[id]; changed = true; L.idx = {}; L.rows.forEach(function(r, i){ L.idx[r.id] = i; }); } });
+      var st = { added: false }, seen = {};
+      if(useDelta){
+        var drows = null;
+        try { drows = await sbGetChangedSince(L.maxUpd); }
+        catch(e){ if(e && (e.status === 400 || e.status === 404)){ L.delta = false; useDelta = false; } else throw e; }
+        if(seq !== _liveData.seq) return;
+        (drows || []).forEach(function(r){ seen[r.id] = true; if(liveMerge(r, st)) changed = true; });
       }
-      if(seq !== _liveData.seq) return;
-      var added = false;
-      raw.forEach(function(r){
-        var j = JSON.stringify(r); if(L.raw[r.id] === j) return;
-        L.raw[r.id] = j; changed = true;
-        var m = mapPassengerRow(r);
-        if(L.idx[r.id] != null) L.rows[L.idx[r.id]] = m; else { L.rows.push(m); added = true; }
-      });
-      if(added){ L.rows.sort(function(a, b){ return a.id - b.id; }); L.idx = {}; L.rows.forEach(function(r, i){ L.idx[r.id] = i; }); }
-      L.active = ids;
+      // The light list: always without "since" mode, every 5 min, after a realtime delete, or when a realtime
+      // change came and "since" brought nothing new (at most every 15 s).
+      var activeDue = !useDelta || evDel || now - (L.activeAt || 0) > 300000 || (ev && !changed && now - (L.activeAt || 0) > 15000);
+      if(activeDue && now - L.activeOff >= 600000){
+        try { raw = await sbGetActive(); }
+        catch(e){ if(e && (e.status === 400 || e.status === 403 || e.status === 404)){ L.activeOff = Date.now(); raw = null; } else throw e; }
+        if(seq !== _liveData.seq) return;
+        if(raw){
+          L.activeAt = Date.now();
+          var ids = {}; raw.forEach(function(r){ ids[r.id] = true; });
+          // Cars that were in the light set and are not any more (e.g. archived): read them again by id.
+          var gone = L.active ? Object.keys(L.active).filter(function(id){ return !ids[id]; }).map(Number) : [];
+          if(gone.length){
+            var back = await sbGetByIds(gone), got = {};
+            back.forEach(function(r){ got[r.id] = true; raw.push(r); });
+            gone.forEach(function(id){ if(!got[id] && L.idx[id] != null){ L.rows.splice(L.idx[id], 1); delete L.raw[id]; changed = true; L.idx = {}; L.rows.forEach(function(r, i){ L.idx[r.id] = i; }); } });
+          }
+          if(seq !== _liveData.seq) return;
+          var missed = 0;
+          raw.forEach(function(r){ if(liveMerge(r, st)){ changed = true; if(useDelta && !seen[r.id]) missed++; } });
+          if(missed){ L.delta = false; console.warn('Live refresh: ' + missed + ' change(s) not seen by updated_at; using the light list only on this device.'); }
+          L.active = ids;
+        }
+      }
+      if(st.added){ L.rows.sort(function(a, b){ return a.id - b.id; }); L.idx = {}; L.rows.forEach(function(r, i){ L.idx[r.id] = i; }); }
     }
     var pendingRows = await loadPendingOfflineRows();
     if(seq !== _liveData.seq) return; // a full loadData() started meanwhile: its result wins
@@ -13699,7 +13957,7 @@ async function liveRefreshData(){
     if(!changed && pendSig === L.pendSig) return;   // nothing new: no redraw, no offline write
     L.pendSig = pendSig;
     data = L.rows.slice().concat(pendingRows);
-    if(changed && typeof offlineSnapshotSave === 'function') offlineSnapshotSave(L.rows).catch(function(){});
+    if(changed) liveSnapshotSoon();
     render();
     updateSyncStatus();
     if(typeof updateOfflinePendingPanel==='function') updateOfflinePendingPanel();
@@ -13716,7 +13974,8 @@ function liveSubscribe(){
     if(_liveData.channel){ try{ _supaClient.removeChannel(_liveData.channel); }catch(e){} _liveData.channel = null; }
     if(_supaClient.realtime && typeof _supaClient.realtime.setAuth === 'function' && _authToken) _supaClient.realtime.setAuth(_authToken);
     _liveData.channel = _supaClient.channel('ops-passengers-' + Date.now())
-      .on('postgres_changes', {event:'*', schema:'public', table:'passengers'}, function(){
+      .on('postgres_changes', {event:'*', schema:'public', table:'passengers'}, function(p){
+        _liveData.evAny = true; if(p && p.eventType === 'DELETE') _liveData.evDel = true;
         if(_liveData.debounce) clearTimeout(_liveData.debounce);
         _liveData.debounce = setTimeout(liveRefreshData, 600);
       })
@@ -13741,15 +14000,28 @@ function liveRefreshOpenCard(){
     showDet(id); if(panel) panel.scrollTop = top;
   }catch(e){}
 }
+// v2-E (apple_sistema #1): coming back to the app (unlocking the iPad / iPhone, switching back to it) renews the
+// sign-in FIRST and only then rejoins the live channel and refreshes the list. They used to go out together with
+// the renewal, got "expired" (401) after a long sleep, and the list stayed old until the next 30 s tick. Messages
+// follows a moment later when its list is older than 15 s. One run for the visibilitychange + focus pair.
+var _resumeAt = 0;
+function avResume(){
+  if(document.visibilityState !== 'visible' || isTvMode()) return;
+  var now = Date.now(); if(now - _resumeAt < 1500) return; _resumeAt = now;
+  Promise.resolve(authEnsureFresh()).catch(function(){}).then(function(){
+    liveWatch(); liveRefreshData();
+    if(typeof _fin !== 'undefined') _fin.at = 0;
+    setTimeout(function(){ try { if(isServerSms() && Date.now() - (_ibx.at || 0) > 15000) loadInbox(); } catch(e) {} }, 400);
+  });
+}
 function startLiveData(){
   if(_liveData.started || isTvMode()) return;
   _liveData.started = true;
   liveSubscribe();
   setInterval(liveRefreshData, 30000);
   setInterval(liveWatch, 15000);
-  var back = function(){ if(document.visibilityState === 'visible'){ liveWatch(); liveRefreshData(); if(typeof _fin !== 'undefined') _fin.at = 0; } };
-  document.addEventListener('visibilitychange', back);
-  window.addEventListener('focus', back);
+  document.addEventListener('visibilitychange', avResume);
+  window.addEventListener('focus', avResume);
   window.addEventListener('online', function(){ liveSubscribe(); liveRefreshData(); });
 }
 
@@ -13950,8 +14222,34 @@ async function doLogout() {
   // Logout signed out all iPads / TV Mode / desk at once (incident 2026-10-07 12:13 ET).
   // 'local' revokes only this session server-side (its refresh token) and clears it here.
   // Applies the same way to password, shared and personal FarberOS-SSO sessions.
-  await _supaClient.auth.signOut({ scope: 'local' });
+  var out = await _supaClient.auth.signOut({ scope: 'local' });
   // onAuthStateChange fires SIGNED_OUT → showLogin()
+  if(out && out.error) return;   // not signed out (e.g. no internet): nothing is removed, as before
+  await avSignOutWipe();
+}
+// v2-E (seguranca M2): after Sign Out, this device's copy of the passenger list (names, phones, plates) goes away:
+// the offline copy of the list and the test-texts history. What belongs to the DEVICE stays (HISTORICO D12):
+// check-ins and photos waiting to upload, the print queue, the SMS device key, "this iPad prints the slips", Kiosk,
+// the stop-texting list, the staff name. Then the app restarts on the sign-in screen, so nothing of the list
+// stays in memory or in the hidden pages (without internet it only clears the screen and the memory).
+var _avSignedOut = false;
+function offlineSnapshotClear(){
+  if(typeof offlineDbTx !== 'function') return Promise.resolve(false);
+  return offlineDbTx(OFFLINE_STORE_SNAPSHOT, 'readwrite').then(function(store){
+    return new Promise(function(resolve, reject){ var rq = store.delete(OFFLINE_SNAPSHOT_KEY); rq.onsuccess = function(){ resolve(true); }; rq.onerror = function(e){ reject(e.target.error); }; });
+  });
+}
+async function avSignOutWipe(){
+  _avSignedOut = true;
+  try { clearTimeout(_snapT); _snapT = null; } catch(e) {}
+  try { _liveData.seq++; _liveData.rows = null; _liveData.raw = null; _liveData.idx = null; _liveData.active = null; } catch(e) {}
+  try { await offlineSnapshotClear(); } catch(e) { console.warn('Offline list copy not removed:', e); }
+  try { localStorage.removeItem(MOCK_SMS_STORAGE_KEY); } catch(e) {}
+  data = []; selected = {};
+  try { _ibx.convs = []; _ibx.thread = []; _ibx.review = []; _ibx.alerts = []; _ibx.open = null; } catch(e) {}
+  ['tbody','tbodyCards','dToday','dTomorrow','dArrived','dSunday','dForgot','ibxConvs','kvGlance','finStrip'].forEach(function(id){ var el = document.getElementById(id); if(el){ el.innerHTML = ''; el._avParts = null; } });
+  var th = document.getElementById('ibxThread'); if(th) th.innerHTML = '<div class="ibx-empty ibx-pick"><i class="fa-regular fa-comments" aria-hidden="true"></i>Pick a conversation</div>';
+  if(navigator.onLine !== false) setTimeout(function(){ location.reload(); }, 60);
 }
 
 var _tvStarted = false;
@@ -14336,6 +14634,7 @@ async function bootstrapAfterAuth(){
 
 _supaClient.auth.onAuthStateChange(function(event, session) {
   if(event === 'SIGNED_IN') {
+    _avSignedOut = false;
     _authToken = session.access_token;
     _currentUserEmail = (session.user && session.user.email) || '';
     if(typeof recordOfflineAuthSuccess==='function') recordOfflineAuthSuccess(_currentUserEmail);
@@ -15634,7 +15933,7 @@ async function changeStatus(id){
       upd.loc='HANGAR 19';
       upd.previous_delivery_location=prevLoc;
     }
-    await sbUpdate(r.id,upd);
+    var _rows=await sbUpdate(r.id,upd);
     if(newStatus==='DELIVERED'){
       var _csFromLoc=r.loc||'';
       sbLog('DELIVERED_FROM_LOCATION',r.name,r.ticket,'HANGAR 19','Delivered as NORMAL. Previous location: '+_csFromLoc+'. Final location automatically changed to HANGAR 19.');
@@ -15644,7 +15943,7 @@ async function changeStatus(id){
     }
     showMsg('Status updated to '+newStatus,false);
     closeAll();
-    loadData();
+    saveLightOrReload(_rows);
   }catch(e){showMsg('Error: '+e.message,true);}
   finally{loading(false);}
 }
@@ -19825,7 +20124,7 @@ function tvNeedsFollowUp(r){
   if(r.status==='NO DATE' || (typeof isApproxRecord==='function' && isApproxRecord(r))) return true;
   return r.status==='PENDING' && (!hasRealReturnDate(r.ret) || !pd(r.ret) || isLate(r.ret));
 }
-// Owner 2026-11-07 (Nancy Peel: "back in about 6 months"): a NO DATE car whose note says
+// Owner 2026-11-07 (a guest: "back in about 6 months"): a NO DATE car whose note says
 // "RETURN IN ABOUT N MONTHS/WEEKS/DAYS (PASSENGER SAID ON M/D/YYYY)" shows the time left on the TV,
 // counting down as the months go by. Returns null when the note has no such line.
 function tvAboutReturn(r){
@@ -20438,7 +20737,7 @@ async function fetchTvPhotos(){
     }
   } catch(e){ console.warn('TV photos unavailable (keeping the last ones):', e); }
 }
-// Follow-Up note + photo of a car that is away (owner 2026-11-24, Nancy Peel: "a foto do carro no guincho e
+// Follow-Up note + photo of a car that is away (owner 2026-11-24, a guest: "a foto do carro no guincho e
 // escrito waiting eles trazer de volta"). Never the valet pass photo. Gone when the ticket is closed.
 async function fetchTvFuNotes(){
   _tv.fuNotesLastFetchAt = Date.now();
@@ -21330,33 +21629,121 @@ function tv4TomorrowCard(r){
 // 470 px at 100% (cards scale with --s), so a small screen gets 1–2 wide columns instead.
 var TV4_MIN_COL_W = 470;
 var _tvFitMemo = {};
-function tvFitMemoClear(){ _tvFitMemo = {}; }
+// v2-E (stress test: the TV froze 7 s and 5.5 s at start, 6x CPU): the fit is the SAME binary search as before
+// (14 steps per column count, same numbers, same answer), only measured less:
+//  1. the first column count that reaches minS wins, the next ones are not measured at all;
+//  2. what the search already knows is not measured again: a size bigger than one that did not fit cannot fit,
+//     a size smaller than one that fit fits. The last answer for the same box is tried first (2 measures instead
+//     of 14 when the cards still fit the same way, e.g. the minute update), and when the first step fits the
+//     largest size is tried (1 measure when everything fits);
+//  3. the measuring runs in the background, a few measures per turn, so the screen and the ticker never stop;
+//     when ready, the page is drawn with the exact same answer. Until then the page on screen keeps what it
+//     shows. A hidden page that must come up before its measure finished is measured right there (as before).
+var _tvFitCell = {}, _tvFitQ = [], _tvFitBusy = false, _tvFitHidden = false, _tvFitUrgent = false, _tvFitProv = false, _tvFitWanted = {}, _tvFitBgOff = false, _tvProvRender = false;
+function tvFitMemoClear(){ _tvFitMemo = {}; _tvFitCell = {}; _tvFitQ = []; }
+function tvFitMemoPut(mk, v){
+  var ks = Object.keys(_tvFitMemo);
+  if(ks.length > 60) ks.slice(0, ks.length - 30).forEach(function(k){ delete _tvFitMemo[k]; });   // oldest out (was: all out)
+  _tvFitMemo[mk] = v;
+}
 function tv4Fit(html, w, h, minS, maxScale, minCols){
   var mk = 'f|' + Math.floor(w) + '|' + Math.floor(h) + '|' + minS + '|' + maxScale + '|' + minCols + '|' + html;
   if(_tvFitMemo[mk]) return _tvFitMemo[mk];
+  if(_tvFitHidden && !_tvFitBgOff && w > 0 && h > 0 && document.getElementById('tvMeasureProbe')){
+    _tvFitWanted[mk] = true; _tvFitProv = true;
+    if(!_tvFitQ.some(function(j){ return j.mk === mk; })){
+      var job = tv4FitJob(mk, html, w, h, minS, maxScale, minCols, null);
+      if(_tvFitUrgent) _tvFitQ.splice(_tvFitQ.length && _tvFitQ[0].inner ? 1 : 0, 0, job); else _tvFitQ.push(job);
+    }
+    tv4FitPump();
+    return {cols: minCols || 1, s: .3, prov: true};   // never shown: replaced as soon as the measure is done
+  }
   var res = tv4FitMeasure(html, w, h, minS, maxScale, minCols);
-  if(Object.keys(_tvFitMemo).length > 60) _tvFitMemo = {};
-  if(w > 0 && h > 0) _tvFitMemo[mk] = res;
+  if(w > 0 && h > 0) tvFitMemoPut(mk, res);
   return res;
 }
 function tv4FitMeasure(html, w, h, minS, maxScale, minCols){
   var probe = document.getElementById('tvMeasureProbe');
   if(!probe || w <= 0 || h <= 0) return {cols:1, s:1};
-  probe.innerHTML = '<div class="tv4-fitbox" style="width:'+Math.floor(w)+'px"><div class="tv4-fit-in">'+html+'</div></div>';
-  var inner = probe.firstChild.firstChild;
-  function maxS(cols){
-    inner.style.setProperty('--cols', cols); inner.classList.toggle('tv4-multi', cols > 1);
-    var lo = .3, hi = Math.min(maxScale || 1.0, w / cols / TV4_MIN_COL_W);   // owner 2026-11-06: never bigger than 100% (2 cars looked huge)
-    if(hi < .3) return 0;
-    for(var i = 0; i < 14; i++){ var mid = (lo + hi) / 2; inner.style.setProperty('--s', mid);
-      if(inner.scrollHeight <= h && inner.scrollWidth <= w + 1) lo = mid; else hi = mid; }
-    return lo;
+  var J = tv4FitJob('', html, w, h, minS, maxScale, minCols, probe);
+  tv4FitStep(J, Infinity);
+  return J.best;
+}
+function tv4FitJob(mk, html, w, h, minS, maxScale, minCols, probe){
+  return { mk: mk, html: html, w: w, h: h, minS: minS, maxScale: maxScale, cols: [1, 2, 3].filter(function(c){ return c >= (minCols || 1); }),
+    ci: 0, opts: [], best: null, st: null, probe: probe, inner: null, done: false };
+}
+// Runs the search until it ends (returns true) or until budgetMs is spent after a measure (returns false; call again).
+function tv4FitStep(J, budgetMs){
+  var t0 = performance.now(), w = J.w, h = J.h;
+  if(!J.inner){
+    J.probe.innerHTML = '<div class="tv4-fitbox" style="width:'+Math.floor(w)+'px"><div class="tv4-fit-in">'+J.html+'</div></div>';
+    J.inner = J.probe.firstChild.firstChild; J.st = null;
   }
-  var opts = [1, 2, 3].filter(function(c){ return c >= (minCols || 1); }).map(function(c){ return {cols:c, s:maxS(c)}; });
-  var best = null; for(var i = 0; i < opts.length; i++){ if(opts[i].s >= minS){ best = opts[i]; break; } }
-  if(!best) best = opts.reduce(function(a, b){ return b.s > a.s ? b : a; });
-  probe.innerHTML = '';
-  return best;
+  var inner = J.inner;
+  function at(S, s){   // does scale s fit? (measured only when not already known)
+    if(s <= S.F) return true;
+    if(s >= S.X) return false;
+    inner.style.setProperty('--s', s);
+    var ok = inner.scrollHeight <= h && inner.scrollWidth <= w + 1;
+    if(ok) S.F = s; else S.X = s;
+    S.n++;
+    return ok;
+  }
+  while(true){
+    if(!J.st){
+      var c = J.cols[J.ci];
+      inner.style.setProperty('--cols', c); inner.classList.toggle('tv4-multi', c > 1);
+      var top = Math.min(J.maxScale || 1.0, w / c / TV4_MIN_COL_W);   // owner 2026-11-06: never bigger than 100% (2 cars looked huge)
+      J.st = { c: c, lo: .3, hi: top, top: top, i: 0, F: -Infinity, X: Infinity, n: 0, seeds: [], ck: Math.floor(w) + '|' + Math.floor(h) + '|' + J.minS + '|' + J.maxScale + '|' + c };
+      if(top < .3) J.st.i = -1;
+      else {
+        var cell = _tvFitCell[J.st.ck];
+        if(cell && cell.top === top){ J.st.usedCell = true; if(cell.lo !== .3) J.st.seeds.push(cell.lo); if(cell.hi !== top) J.st.seeds.push(cell.hi); }
+      }
+    }
+    var S = J.st, measured = false;
+    if(S.i >= 0 && S.seeds.length){ var n0 = S.n; at(S, S.seeds.shift()); measured = S.n > n0; }
+    else if(S.i >= 0 && S.i < 14){
+      var n1 = S.n, mid = (S.lo + S.hi) / 2;
+      if(at(S, mid)){ S.lo = mid; if(S.i === 0 && !S.usedCell && S.top > S.F) S.seeds.push(S.top); } else S.hi = mid;
+      S.i++; measured = S.n > n1;
+    } else {
+      var s = S.i < 0 ? 0 : S.lo;
+      if(S.i >= 0) _tvFitCell[S.ck] = { top: S.top, lo: S.lo, hi: S.hi };
+      var o = {cols: S.c, s: s}; J.opts.push(o); J.st = null;
+      if(s >= J.minS || J.ci + 1 >= J.cols.length){
+        J.best = s >= J.minS ? o : J.opts.reduce(function(a, b){ return b.s > a.s ? b : a; });
+        J.probe.innerHTML = ''; J.inner = null; J.done = true;
+        return true;
+      }
+      J.ci++;
+      continue;
+    }
+    if(measured && performance.now() - t0 > budgetMs) return false;
+  }
+}
+// Background measures for hidden pages: its own off-screen box (same place and style as #tvMeasureProbe, so the
+// same numbers), at most ~40 ms of work per turn, one page at a time; the TV is drawn again when all are done.
+function tv4FitPump(){
+  if(_tvFitBusy) return;
+  _tvFitBusy = true;
+  setTimeout(function run(){
+    if(!document.body.classList.contains('tv-active')){ _tvFitQ = []; _tvFitBusy = false; return; }
+    while(_tvFitQ.length && !_tvFitWanted[_tvFitQ[0].mk] && !_tvFitQ[0].inner) _tvFitQ.shift();   // a newer draw no longer needs it
+    var J = _tvFitQ[0];
+    if(!J){ var pc = document.getElementById('tvMeasureProbe2'); if(pc) pc.innerHTML = ''; _tvFitBusy = false; renderTvDashboard(); return; }
+    if(!J.probe){
+      var main = document.getElementById('tvMeasureProbe'), p2 = document.getElementById('tvMeasureProbe2');
+      if(!p2 && main){ p2 = main.cloneNode(false); p2.id = 'tvMeasureProbe2'; main.parentNode.insertBefore(p2, main.nextSibling); }
+      if(!p2){ _tvFitQ = []; _tvFitBusy = false; return; }
+      J.probe = p2;
+    }
+    var done = false;
+    try { done = tv4FitStep(J, 40); } catch(e){ console.warn('TV fit (background):', e); done = true; J.best = null; _tvFitBgOff = true; }
+    if(done){ _tvFitQ.shift(); if(J.best) tvFitMemoPut(J.mk, J.best); }
+    setTimeout(run, 0);
+  }, 0);
 }
 // The off-screen measure can be a little short of the real screen (fonts, badges). Once a page is visible,
 // shrink its lists until they really fit (owner photo 2026-11-06: last check-in cut at the bottom).
@@ -21487,7 +21874,7 @@ function tv4CheckArrivalOrder(){
   tv4AlertPush({type:'order', who: wave[0].L.tail + ' FIRST', sub: 'In the air · live ETA',
     text: wave.map(function(x){ return x.L.tail + ' ' + hm(x.at); }).join('  →  ')});
 }
-// Owner 2026-11-18 (David Hocher's flight moved to the next day): a car that is NOT delivered but still
+// Owner 2026-11-18 (a guest's flight moved to the next day): a car that is NOT delivered but still
 // sits at CUSTOMS must be brought back. The TV repeats the alert every 3 minutes until staff set the car's
 // location to a hangar on the iPad (or deliver it).
 var TV4_PICK_EVERY_MS = 3 * 60 * 1000;
@@ -21597,7 +21984,15 @@ function tvDoRender(){
   tvRenderKpis(vm);
   // Owner 2026-12-08: the Departures board (Today/Tomorrow flights) comes up TWICE per round, a bit longer each time:
   // Today, Departures, Tomorrow, Check-in, Departures again, Operations.
-  var tdPages = tvBuildTodayPages(vm), mkPages = tvBuildMakersPages(vm), tmPages = tvBuildTomorrowPages(vm), ciPages = tvBuildCheckinPages(vm);   // same build order as before
+  // v2-E: the card sizes are measured in the background (tv4Fit), the screen never stops.
+  var visKind = (_tv.pageKinds && _tv.pageKinds[_tv.currentPage]) || 'today';
+  _tvFitWanted = {};
+  // The page on screen is measured in the background too and keeps what it shows until its measure is done (on the
+  // very first draw it stays empty a moment, as it did while the screen was frozen); its measure goes first in line.
+  // Only a page that must come up NOW and is not measured yet (tvShowPage) is measured right here.
+  var tvB = function(kind, fn){ _tvFitHidden = !(_tvProvRender && kind === visKind); _tvFitUrgent = kind === visKind; _tvFitProv = false;
+    var r; try { r = fn(vm); } finally { _tvFitHidden = false; _tvFitUrgent = false; } if(_tvFitProv) r.forEach(function(pg){ pg.prov = true; }); return r; };
+  var tdPages = tvB('today', tvBuildTodayPages), mkPages = tvB('makers', tvBuildMakersPages), tmPages = tvB('tomorrow', tvBuildTomorrowPages), ciPages = tvB('checkin', tvBuildCheckinPages);   // same build order as before
   var pages = [].concat(tdPages, mkPages, tmPages, ciPages, (tmPages.length || ciPages.length) ? mkPages : [], tvBuildOpsPages(vm));
   tvReconcilePageDom(pages);
   _tv.pageDwells = pages.map(function(pg){ return pg.dwell || 0; });   // TV v4: more to read = longer on screen
@@ -21624,7 +22019,7 @@ function tvDoRender(){
   tvShowPage(_tv.currentPage);
   pages.forEach(function(pg, i){
     var bodyEl = document.getElementById('tvPageBody'+i);
-    if(bodyEl){ pg.render(bodyEl); if(i === _tv.currentPage && !bodyEl.__tvSame) tv4PostFit(bodyEl); }
+    if(bodyEl && !(pg.prov && i === _tv.currentPage)){ pg.render(bodyEl); bodyEl.__tvProv = !!pg.prov; if(i === _tv.currentPage && !bodyEl.__tvSame) tv4PostFit(bodyEl); }
     // Owner 2026-12-08: Operations pages are timed by the rows they really show (10 s + 1.5 s a row, 10-40 s).
     if(bodyEl && pg.kind === 'ops' && !pg.dwell){
       try { _tv.pageDwells[i] = tvDwellMs(10 + 1.5 * bodyEl.querySelectorAll('.tv-row, .tv4-wo').length, 10, 40); } catch(e) {}
@@ -22442,6 +22837,13 @@ function rotateTvPages(){
   }, dwell);
 }
 function tvShowPage(idx){
+  // v2-E: a page whose background measure has not finished yet is measured now, before it shows (same answer).
+  var _pv = document.getElementById('tvPageBody'+idx);
+  if(_pv && _pv.__tvProv && !_tvProvRender && idx === _tv.currentPage){
+    _tvProvRender = true;
+    try { tvDoRender(); } finally { _tvProvRender = false; }
+    return;
+  }
   for(var i=0;i<_tv.pageCount;i++){
     var p = document.getElementById('tvPage'+i);
     if(p) p.classList.toggle('tv-page-active', i===idx);
