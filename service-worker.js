@@ -154,7 +154,8 @@
 // v269: html behind the status bar is Farber black (no white band on iPhone/iPad); version shown at the bottom of the side menu (owner 12/08).
 // v270: AirValet v2 — app look (large titles, iPhone tab bar, iPad sidebar), Messages as chat, Reports (day/week/month), faster lists and save, "Farber Parking:" on replies, family on the ticket (owner 12/09).
 // v271: iPhone tab bar sits low, just over the home line (owner 12/09 print).
-var CACHE_VERSION = 'v271';
+// v272: iPad status bar black (no light band over the header) (owner 12/09 photo).
+var CACHE_VERSION = 'v272';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [
