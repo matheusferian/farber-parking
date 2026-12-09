@@ -4663,3 +4663,78 @@ body:not(.tv-active) .dx .rp-btn,body:not(.tv-active) .dx .dx-del{min-height:44p
 /* v2-B: blocked "Text passenger" on the ticket — reason under the label, not beside it */
 body:not(.tv-active) .dx .dx-b:has(> small){flex-direction:column;gap:1px;line-height:18px}
 body:not(.tv-active) .dx .dx-b > small{margin-left:0}
+
+/* ── v2-C: check-in, Makers search, photos (09/12) ─────────────────────────────────────────────────── */
+/* Suggestions: one line per person; the flight in its own line, "Today/Tomorrow" as a small word in front */
+body:not(.tv-active) .ci2-ac{max-height:min(62vh,440px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+body:not(.tv-active) .ci2-ac-i{gap:2px;min-height:56px}
+body:not(.tv-active) .ci2-ac-i .ci2-ac-fl,body:not(.tv-active) .ci2-mkfl,body:not(.tv-active) .ci2-exp-t{color:var(--ink);font:600 14px/19px var(--ui)}
+body:not(.tv-active) .ci2-ac-fl i,body:not(.tv-active) .ci2-mkfl i,body:not(.tv-active) .ci2-exp-t i{color:var(--tint);font-size:12px;margin-right:2px}
+body:not(.tv-active) .ci2-ac-fl em,body:not(.tv-active) .ci2-mkfl em,body:not(.tv-active) .ci2-exp-t em{font-style:normal;font-weight:700;color:var(--tint)}
+body:not(.tv-active) .ci2-ac-both{background:var(--blue-bg)}
+body:not(.tv-active) .ci2-ac-warn{color:var(--st-today)!important;font-weight:600}
+body:not(.tv-active) .ci2-mkfl{margin-top:6px;padding:6px 10px;border-radius:var(--r-sm);background:var(--blue-bg);display:inline-block}
+body:not(.tv-active) .ci2-mkfl small{color:var(--l2);font-weight:500;margin-left:4px}
+/* Pre-check-in: expected past guests (first screen, while nothing is typed) */
+body:not(.tv-active) .ci2-exp{margin:4px 0 14px;border:1px solid var(--sep);border-radius:var(--r-md);background:var(--card);overflow:hidden}
+body:not(.tv-active) .ci2-exp-h{padding:10px 14px 6px;font:600 13px var(--ui);color:var(--l2);text-transform:none}
+body:not(.tv-active) .ci2-exp-i{display:grid;grid-template-columns:1fr;gap:1px;width:100%;min-height:60px;padding:8px 14px;border:0;border-top:1px solid var(--sep);background:none;text-align:left;cursor:pointer;font-family:var(--ui)}
+body:not(.tv-active) .ci2-exp-i b{font:700 16px/21px var(--ui);color:var(--ink)}
+body:not(.tv-active) .ci2-exp-i .ci2-exp-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+body:not(.tv-active) .ci2-exp-i small{font:400 13px/17px var(--ui);color:var(--l2)}
+body:not(.tv-active) .ci2-exp-i:active,body:not(.tv-active) .ci2-ac-i:active{background:var(--fill)}
+body:not(.tv-active) .ci2-exp-more{width:100%;min-height:44px;border:0;border-top:1px solid var(--sep);background:none;color:var(--tint);font:600 15px var(--ui);cursor:pointer}
+@media (min-width:900px){ body:not(.tv-active) .ci2-exp-i{grid-template-columns:1fr 360px;align-items:center;column-gap:14px} body:not(.tv-active) .ci2-exp-i .ci2-exp-t{grid-column:2;grid-row:1 / span 2;font-size:14px} body:not(.tv-active) .ci2-exp-i b,body:not(.tv-active) .ci2-exp-i small{grid-column:1} }
+/* Return on file: the question and the two answers */
+body:not(.tv-active) .ci2-mkret .ci2-mk-fl{color:var(--l2);font-size:13px}
+body:not(.tv-active) .ci2-mkret .ci2-btnrow .ci2-btn{min-height:48px;flex:1}
+/* Unfinished check-in (after iOS reloaded the app) */
+body:not(.tv-active) .ci2-draft{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;padding:12px 14px;border-radius:var(--r-md);background:var(--st-today-bg);color:var(--ink);font:400 15px/20px var(--ui)}
+body:not(.tv-active) .ci2-draft[hidden]{display:none}
+body:not(.tv-active) .ci2-draft .ci2-btn{min-height:44px;flex:1}
+body:not(.tv-active) .ci2-draftbar{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 8px);z-index:150;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:var(--r-md);background:var(--ink);color:var(--ivory);font:400 15px/20px var(--ui);box-shadow:0 8px 24px rgba(14,14,13,.25)}
+body:not(.tv-active) .ci2-draftbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body:not(.tv-active) .ci2-draftbar b{color:var(--champ);font-weight:600;margin-right:4px}
+body:not(.tv-active) .ci2-draftbar .go{min-height:44px;padding:0 16px;border:0;border-radius:var(--r-pill);background:var(--champ);color:var(--ink);font:700 15px var(--ui)}
+body:not(.tv-active) .ci2-draftbar .x{width:44px;height:44px;border:0;background:none;color:var(--ivory);font-size:18px}
+@media (min-width:900px){ body:not(.tv-active) .ci2-draftbar{left:auto;width:520px} }
+/* Keyboard (AS02): the sheet fits above the keyboard, "Next · Texts" and the dock stay on screen */
+body:not(.tv-active) #ci2Step .kne-nav{position:sticky;bottom:-24px;z-index:6;background:var(--card);margin-left:-4px;margin-right:-4px;margin-bottom:-24px;padding:12px 4px calc(34px + env(safe-area-inset-bottom));box-shadow:0 -1px 0 var(--sep)}
+/* (the sheet has 24 px of padding at the bottom; a sticky bar stops above it, so it goes 24 px lower and fills it) */
+body.kb-open:not(.tv-active) #addOv{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100%)}
+body.kb-open:not(.tv-active) #addOv .modal{max-height:100%}
+body.kb-open:not(.tv-active) #ci2Step .kne-nav{padding-bottom:34px}
+/* VA10: "Fix phone" was under the focus ring of the ticket number */
+body:not(.tv-active) .ci2-fixph{position:relative;z-index:1;margin:6px 0 10px;min-height:36px}
+/* Next car (VA09) in the dock */
+body:not(.tv-active) .ci2-dock .ci2-nextcar{white-space:nowrap}
+/* AM/PM question (AE04) */
+body:not(.tv-active) .dx-sheet-note{margin:0;color:var(--l2);font:400 14px/19px var(--ui)}
+body:not(.tv-active) .dx-ampm button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+body:not(.tv-active) .dx-ampm button small{font:500 13px var(--ui);color:var(--l2)}
+/* Photos: gallery (VA03) */
+body:not(.tv-active) .cp-gal{display:flex;flex-direction:column;gap:12px}
+body:not(.tv-active) .cp-grp-h{margin:0 0 6px;font:600 13px var(--ui);color:var(--l2)}
+body:not(.tv-active) .cp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;border-radius:var(--r-sm);overflow:hidden}
+body:not(.tv-active) .cp-g{position:relative;display:block;padding:0;border:0;background:var(--fill);aspect-ratio:1;overflow:hidden;cursor:pointer}
+body:not(.tv-active) .cp-g img{width:100%;height:100%;object-fit:cover;display:block}
+body:not(.tv-active) .cp-g .cp-badge{position:absolute;left:6px;top:6px;padding:2px 7px;border-radius:var(--r-pill);background:rgba(14,14,13,.62);color:#fff;font:600 11px var(--ui)}
+body:not(.tv-active) .cp-g small{position:absolute;left:6px;bottom:5px;color:#fff;font:600 11px var(--ui);text-shadow:0 1px 3px rgba(0,0,0,.7)}
+body:not(.tv-active) .cp-g.old img{opacity:.78}
+body:not(.tv-active) .cp-guided{display:flex;gap:8px}
+body:not(.tv-active) .cp-guided .cp-take{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+body:not(.tv-active) .cp-guided .cp-take small{font:500 12px var(--ui);opacity:.8}
+body:not(.tv-active) .cp-take.line{background:var(--card);color:var(--ink);border:1.5px solid var(--sep)}
+/* Viewer: swipe between photos, pinch / double tap to zoom, Share */
+.cp-viewer{display:block;background:#000;overscroll-behavior:contain}
+.cp-viewer .cp-vtrack{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.cp-viewer .cp-vtrack::-webkit-scrollbar{display:none}
+.cp-viewer .cp-vslide{flex:0 0 100%;height:100%;margin:0;scroll-snap-align:center;display:flex;align-items:center;justify-content:center}
+.cp-viewer .cp-vzoom{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:pan-x pan-y}
+.cp-viewer .cp-vzoom.z{overflow:auto;touch-action:none}
+.cp-viewer .cp-vzoom img{max-width:100%;max-height:100%;object-fit:contain;transition:transform .15s ease;transform-origin:center;user-select:none;-webkit-user-select:none}
+.cp-viewer .cp-vtop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 12px 10px 18px;background:linear-gradient(rgba(0,0,0,.55),transparent);color:#fff;font:600 15px var(--ui,system-ui)}
+.cp-viewer .cp-vtop .cp-x{position:static}
+.cp-viewer .cp-vbot{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font:500 15px var(--ui,system-ui)}
+.cp-viewer .cp-vcap{flex:1}
+.cp-viewer .cp-vshare{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font:600 15px var(--ui,system-ui)}

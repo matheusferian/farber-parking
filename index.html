@@ -2853,7 +2853,21 @@ function isValidDepTime(val) {
   return h >= 0 && h <= 23 && m >= 0 && m <= 59;
 }
 
-function commitDepTime(input, id) {
+// v2-C (aeroporto #4, AE04): "5:15" was saved as 5:15 AM without a word — the tag said 5:15 AM and the car went to the
+// top as OVERDUE at dawn. No Makers/Ascend flight lands at FXE 1–6 AM, so 01:00–06:59 asks "AM or PM?" in one tap.
+// Cancel saves nothing (the field goes back to what was saved). Other hours save as typed, as before.
+function depTimeConfirm(val, done, cancel){
+  if (!depTimeAsk(val)) { done(val); return; }
+  var pm = depTimePm(val);
+  dxSheet('Return time: AM or PM?', '<p class="dx-sheet-note">No Makers or Ascend flight lands at FXE between 1 and 6 AM.</p><div class="dx-sheet-hg dx-ampm">'
+    + '<button type="button" data-t="' + pm + '">' + escapeHTML(depTime12(pm)) + '<small>afternoon</small></button>'
+    + '<button type="button" data-t="' + val + '">' + escapeHTML(depTime12(val)) + '<small>early morning</small></button></div>');
+  var sh = document.getElementById('dxSheet');
+  sh.querySelectorAll('[data-t]').forEach(function(b){ b.onclick = function(){ dxSheetClose(); done(b.getAttribute('data-t')); }; });
+  var x = sh.querySelector('.dx-sheet-x'); if (x && cancel) x.addEventListener('click', cancel);
+  sh.addEventListener('click', function(e){ if (e.target === sh && cancel) cancel(); });
+}
+function commitDepTime(input, id, ok) {
   var val = input.value.trim();
   if (val === '') { saveDepartureTime(id, ''); return; }
   // Auto-pad single-digit hour: "5:30" → "05:30"
@@ -2863,6 +2877,13 @@ function commitDepTime(input, id) {
   if (!isValidDepTime(val)) {
     input.classList.add('dep-time-invalid');
     showMsg('Time not valid. Use HH:MM, for example 17:30.', true);
+    return;
+  }
+  if (!ok && depTimeAsk(val)) {
+    var r0 = data.find(function(x){ return x.id === id; }), was = r0 ? (r0.departure_time || '') : '';
+    if (was === val) return;   // nothing changed (the blur after the answer)
+    input.value = was;
+    depTimeConfirm(val, function(t){ input.value = t; commitDepTime(input, id, true); }, function(){ input.value = was; });
     return;
   }
   input.value = val;
@@ -5149,7 +5170,7 @@ function eodOpenClosingReport(){
   if(tab) tab.click();
 }
 var _autoTicket='';
-function closeAll(){ci2StopCountdown();document.getElementById('addOv').classList.remove('on');document.getElementById('detOv').classList.remove('on');}
+function closeAll(){ci2StopCountdown();if(document.getElementById('addOv').classList.contains('on')&&typeof ci2DraftClear==='function')ci2DraftClear();document.getElementById('addOv').classList.remove('on');document.getElementById('detOv').classList.remove('on');}
 function isAddFormDirty(){
   var fName=document.getElementById('fName');
   var fPhone=document.getElementById('fPhone');
@@ -8760,30 +8781,40 @@ function ci2Close(){
 // Makers departures (owner 2026-11-06): names of today's and tomorrow's passengers leaving FXE, read by the
 // Makers robot (3 PM / 7 PM / 11 PM for tomorrow, 6 AM / 11 AM / 4:30 PM for today) and kept one day only.
 // Typing the first letter of the first or last name suggests them. Name only — no phone, no booking data.
-var _mkNames = { at: 0, list: [], busy: false };
+// v2-C (owner 12/08: "real e atualizado"): the list is read again every 2 min (was 10) and on every New check-in,
+// and the suggestions redraw when it arrives (the first letters on a fresh iPad no longer come back empty).
+// v2 RPC (migration 20261172, not applied yet): tail, exact departure and "the plane left" from Spidertracks;
+// until it exists the v1 list is used, exactly as before. Rows are normalized by mkRowsFrom (utils.js).
+var _mkNames = { at: 0, list: [], busy: false, v2: null, ver: '' };
+var MK_NAMES_TTL = 2 * 60000;
 function mkNamesLoad(force){
-  if (_mkNames.busy || (!force && Date.now() - _mkNames.at < 10 * 60000) || isTvMode()) return;
+  if (_mkNames.busy || (!force && Date.now() - _mkNames.at < MK_NAMES_TTL) || isTvMode()) return;
   _mkNames.busy = true;
-  vpRpc('airvalet_makers_names_get', {}).then(function(l){ _mkNames.list = Array.isArray(l) ? l : []; _mkNames.at = Date.now(); })
-    .catch(function(){}).finally(function(){ _mkNames.busy = false; });
+  var useV2 = _mkNames.v2 !== false, retryV1 = false;
+  (useV2 ? vpRpc('airvalet_makers_names_get_v2', { p_ver: _mkNames.ver || null }) : vpRpc('airvalet_makers_names_get', {})).then(function(res){
+    if (useV2) {
+      _mkNames.v2 = true;
+      if (!(res && res.same)) { _mkNames.ver = (res && res.ver) || ''; _mkNames.raw = res && Array.isArray(res.rows) ? res.rows : []; }
+    } else _mkNames.raw = Array.isArray(res) ? res : [];
+    _mkNames.list = mkRowsFrom(_mkNames.raw, Date.now()); _mkNames.at = Date.now();
+    ci2MkRefresh();
+  }).catch(function(e){
+    if (useV2 && e && (e.status === 404 || /PGRST202|Could not find/i.test(e.message || ''))) { _mkNames.v2 = false; retryV1 = true; }
+  }).finally(function(){ _mkNames.busy = false; if (retryV1) mkNamesLoad(true); });
 }
-function mkNamesMatch(q){
-  if (!q) return [];
-  var seen = {}, out = [];
-  var now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
-  _mkNames.list.forEach(function(n){
-    var nm = String(n.name || '').toUpperCase();
-    if (!nm || seen[nm]) return;
-    // Today's flight that left more than 30 min ago (owner 2026-11-06): not suggested any more.
-    var tm = /^(\d{1,2}):(\d{2})/.exec(String(n.time || ''));
-    if (!n.d && tm && (+tm[1]) * 60 + (+tm[2]) + 30 < nowMin) return;
-    var hit = nm.indexOf(q) === 0 || nm.split(' ').some(function(w){ return w.indexOf(q) === 0; }) || (q.length >= 3 && nm.indexOf(q) >= 0);
-    if (hit) { seen[nm] = true; out.push(n); }
-  });
-  return out;
+// Typed text → Makers passengers of the next 36 h, best match first (any part of the name, no accents, 1 typo).
+function mkNamesMatch(q){ return q ? mkSearch(_mkNames.list, q, Date.now()) : []; }
+// The list arrived (or changed): redraw what the check-in shows from it.
+function ci2MkRefresh(){
+  if (typeof _ci === 'undefined' || !_ci || _ci.created) return;
+  var n = ci2El('ci2Name'); if (!n) return;
+  if (n.value.trim() && document.activeElement === n) ci2Suggest(n.value);
+  ci2ExpRender();
 }
+function ci2DestName(code){ return (typeof MF_AIRPORTS !== 'undefined' && MF_AIRPORTS[code]) || code || ''; }
 function ci2Open(){
-  mkNamesLoad(false);
+  mkNamesLoad(true);   // v2-C (MB06): fresh list on every New check-in
+  var draft = ci2DraftGet();
   if (_ci && _ci.timer) clearInterval(_ci.timer);
   if (_ci && _ci.pollTimer) clearTimeout(_ci.pollTimer);
   if (_ci && _ci.photoPoll) clearInterval(_ci.photoPoll);
@@ -8798,6 +8829,8 @@ function ci2Open(){
   ci2Bind(); ci2RenderPickers(); ci2RenderHangars(); ci2RenderMakes(); ci2RenderColors(); ci2RenderWash(); ci2RenderPickLoc(); ci2Need();
   if (avPhotosOn()) ci2ShotsInit();
   kioskNeSteps();
+  ci2ExpRender();
+  if (draft) ci2DraftOffer(draft);
 }
 // Kiosk view (owner 2026-11-12): the same check-in form, full screen, one step at a time
 // (Guest + return date → Texts). It only shows/hides parts of #ci2Step — every field, check,
@@ -8808,6 +8841,7 @@ function kioskNeSteps(){
   var step=ci2El('ci2Step'); if(!step||!document.body.classList.contains('av-kiosk')) return;
   var tag=function(el,k){ if(el) el.setAttribute('data-ks',k); };
   tag(step.querySelector('.ci2-fly'),'guest'); tag(step.querySelector('.ci2-np'),'guest'); tag(ci2El('gxCi2'),'guest'); tag(ci2El('gxCi2N'),'guest');
+  tag(ci2El('ci2Draft'),'guest'); tag(ci2El('ci2Exp'),'guest');   // v2-C: unfinished check-in + expected guests, on the first screen
   // Owner 2026-11-12: name, phone and the return date are what the team asks first — one screen.
   tag(ci2El('ci2Er'),'guest');
   var rp=step.querySelector('.ci2-retpick[data-n="1"]'); tag(rp&&rp.closest('.ci2-f'),'guest');
@@ -8822,7 +8856,7 @@ function kioskNeSteps(){
   // Return on the keyboard moves name → phone → return date.
   var nm=ci2El('ci2Name'), ph=ci2El('ci2Phone');
   [nm,ph].forEach(function(el){ if(el) el.addEventListener('input', kioskNeSyncNext); });
-  if(nm) nm.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); if(ph) ph.focus(); } });
+  if(nm) nm.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); ci2MkAuto(); if(ph) ph.focus(); } });
   // Return on the phone closes the keyboard and shows the return date (same screen, asked next) — never skips it.
   if(ph) ph.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); ph.blur(); var rp=step.querySelector('.ci2-retpick[data-n="1"]'); if(rp) rp.scrollIntoView({block:'center',behavior:'smooth'}); } });
   kioskNeGo('guest');
@@ -8865,15 +8899,87 @@ function ci2Dirty(){
   return !!((n && n.value.trim()) || (p && p.value.trim()) || _ci.ret || _ci.noDate || _ci.other);
 }
 function ci2El(id){ return document.getElementById(id); }
+// v2-C (apple_sistema #3, AS03): the camera can make iOS reload the app and the typed check-in was lost.
+// What is typed before the ticket exists (name, phone, airline, return) is kept on THIS device for 30 min
+// (localStorage: iOS kills sessionStorage with the tab). Consent is never kept: it is asked again (D46).
+// Cleared when the ticket is created, when the sheet is closed on purpose and on Sign Out. The offline
+// check-in queue (D49) is not touched.
+var CI2_DRAFT_LS = 'airvalet_ci_draft', CI2_DRAFT_MAX = 30 * 60000;
+function ci2DraftSave(){
+  if (typeof _ci === 'undefined' || !_ci || _ci.created || _ci.restoring) return;
+  var n = ci2El('ci2Name'), p = ci2El('ci2Phone'), d = { at: Date.now(), name: n ? n.value.trim() : '', phone: p ? p.value.trim() : '', op: _ci.op, ret: _ci.ret, noDate: !!_ci.noDate, other: !!_ci.other };
+  try { if (d.name || d.phone) localStorage.setItem(CI2_DRAFT_LS, JSON.stringify(d)); else localStorage.removeItem(CI2_DRAFT_LS); } catch(e) {}
+}
+function ci2DraftGet(){
+  try { var d = JSON.parse(localStorage.getItem(CI2_DRAFT_LS) || 'null'); if (d && (d.name || d.phone) && Date.now() - d.at < CI2_DRAFT_MAX) return d; localStorage.removeItem(CI2_DRAFT_LS); } catch(e) {}
+  return null;
+}
+function ci2DraftClear(){ try { localStorage.removeItem(CI2_DRAFT_LS); } catch(e) {} var b = document.getElementById('ci2DraftBar'); if (b) b.remove(); }
+function ci2DraftWho(d){ var ph = ci2Digits(d.phone); return (d.name || 'No name') + (ph ? ' · •••-' + ph.slice(-4) : ''); }
+// Inside the New check-in sheet: one tap brings it back (the sheet opened empty, nothing is filled by itself).
+function ci2DraftOffer(d){
+  var box = ci2El('ci2Draft'); if (!box) return;
+  var mins = Math.max(1, Math.round((Date.now() - d.at) / 60000));
+  box.innerHTML = '<span><b>Check-in not finished</b> · ' + escapeHTML(ci2DraftWho(d)) + ' · ' + mins + ' min ago</span>'
+    + '<div class="ci2-btnrow"><button type="button" class="ci2-btn" id="ci2DraftGo">Continue</button><button type="button" class="ci2-btn line" id="ci2DraftNo">Start new</button></div>';
+  box.hidden = false;
+  ci2El('ci2DraftGo').onclick = function(){ ci2DraftRestore(d); };
+  ci2El('ci2DraftNo').onclick = function(){ box.hidden = true; ci2DraftClear(); ci2El('ci2Name').focus(); };
+}
+function ci2DraftRestore(d){
+  if (!_ci || _ci.created) return;
+  _ci.restoring = true;
+  if (d.op === 'ASCEND' || d.op === 'MAKERS') ci2SetOp(d.op);
+  var n = ci2El('ci2Name'), p = ci2El('ci2Phone');
+  n.value = String(d.name || '').toUpperCase();
+  p.value = d.phone || ''; fmtGuestPhoneInput(p); ci2PhoneBadge(p.value); ci2El('ci2PhoneHint').textContent = ci2PhoneHintText(p.value);
+  _ci.ret = d.ret || ''; _ci.noDate = !!d.noDate; _ci.other = !!d.other;
+  ci2RenderPickers(); ci2MirrorChecks(); ci2ExpRender();
+  _ci.restoring = false;
+  var box = ci2El('ci2Draft'); if (box) box.hidden = true;
+  ci2Toast('Check-in brought back. Ask the consent again.');
+}
+// v2-C (apple_sistema #2, AS02): on iOS the keyboard does not shrink the page, so "Next · Texts" and the dock sat
+// under it. While the keyboard is up, the check-in sheet takes only the part of the screen above it (visualViewport)
+// and its bottom bar sticks there (styles.css, "v2-C keyboard"). Nothing changes without a keyboard.
+(function(){
+  var vv = window.visualViewport; if (!vv) return;
+  var raf = 0;
+  function upd(){
+    raf = 0; if (!document.body) return;
+    var full = document.documentElement.clientHeight || window.innerHeight, on = full - vv.height > 120, was = document.body.classList.contains('kb-open');
+    document.body.classList.toggle('kb-open', on);
+    // the field being typed stays visible above the sticky Next bar
+    var a = document.activeElement;
+    if (on && !was && a && a.closest && a.closest('#addOv')) setTimeout(function(){ try { a.scrollIntoView({ block: 'center' }); } catch(e) {} }, 60);
+    document.documentElement.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    document.documentElement.style.setProperty('--vvt', Math.round(Math.max(0, vv.offsetTop)) + 'px');
+  }
+  function q(){ if (!raf) raf = requestAnimationFrame(upd); }
+  vv.addEventListener('resize', q); vv.addEventListener('scroll', q);
+})();
+// After a reload (app opened again with a check-in half typed): a bar at the top offers to continue it.
+function ci2DraftBoot(){
+  if (isTvMode() || document.getElementById('ci2DraftBar')) return;
+  var d = ci2DraftGet(); if (!d) return;
+  if (document.getElementById('addOv').classList.contains('on')) return;
+  var bar = document.createElement('div'); bar.id = 'ci2DraftBar'; bar.className = 'ci2-draftbar'; bar.setAttribute('role', 'status');
+  bar.innerHTML = '<span><b>Check-in not finished</b> ' + escapeHTML(ci2DraftWho(d)) + '</span><button type="button" class="go">Continue</button><button type="button" class="x" aria-label="Discard the unfinished check-in">✕</button>';
+  bar.querySelector('.go').onclick = function(){ bar.remove(); openAdd(); var d2 = ci2DraftGet(); if (d2) ci2DraftRestore(d2); };
+  bar.querySelector('.x').onclick = function(){ ci2DraftClear(); };
+  document.body.appendChild(bar);
+}
 
 function ci2Html(){
   var legal = '“Can we text you about your vehicle at this number? AirValet by Farber Parking, the car valet company (not the airline), will send check-in, return-date, pickup and delivery updates, and reply when you text us. Message frequency varies. Msg &amp; data rates may apply. Reply HELP for help or STOP to opt out. Consent is not a condition of service. Terms and Privacy: airvalet.farberos.com/terms.html.”';
   return ''
   + '<div class="ci2">'
   + '<div class="ci2-card" id="ci2Step">'
+  +   '<div class="ci2-draft" id="ci2Draft" role="status" hidden></div>'
   +   '<div class="ci2-fly" role="group" aria-label="Flying with"><button type="button" data-op="MAKERS" aria-pressed="true">Makers Air</button><button type="button" data-op="ASCEND" aria-pressed="false"><span aria-hidden="true"><i class="fa-solid fa-plane" aria-hidden="true"></i> </span>Ascend</button></div>'
-  +   '<div class="ci2-np"><div class="ci2-f"><label for="ci2Name">Name</label><div class="ci2-acw"><input id="ci2Name" class="ci2-inp" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="First and last name"><div class="ci2-ac" id="ci2Ac" hidden></div></div><div class="ci2-hint" id="ci2Freq" hidden></div></div>'
+  +   '<div class="ci2-np"><div class="ci2-f"><label for="ci2Name">Name</label><div class="ci2-acw"><input id="ci2Name" class="ci2-inp" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="First and last name"><div class="ci2-ac" id="ci2Ac" hidden></div></div><div class="ci2-hint" id="ci2Freq" hidden></div><div class="ci2-mkfl" id="ci2MkFl" hidden></div></div>'
   +   '<div class="ci2-f"><label for="ci2Phone">Phone</label><div class="ci2-pw"><input id="ci2Phone" class="ci2-inp" type="tel" inputmode="tel" autocomplete="off" enterkeyhint="next" maxlength="18" placeholder="(305) 555-0142 or +49 …" aria-describedby="ci2PhoneHint"><span class="ci2-ok" id="ci2PhoneOk">Valid</span></div><div class="ci2-hint" id="ci2PhoneHint">US number, or + country code. It can be a companion’s phone.</div></div></div>'
+  +   '<div class="ci2-exp" id="ci2Exp" hidden></div>'
   +   '<div class="gx-ci" id="gxCi2" hidden></div><div class="gx-ci" id="gxCi2N" hidden></div>'
   +   '<div class="ci2-er" id="ci2Er" hidden><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> This passenger had an Early Return before. Confirm the return date carefully.</div>'
   +   '<div class="ci2-f"><div class="ci2-lr"><span class="ci2-lab" id="ci2RetLbl">Return date</span><span class="ci2-opt">Optional</span></div><div class="ci2-retpick" data-n="1"></div><div class="ci2-mkret" id="ci2MkRet" role="status" hidden></div>'
@@ -8924,6 +9030,7 @@ function ci2Html(){
   + '</div></div>'
   + '<div class="ci2-dock" id="ci2Dock" hidden><div class="ci2-need"><span id="ci2NP" hidden>Photo</span><span id="ci2NH">Hangar</span><span id="ci2NM" hidden>Car</span><span id="ci2NC" hidden>Color</span></div>'
   +   '<button type="button" class="ci2-btn line" onclick="ci2Done()">Done</button>'
+  +   '<button type="button" class="ci2-btn line ci2-nextcar" onclick="ci2NextCar()">Next car</button>'
   +   '<div class="ci2-printw"><button type="button" class="ci2-print" id="ci2Print" disabled aria-controls="ci2Reprint">Print Tags</button>'
   +     '<div class="ci2-rpm" id="ci2Reprint" hidden><button type="button" data-print="both">Print both<small>Key + dashboard</small></button>'
   +     '<button type="button" data-print="key">Key tag only</button><button type="button" data-print="dash">Dashboard tag only</button></div></div></div>'
@@ -8941,9 +9048,11 @@ function ci2Bind(){
     this.value = this.value.toUpperCase();
     if (_ci.timer) ci2Undo('Name changed — nothing sent.');
     ci2HideDup(); ci2Suggest(this.value); ci2MirrorChecks();
-    var mkr = ci2El('ci2MkRet'); if (mkr && !mkr.hidden && _ci.mkAsk !== this.value.trim()) { mkr.hidden = true; _ci.mkAsk = ''; }
+    var mkr = ci2El('ci2MkRet'); if (mkr && !mkr.hidden && _ci.mkAsk !== this.value.trim()) { mkr.hidden = true; _ci.mkAsk = ''; clearTimeout(_ci.mkRetry); }
+    if (_ci.mkPick && _ci.mkPick.name !== this.value.trim()) ci2MkFlight(null);
+    ci2DraftSave();
   });
-  nm.addEventListener('blur', function(){ setTimeout(function(){ var a = ci2El('ci2Ac'); if (a) a.hidden = true; }, 150); });
+  nm.addEventListener('blur', function(){ setTimeout(function(){ var a = ci2El('ci2Ac'); if (a) a.hidden = true; }, 150); ci2MkAuto(); });
   ph.addEventListener('blur', function(){
     var d = ci2Digits(this.value), bad = d.length > 0 && !ci2PhoneValid(this.value), h = ci2El('ci2PhoneHint');
     this.setAttribute('aria-invalid', String(bad)); h.classList.toggle('bad', bad);
@@ -8957,7 +9066,7 @@ function ci2Bind(){
     ci2El('ci2PhoneHint').textContent = ci2PhoneHintText(this.value);
     ci2PhoneBadge(this.value);
     if (_ci.timer) ci2Undo('Phone changed — nothing sent.');
-    ci2HideDup(); ci2MirrorChecks();
+    ci2HideDup(); ci2MirrorChecks(); ci2DraftSave();
   });
   ci2El('ci2Yes').addEventListener('click', function(){ ci2SetConsent(true); });
   ci2El('ci2No').addEventListener('click', function(){ ci2SetConsent(false); });
@@ -9019,84 +9128,138 @@ function ci2SetOp(op){
   var ob = document.querySelector(op === 'ASCEND' ? '#ciLegacy .ob-ascend' : '#ciLegacy .ob:not(.ob-ascend)');
   if (ob) selOp(ob, op);
   if (_ci.timer) ci2Undo('Flying with changed — nothing sent.');
+  ci2DraftSave();
 }
-// Returning guests: same suggestions as the classic form (latest visit per name).
+// v2-C (Adendo C, owner 12/08): ONE suggestion for a past guest who is on a Makers flight — phone, last car and
+// color from our history + the flight from Makers ("6:45 AM · WM · Marsh Harbour"). Joined only when it is
+// certain (mkJoin, utils.js); a doubt (two people with that name, a different phone) shows both lines.
+// Past guests are also found with no accents / 1 typo (mkNameScore). The return date is never filled: it is a
+// question to the guest (ci2MkReturn). Before: a past guest's line hid the Makers line (flight and return lost).
+var _ciRecur = { n: -1, at: 0, idx: {} };
+function ci2RecurIdx(){
+  if (_ciRecur.n !== data.length || Date.now() - _ciRecur.at > 60000) _ciRecur = { n: data.length, at: Date.now(), idx: ciRecurIndex(data, ci2PhoneReal) };
+  return _ciRecur.idx;
+}
+function ci2RecLine(g){ return (g.phone ? '•••-' + ci2Digits(g.phone).slice(-4) : 'No phone') + (g.car ? ' · ' + formatVehicleLine({ car: g.car, color: g.color }) : ''); }
+function ci2FlHtml(r){ return '<i class="fa-solid fa-plane-departure" aria-hidden="true"></i> <em>' + escapeHTML(mkDayWord(r, Date.now())) + '</em> ' + escapeHTML(mkLine(r, ci2DestName(r.dest))); }
 function ci2Suggest(q){
   var drop = ci2El('ci2Ac'); q = q.trim().toUpperCase().replace(/\s+/g, ' ');
+  ci2ExpRender();
   if (!q || _ci.created) { drop.hidden = true; return; }
   mkNamesLoad(false);
-  var seen = {}, matches = [];
-  if (q.length >= 2) data.slice().sort(function(a, b){ return b.id - a.id; }).forEach(function(r){
-    var n = String(r.name || '').toUpperCase();
-    if (!n || seen[n] || r.isOfflinePending) return;
-    if (n.indexOf(q) >= 0) { seen[n] = true; matches.push(r); }
-  });
-  // Makers passengers flying out today / tomorrow first (a returning guest with the same name shows once, as returning).
-  var mk = mkNamesMatch(q).filter(function(n){ return !seen[String(n.name).toUpperCase()]; }).slice(0, 5);
-  if (!matches.length && !mk.length) { drop.hidden = true; return; }
-  drop.innerHTML = mk.map(function(n, i){
-    var dest = (typeof MF_AIRPORTS !== 'undefined' && MF_AIRPORTS[n.dest]) || n.dest || '';
-    return '<button type="button" class="ci2-ac-i ci2-ac-mk" data-m="' + i + '"><b>' + escapeHTML(n.name) + '</b><span><i class="fa-solid fa-plane" aria-hidden="true"></i> Makers ' + (n.d ? 'tomorrow' : 'today') + ' · ' + escapeHTML(tv412 ? tv412(n.time) : n.time) + (dest ? ' → ' + escapeHTML(dest) : '') + '</span></button>';
-  }).join('') + matches.slice(0, mk.length ? 3 : 5).map(function(r, i){
-    var last4 = ci2Digits(r.phone).slice(-4);
-    return '<button type="button" class="ci2-ac-i" data-i="' + i + '"><b>' + escapeHTML(r.name) + '</b><span>' + (last4 ? '•••-' + escapeHTML(last4) : 'No phone') + (r.car ? ' · ' + escapeHTML(formatVehicleLine(r)) : '') + '</span></button>';
+  var idx = ci2RecurIdx(), qt = mkNormTokens(q), now = Date.now();
+  var j = mkJoin(mkNamesMatch(q).slice(0, 6), idx, _mkNames.list, now, ci2Digits(ci2El('ci2Phone').value));
+  var rec = [];
+  if (q.length >= 2) Object.keys(idx).forEach(function(k){ if (j.used[k]) return; var s = mkNameScore(qt, idx[k].toks); if (s) rec.push({ g: idx[k], s: s }); });
+  rec.sort(function(a, b){ return b.s - a.s || b.g.lastId - a.g.lastId; });
+  rec = rec.slice(0, j.items.length ? 3 : 5);
+  if (!j.items.length && !rec.length) { drop.hidden = true; return; }
+  drop.innerHTML = j.items.map(function(it, i){
+    if (it.rec) return '<button type="button" class="ci2-ac-i ci2-ac-mk ci2-ac-both" data-j="' + i + '"><b>' + escapeHTML(it.rec.name) + '</b>'
+      + '<span class="ci2-ac-fl">' + ci2FlHtml(it.mk) + '</span><span>Returning guest · ' + escapeHTML(ci2RecLine(it.rec)) + '</span></button>';
+    return '<button type="button" class="ci2-ac-i ci2-ac-mk" data-j="' + i + '"><b>' + escapeHTML(it.mk.name) + '</b><span class="ci2-ac-fl">' + ci2FlHtml(it.mk) + '</span>'
+      + (it.twin ? '<span class="ci2-ac-warn">Same name on another flight — ask which one</span>' : it.pastSameName ? '<span class="ci2-ac-warn">A past guest has this name — check the phone</span>' : '') + '</button>';
+  }).join('') + rec.map(function(x, i){
+    return '<button type="button" class="ci2-ac-i" data-i="' + i + '"><b>' + escapeHTML(x.g.name) + '</b><span>' + escapeHTML(ci2RecLine(x.g)) + '</span></button>';
   }).join('');
-  drop.querySelectorAll('.ci2-ac-mk').forEach(function(b){
-    b.addEventListener('mousedown', function(e){ e.preventDefault(); });
-    b.addEventListener('click', function(){
-      var n = mk[parseInt(b.dataset.m, 10)];
-      ci2El('ci2Name').value = String(n.name).toUpperCase();
-      drop.hidden = true; ci2MirrorChecks(); ci2MkReturn(String(n.name).toUpperCase());
-    });
-  });
-  drop.querySelectorAll('.ci2-ac-i[data-i]').forEach(function(b){
-    b.addEventListener('mousedown', function(e){ e.preventDefault(); }); // keep focus so the list does not close first
-    b.addEventListener('click', function(){
-      var r = ci2Latest(matches[parseInt(b.dataset.i, 10)]);
-      ci2El('ci2Name').value = r.name;
-      if (r.phone) { var p = ci2El('ci2Phone'); p.value = r.phone; fmtGuestPhoneInput(p); ci2PhoneBadge(p.value); ci2El('ci2PhoneHint').textContent = ci2PhoneHintText(p.value); }
-      if (r.car) { _ci.vehText = String(r.car).toUpperCase(); _ci.make = ''; _ci.model = ''; }
-      if (r.color) _ci.color = r.color;
-      drop.hidden = true; ci2MirrorChecks(); ci2VehSum(false);
-    });
-  });
+  drop.querySelectorAll('.ci2-ac-i').forEach(function(b){ b.addEventListener('mousedown', function(e){ e.preventDefault(); }); });   // keep focus so the list does not close first
+  drop.querySelectorAll('[data-j]').forEach(function(b){ b.addEventListener('click', function(){ var it = j.items[+b.dataset.j]; drop.hidden = true; ci2UseGuest(it.rec, it.mk); }); });
+  drop.querySelectorAll('[data-i]').forEach(function(b){ b.addEventListener('click', function(){ drop.hidden = true; ci2UseGuest(rec[+b.dataset.i].g, null); }); });
   drop.hidden = false;
+}
+// One tap fills what is known: our history (name, newest real phone, newest car + color — D42) and/or the Makers
+// flight (shown, never saved: the outbound flight has no field; D72). A Makers flight asks the return (never filled).
+function ci2UseGuest(g, mk){
+  if (!_ci || _ci.created) return;
+  var nameEl = ci2El('ci2Name');
+  nameEl.value = g ? g.name : mk.name;
+  if (g && g.phone) { var p = ci2El('ci2Phone'); p.value = g.phone; fmtGuestPhoneInput(p); ci2PhoneBadge(p.value); ci2El('ci2PhoneHint').textContent = ci2PhoneHintText(p.value); }
+  if (g && g.car) { _ci.vehText = String(g.car).toUpperCase(); _ci.make = ''; _ci.model = ''; }
+  if (g && g.color) _ci.color = g.color;
+  ci2MkFlight(mk ? { name: nameEl.value.trim(), row: mk } : null);
+  ci2MirrorChecks(); ci2VehSum(false); ci2ExpRender(); ci2DraftSave();
+  if (mk && !_ci.ret && !_ci.noDate) ci2MkReturn(nameEl.value.trim().toUpperCase());
+}
+// The flight the guest is leaving on, under the name (team only; it goes nowhere else).
+function ci2MkFlight(pick){
+  _ci.mkPick = pick;
+  var el = ci2El('ci2MkFl'); if (!el) return;
+  el.hidden = !pick; el.innerHTML = pick ? ci2FlHtml(pick.row) + (pick.row.flight ? ' <small>Flight ' + escapeHTML(pick.row.flight) + '</small>' : '') : '';
+}
+// MB08: the return is asked also when the typed full name is ONE Makers passenger (exact, no doubt) — not only on a tap.
+function ci2MkAuto(){
+  if (!_ci || _ci.created || _ci.ret || _ci.noDate) return;
+  var v = ci2El('ci2Name').value.trim().toUpperCase(), k = mkNormTokens(v).join(' ');
+  if (!k || k.indexOf(' ') < 0 || _ci.mkAsk === v) return;
+  var hits = _mkNames.list.filter(function(r){ return mkVisible(r, Date.now()) && r.toks.join(' ') === k; });
+  if (hits.length !== 1) return;
+  if (!_ci.mkPick) ci2MkFlight({ name: v, row: hits[0] });
+  ci2MkReturn(v);
+}
+// Pre-check-in (Adendo C): past guests on the flights of the next 36 h, already with phone and car. Shown on the
+// first screen while nothing is typed; one tap = name + phone + car + the return question. Gone after take-off.
+function ci2ExpRender(){
+  var box = ci2El('ci2Exp'); if (!box || !_ci) return;
+  var n = ci2El('ci2Name'), p = ci2El('ci2Phone');
+  var show = !_ci.created && !(n && n.value.trim()) && !(p && p.value.trim());
+  var list = show ? mkExpected(_mkNames.list, ci2RecurIdx(), Date.now()) : [];
+  if (!list.length) { box.hidden = true; box.innerHTML = ''; return; }
+  var max = _ci.expAll ? list.length : 4;
+  box.hidden = false;
+  box.innerHTML = '<div class="ci2-exp-h">Expected · past guests on the next flights</div>' + list.slice(0, max).map(function(it, i){
+    return '<button type="button" class="ci2-exp-i" data-x="' + i + '"><b>' + escapeHTML(it.rec.name) + '</b><span class="ci2-exp-t">' + ci2FlHtml(it.mk) + '</span><small>' + escapeHTML(ci2RecLine(it.rec)) + '</small></button>';
+  }).join('') + (list.length > max ? '<button type="button" class="ci2-exp-more" data-more="1">Show all ' + list.length + '</button>' : '');
+  box.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = function(){ var it = list[+b.dataset.x]; ci2UseGuest(it.rec, it.mk); }; });
+  var more = box.querySelector('[data-more]'); if (more) more.onclick = function(){ _ci.expAll = true; ci2ExpRender(); };
 }
 // Owner 2026-11-19 (step 7): "se o passageiro já tiver data de volta deixar mais ou menos preenchido, só
 // confirmamos com eles". Picking a Makers name asks the Makers robot (one read-only search) for that guest's
-// return; only a real flight back to FXE counts. Nothing is saved until staff tap "Guest confirmed".
-var CI2_MK_ERR = { BUSY: 'Robot busy — try again in a minute, or choose the date below.', STOPPED: 'Makers robot is stopped. Choose the date below.',
+// return; only a real flight back to FXE counts. Nothing is saved until staff tap "Yes".
+// v2-C (owner 12/08: "sempre SUGERIR a data que está no sistema da Makers, nunca preencher sozinha; sempre perguntar
+// ao passageiro"): "Return on file: Fri 12/12 — confirm with the guest" [Yes, Fri 12/12] [Other date]. Also asked for a
+// past guest on a Makers flight and for a typed full name that is one Makers passenger (ci2MkAuto). Robot busy →
+// one more try by itself 20 s later. The words to the guest are neutral (MB13): no "Makers says".
+var CI2_MK_ERR = { BUSY: 'Robot busy — choose the date below.', STOPPED: 'Makers robot is stopped. Choose the date below.',
   TOO_MANY: 'Makers check paused for a few minutes. Choose the date below.', NOT_CONFIGURED: '', FORBIDDEN: '', NETWORK: 'No connection. Choose the date below.' };
-async function ci2MkReturn(name){
+function ci2MkShort(iso){ var d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + (d.getMonth() + 1) + '/' + d.getDate(); }
+async function ci2MkReturn(name, again){
   var box = ci2El('ci2MkRet'); if (!box || !name) return;
   if (navigator.onLine === false) { box.hidden = true; return; }
+  clearTimeout(_ci.mkRetry);
   _ci.mkAsk = name; box.hidden = false; box.className = 'ci2-mkret';
-  box.innerHTML = '<span class="ci2-mk-wait">Checking the return in Makers…</span>';
+  box.innerHTML = '<span class="ci2-mk-wait">' + (again ? 'Checking the return again…' : 'Checking the return on file…') + '</span>';
   var res;
   try {
     var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, 30000);
     res = await smsApi('/functions/v1/makers-sync', { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ lookup: 'return', name: name }), signal: ctl.signal });
     clearTimeout(t);
   } catch (e) { res = { ok: false, error: { code: e && e.status === 403 ? 'FORBIDDEN' : 'NETWORK' } }; }
-  if (!_ci || _ci.mkAsk !== name || ci2El('ci2Name').value.trim().toUpperCase() !== name) return;   // name changed meanwhile
+  if (!_ci || _ci.created || _ci.mkAsk !== name || ci2El('ci2Name').value.trim().toUpperCase() !== name) return;   // name changed meanwhile
   if (!res || !res.ok || !res.result) {
-    var msg = CI2_MK_ERR[(res && res.error && res.error.code) || ''];
+    var code = (res && res.error && res.error.code) || '', msg = CI2_MK_ERR[code];
+    if (code === 'BUSY' && !again) {
+      box.innerHTML = '<span>Robot busy — trying again in 20 s. You can choose the date below.</span>';
+      _ci.mkRetry = setTimeout(function(){ if (_ci && !_ci.created && _ci.mkAsk === name && !_ci.ret && !_ci.noDate) ci2MkReturn(name, true); }, 20000);
+      return;
+    }
     if (msg === undefined) msg = 'Could not check Makers. Choose the date below.';
     if (!msg) { box.hidden = true; return; }
     box.innerHTML = '<span>' + escapeHTML(msg) + '</span>'; return;
   }
   var r = res.result;
   if (r.state === 'found') {
-    var nice = ci2Nice(r.ret, { weekday: 'long', month: 'short', day: 'numeric' });
+    var nice = ci2Nice(r.ret, { weekday: 'long', month: 'short', day: 'numeric' }), short = ci2MkShort(r.ret), dn = new Date(r.ret + 'T12:00:00').getDate();
     box.className = 'ci2-mkret found';
-    box.innerHTML = '<b>Makers: back ' + escapeHTML(nice) + '</b><span>Flight ' + escapeHTML(r.flight) + ' · ' + escapeHTML(String(r.route || '').replace('-', ' → ')) + '</span>'
-      + '<span class="ci2-mk-ask">Ask: “Coming back ' + escapeHTML(ci2Nice(r.ret, { weekday: 'long' })) + ', the ' + new Date(r.ret + 'T12:00:00').getDate() + ordinalSuffix(new Date(r.ret + 'T12:00:00').getDate()) + '?”</span>'
-      + '<div class="ci2-btnrow"><button type="button" class="ci2-btn" id="ci2MkYes">Guest confirmed</button><button type="button" class="ci2-btn line" id="ci2MkNo">Different date</button></div>';
-    ci2El('ci2MkYes').onclick = function(){ ci2SetRet(r.ret); box.className = 'ci2-mkret ok'; box.innerHTML = '<span>✓ Return ' + escapeHTML(nice) + ' — confirmed with the guest.</span>'; };
-    ci2El('ci2MkNo').onclick = function(){ box.hidden = true; };
+    box.innerHTML = '<b>Return on file: ' + escapeHTML(short) + '</b>'
+      + '<span class="ci2-mk-ask">Confirm with the guest: “Coming back ' + escapeHTML(ci2Nice(r.ret, { weekday: 'long' })) + ', the ' + dn + ordinalSuffix(dn) + '?”</span>'
+      + '<span class="ci2-mk-fl">Flight ' + escapeHTML(r.flight) + ' · ' + escapeHTML(String(r.route || '').replace('-', ' → ')) + '</span>'
+      + '<div class="ci2-btnrow"><button type="button" class="ci2-btn" id="ci2MkYes">Yes, ' + escapeHTML(short) + '</button><button type="button" class="ci2-btn line" id="ci2MkNo">Other date</button></div>';
+    ci2El('ci2MkYes').onclick = function(){ box.className = 'ci2-mkret ok'; box.innerHTML = '<span>✓ Return ' + escapeHTML(nice) + ' — confirmed with the guest.</span>'; ci2SetRet(r.ret); };
+    // Other date: the calendar opens empty (nothing is chosen for them).
+    ci2El('ci2MkNo').onclick = function(){ box.hidden = true; _ci.calOpen['1'] = true; ci2RenderPickers(); var c = document.querySelector('#ci2Step .ci2-retpick[data-n="1"] .ci2-cal'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   } else if (r.state === 'no_return') {
-    box.innerHTML = r.same_day ? '<span>Makers: also on a flight to FXE today — maybe a day trip. Ask the guest.</span>'
-      : '<span>Makers: no flight back booked yet' + (r.booked ? ' (booking says ' + escapeHTML(ci2Nice(r.booked)) + ')' : '') + '. Ask the guest.</span>';
+    box.innerHTML = r.same_day ? '<span>Also on a flight back to FXE today — maybe a day trip. Ask the guest.</span>'
+      : '<span>No flight back booked yet' + (r.booked ? ' (booking says ' + escapeHTML(ci2Nice(r.booked)) + ')' : '') + ' — ask the guest.</span>';
   } else {
     box.hidden = true;
   }
@@ -9259,7 +9422,7 @@ async function ci2Create(withText){
     ci2Toast(why, true);
     return;
   }
-  _ci.created = true; _ci.id = res.id || null; _ci.ticket = res.ticket || ''; _ci.offline = !!res.offline; _ci.syncId = res.syncId || null;
+  _ci.created = true; ci2DraftClear(); _ci.id = res.id || null; _ci.ticket = res.ticket || ''; _ci.offline = !!res.offline; _ci.syncId = res.syncId || null;
   ci2El('ci2Step').hidden = true; ci2El('ci2Created').hidden = false; ci2El('ci2Details').hidden = false; ci2El('ci2Dock').hidden = false;
   var hgs = ci2El('ci2SHangar'); if (hgs && !hgs.classList.contains('open')) ci2Toggle('ci2SHangar');   // owner 11/20: hangar → print → photo on the iPhone
   // Owner 2026-11-20: "posso fazer o check-in pelo iPad e tirar a foto pelo iPhone (o iPad fica fixo na mesa)".
@@ -9390,11 +9553,17 @@ function ci2Done(){
   closeAll();
 }
 
+// v2-C (valet #7c, VA09): Done + New check-in in one tap, for a line of cars at the counter. Same checks as
+// Done (tags not printed / old hangar on the tags ask first); a fresh sheet opens only when this one closed.
+function ci2NextCar(){
+  ci2Done();
+  if (!document.getElementById('addOv').classList.contains('on')) setTimeout(openAdd, 250);
+}
 // ── Ticket card ──
 function ci2RetSummary(){
   var s = _ci.ret ? (_ci.ret === ci2Iso(ci2AddDays(0)) ? 'Day trip · ' + (_ci.keyGuest ? '🔑 passenger · ' : '') : '') + ci2Nice(_ci.ret) : (_ci.noDate ? 'No date' : 'Not set');
   var tm = ci2El('ci2Time') && ci2El('ci2Time').value;
-  if (_ci.ret && tm) s += ' · ' + tm;
+  if (_ci.ret && tm) s += ' · ' + depTime12(tm);   // v2-C: AM/PM always written (AE04)
   if (_ci.other) s += ' · another airline';
   return s;
 }
@@ -9465,10 +9634,20 @@ function ci2CalHtml(n){
 async function ci2SetRet(v){
   var prev = { ret: _ci.ret, noDate: _ci.noDate };
   _ci.ret = v; _ci.noDate = false; _ci.calOpen = {}; _ci.calMonth = {};
-  ci2RenderPickers(); ci2RenderCard();
+  ci2RenderPickers(); ci2RenderCard(); ci2AfterDate();
   if (!_ci.created || (prev.ret === v && !prev.noDate)) return;
   if (await ci2SaveReturn(v)) ci2PassUpdated('Return date saved. Same valet pass updated, no new text.');
   else { _ci.ret = prev.ret; _ci.noDate = prev.noDate; ci2RenderPickers(); ci2RenderCard(); }
+}
+// v2-C (valet #7a, VA07): in the kiosk, with the name and a valid phone, choosing the return (a day, the calendar,
+// "No date" or "Yes" on the return on file) goes straight to Texts: −1 tap. The date itself is never skipped
+// (D37/D45) and "‹ Guest" goes back. A Day trip stays to ask about the key first.
+function ci2AfterDate(){
+  ci2DraftSave();
+  if (!_ci || _ci.created || !document.body.classList.contains('av-kiosk')) return;
+  var st = ci2El('ci2Step'); if (!st || st.getAttribute('data-kstep') !== 'guest' || !kioskNeGuestOk()) return;
+  if (_ci.ret && _ci.ret === ci2Iso(ci2AddDays(0))) return;
+  setTimeout(function(){ if (_ci && !_ci.created && st.getAttribute('data-kstep') === 'guest' && kioskNeGuestOk()) kioskNeGo('texts'); }, 280);
 }
 // Day trip key (owner 2026-11-06): team keeps it (several cars at once) or the guest takes it at drop-off.
 async function ci2SetKeyGuest(on){
@@ -9482,7 +9661,7 @@ async function ci2SetKeyGuest(on){
 async function ci2SetNoDate(){
   var prev = { ret: _ci.ret, noDate: _ci.noDate };
   _ci.ret = ''; _ci.noDate = true; _ci.calOpen = {};
-  ci2RenderPickers(); ci2RenderCard();
+  ci2RenderPickers(); ci2RenderCard(); ci2AfterDate();
   if (!_ci.created || !prev.ret) return;
   if (await ci2SaveReturn('')) ci2PassUpdated('No return date. Same valet pass, no new text.');
   else { _ci.ret = prev.ret; _ci.noDate = prev.noDate; ci2RenderPickers(); ci2RenderCard(); }
@@ -9501,17 +9680,24 @@ async function ci2SaveReturn(isoDate){
   } catch(e) { ci2Toast('Return date not saved: ' + e.message, true); return false; }
 }
 async function ci2SetOther(on){
-  var prev = _ci.other; _ci.other = on; ci2RenderPickers(); ci2RenderCard();
+  var prev = _ci.other; _ci.other = on; ci2RenderPickers(); ci2RenderCard(); ci2DraftSave();
   if (!_ci.created) return;
   var op = _ci.op === 'ASCEND' ? 'ASCEND' : 'MAKERS';
   if (await ci2Save({ return_operator: on ? 'OTHER' : op }, 'ci2SRet', 'Returning with: ' + (on ? 'another airline (OTHER)' : op)))
     ci2PassUpdated(on ? 'Returning with another airline. Same valet pass, no new text.' : 'Another airline removed. Same valet pass, no new text.');
   else { _ci.other = prev; ci2RenderPickers(); ci2RenderCard(); }
 }
-function ci2SaveTime(v){
+function ci2SaveTime(v, ok){
+  if (v && /^\d:\d{2}$/.test(v)) v = '0' + v;
+  if (v && !ok && depTimeAsk(v) && isValidDepTime(v)) {   // v2-C AE04: 01–06 asks AM or PM
+    var el = ci2El('ci2Time'), was = _ci.timeSaved || '';
+    if (el) el.value = was;
+    depTimeConfirm(v, function(t){ if (!_ci) return; if (el) el.value = t; ci2SaveTime(t, true); }, function(){ if (el) el.value = was; });
+    return;
+  }
+  if (_ci) _ci.timeSaved = v || '';
   ci2RenderPickers(); ci2RenderCard();
   if (!_ci.created) return;
-  if (v && /^\d:\d{2}$/.test(v)) v = '0' + v;
   if (v && !isValidDepTime(v)) { ci2Toast('Use a time like 17:30.', true); return; }
   if (!ci2CanSave()) return;
   saveDepartureTime(_ci.id, v || '').then(function(ok){ if (ok) { ci2Saved('ci2SRet'); ci2PassUpdated(); } });
@@ -10523,50 +10709,130 @@ async function carAiFill(r, ai){
     if (typeof render === 'function') render();
   } catch(e) {}
 }
-async function carPhotosLoad(r){
+// v2-C (valet #3, VA03): the Photos section is a gallery like the iPhone's — EVERY photo of the car (retakes too,
+// they were hidden), grouped by day ("Arrival · Dec 8"), a tap opens a full-screen viewer that swipes between them,
+// zooms (pinch or double tap) and shares (iOS share sheet, for a complaint). The big photo at the top opens it
+// too: see all = 2 taps (was 5). Links stay signed and short-lived (D57); the list is read again after 50 min.
+// Same as before: Take photo, the 30-day note, the rear on the valet pass, the photo at delivery.
+var _cpG = { pid: 0, at: 0, list: [] };
+function cpWhen(iso, o){ return new Date(iso).toLocaleString('en-US', o || { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+function cpDayKey(iso){ var d = new Date(iso); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function cpGroupLabel(r, iso){
+  var day = new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), k = cpDayKey(iso);
+  var ci = Date.parse(r.checkin_date || '') || 0, dd = r.status === 'DELIVERED' ? pd(r.deldate || r.checkout_date || '') : null;
+  if (ci && cpDayKey(new Date(ci).toISOString()) === k) return 'Arrival · ' + day;
+  if (dd && cpDayKey(dd.toISOString()) === k) return 'Delivery · ' + day;
+  return day;
+}
+// Owner decision pending (HISTORICO VA01/VA02, D51/D53): guided photos stay OFF. With the flag on (this device only,
+// for a test), Take photo becomes two buttons, Rear (plate) then Front, so the side is never asked. Only the two
+// angles the server accepts today; 5 angles + damage need the owner's OK and a migration (written in impl_C.md).
+var AV_GUIDED_PHOTOS = false;
+function avGuidedPhotos(){ try { return AV_GUIDED_PHOTOS || localStorage.getItem('av_guided_photos') === '1'; } catch(e) { return AV_GUIDED_PHOTOS; } }
+async function carPhotosLoad(r, openAt){
   var box = document.getElementById('detPhotos'); if (!box || !r) return;
   var res = null;
   try { res = await smsApi('/functions/v1/car-photos', { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ action: 'list', passenger_id: r.id }) }); } catch(e) { res = null; }
   box = document.getElementById('detPhotos'); if (!box || +box.dataset.pid !== r.id) return;
-  var photos = (res && res.ok && res.photos) || [], last = {};
-  photos.forEach(function(ph){ if (!last[ph.angle]) last[ph.angle] = ph; });
-  var tile = function(angle, label){
-    var ph = last[angle];
-    if (!ph) return '<div class="cp-tile empty"><b>' + label + '</b><small>No photo</small></div>';
-    var when = new Date(ph.taken_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    return '<button type="button" class="cp-tile" data-cpurl="' + escapeHTML(ph.url || '') + '"><img src="' + escapeHTML(ph.url || '') + '" alt="' + label + ' photo"><b>' + label + '</b><small>' + escapeHTML(when) + '</small></button>';
-  };
+  var photos = ((res && res.ok && res.photos) || []).filter(function(ph){ return ph && ph.url; }), last = {};
+  photos.forEach(function(ph){ if (!last[ph.angle] || Date.parse(ph.taken_at) > Date.parse(last[ph.angle].taken_at)) last[ph.angle] = ph; });
+  photos.sort(function(a, b){ return Date.parse(a.taken_at) - Date.parse(b.taken_at); });   // oldest first, like the car's story: arrival, then later
+  _cpG = { pid: r.id, at: Date.now(), list: photos, r: r };
   // New car card (owner 11/20): the arrival photo big at the top (rear first, the one on the pass) + the count.
-  var hero = document.getElementById('detHero'), hp = last.rear || last.front, nEl = document.getElementById('dxPhN'), nPh = Object.keys(last).length;
+  var hero = document.getElementById('detHero'), hp = last.rear || last.front, nEl = document.getElementById('dxPhN'), nPh = photos.length;
   if (nEl) nEl.textContent = res && res.ok ? (nPh ? nPh + (nPh === 1 ? ' photo' : ' photos') : 'No photo') : '—';
   var fq = document.getElementById('dxFqShot'); if (fq) fq.hidden = !!(res && res.ok && nPh);
   if (hero) {
     if (hp && hp.url) {
-      var hw = new Date(hp.taken_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-      hero.innerHTML = '<button type="button" aria-label="Open the arrival photo"><img src="' + escapeHTML(hp.url) + '" alt="Arrival photo"><span>' + (hp.angle === 'rear' ? 'Rear' : 'Front') + ' · ' + escapeHTML(hw) + '</span></button>';
-      hero.querySelector('button').onclick = function(){ carPhotoFull(hp.url); };
+      hero.innerHTML = '<button type="button" aria-label="Open the photos (' + nPh + ')"><img src="' + escapeHTML(hp.url) + '" alt="Arrival photo"><span>' + (hp.angle === 'rear' ? 'Rear' : 'Front') + ' · ' + escapeHTML(cpWhen(hp.taken_at)) + (nPh > 1 ? ' · ' + nPh + ' photos' : '') + '</span></button>';
+      hero.querySelector('button').onclick = function(){ cpOpen(r, photos.indexOf(hp)); };
       hero.hidden = false;
     } else { hero.hidden = true; hero.innerHTML = ''; }
   }
-  box.innerHTML = (res && res.ok ? '' : '<p class="cp-note">Could not load photos.</p>')
-    + '<div class="cp-row">' + tile('front', 'Front') + tile('rear', 'Rear') + '</div>'
-    + (r.status !== 'DELIVERED' ? '<button type="button" class="cp-take" id="cpTake">Take photo</button><input type="file" id="cpIn" accept="image/*" capture="environment" hidden>' : '')
-    + '<p class="cp-note" id="cpSt">Kept until 30 days after the car leaves. The rear photo shows on the valet pass.</p>';
-  box.querySelectorAll('[data-cpurl]').forEach(function(b){ b.onclick = function(){ carPhotoFull(b.getAttribute('data-cpurl')); }; });
-  var take = document.getElementById('cpTake'), inp = document.getElementById('cpIn');
-  if (take && inp) {
-    take.onclick = function(){ inp.click(); };
-    inp.onchange = function(){ var f = inp.files && inp.files[0]; inp.value = ''; if (f) carPhotoTake(r, f); };
+  var gal = '';
+  if (nPh) {
+    var groups = [], byLabel = {};
+    photos.forEach(function(ph, i){
+      var lb = cpGroupLabel(r, ph.taken_at);
+      if (!byLabel[lb]) { byLabel[lb] = []; groups.push(lb); }
+      var older = last[ph.angle] !== ph;   // a newer photo of the same side exists (a retake)
+      byLabel[lb].push('<button type="button" class="cp-g' + (older ? ' old' : '') + '" data-cpi="' + i + '" aria-label="' + escapeHTML((ph.angle === 'rear' ? 'Rear' : 'Front') + ' photo, ' + cpWhen(ph.taken_at)) + '">'
+        + '<img src="' + escapeHTML(ph.url) + '" alt="" loading="lazy"><span class="cp-badge">' + (ph.angle === 'rear' ? 'Rear' : 'Front') + '</span>'
+        + '<small>' + escapeHTML(cpWhen(ph.taken_at, { hour: 'numeric', minute: '2-digit' })) + (older ? ' · earlier' : '') + '</small></button>');
+    });
+    gal = '<div class="cp-gal">' + groups.map(function(lb){ return '<div class="cp-grp"><div class="cp-grp-h">' + escapeHTML(lb) + '</div><div class="cp-grid">' + byLabel[lb].join('') + '</div></div>'; }).join('') + '</div>';
+  } else {
+    gal = '<div class="cp-row"><div class="cp-tile empty"><b>Front</b><small>No photo</small></div><div class="cp-tile empty"><b>Rear</b><small>No photo</small></div></div>';
   }
+  var guided = avGuidedPhotos();
+  box.innerHTML = (res && res.ok ? '' : '<p class="cp-note">Could not load photos.</p>') + gal
+    + (r.status !== 'DELIVERED' ? (guided
+        ? '<div class="cp-guided"><button type="button" class="cp-take" id="cpTake" data-angle="rear">1 · Rear<small>plate in frame</small></button><button type="button" class="cp-take line" id="cpTakeF" data-angle="front">2 · Front</button></div>'
+        : '<button type="button" class="cp-take" id="cpTake">Take photo</button>') + '<input type="file" id="cpIn" accept="image/*" capture="environment" hidden>' : '')
+    + '<p class="cp-note" id="cpSt">Kept until 30 days after the car leaves. The rear photo shows on the valet pass.</p>';
+  box.querySelectorAll('[data-cpi]').forEach(function(b){ b.onclick = function(){ cpOpen(r, +b.getAttribute('data-cpi')); }; });
+  var inp = document.getElementById('cpIn');
+  box.querySelectorAll('.cp-take').forEach(function(take){
+    if (!inp) return;
+    take.onclick = function(){ inp.dataset.angle = take.getAttribute('data-angle') || ''; inp.click(); };
+  });
+  if (inp) inp.onchange = function(){ var f = inp.files && inp.files[0], a = inp.dataset.angle || ''; inp.value = ''; if (f) carPhotoTake(r, f, a); };
+  if (openAt != null && photos[openAt]) cpViewer(photos, openAt);
 }
+// Signed links last 1 h: older than 50 min → read the list again, then open.
+function cpOpen(r, i){
+  if (_cpG.pid === r.id && Date.now() - _cpG.at < 50 * 60000) cpViewer(_cpG.list, i);
+  else carPhotosLoad(r, i);
+}
+// Kept for the other callers (Customs photo, valet pass photo): one photo in the same viewer.
 function carPhotoFull(url){
   if (!url) return;
-  var ov = document.createElement('div'); ov.className = 'cp-full'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Photo');
-  ov.innerHTML = '<img src="' + escapeHTML(url) + '" alt=""><button type="button" class="cp-x" aria-label="Close">✕</button>';
-  ov.onclick = function(){ ov.remove(); };
-  document.body.appendChild(ov);
+  cpViewer([{ url: url, angle: '', taken_at: '' }], 0);
 }
-async function carPhotoTake(r, file){
+function cpViewer(list, start){
+  var old = document.getElementById('cpViewer'); if (old) old.remove();
+  var ov = document.createElement('div'); ov.className = 'cp-full cp-viewer'; ov.id = 'cpViewer'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Photos');
+  var canShare = !!navigator.share;
+  ov.innerHTML = '<div class="cp-vtrack">' + list.map(function(ph){ return '<figure class="cp-vslide"><div class="cp-vzoom"><img src="' + escapeHTML(ph.url) + '" alt="" draggable="false"></div></figure>'; }).join('') + '</div>'
+    + '<div class="cp-vtop"><span class="cp-vcount"></span><button type="button" class="cp-x" aria-label="Close">✕</button></div>'
+    + '<div class="cp-vbot"><span class="cp-vcap"></span>' + (canShare ? '<button type="button" class="cp-vshare">Share</button>' : '') + '</div>';
+  document.body.appendChild(ov);
+  var track = ov.querySelector('.cp-vtrack'), cur = start || 0;
+  var cap = function(){
+    var w = track.clientWidth || 1; cur = Math.max(0, Math.min(list.length - 1, Math.round(track.scrollLeft / w)));
+    var ph = list[cur] || {};
+    ov.querySelector('.cp-vcount').textContent = list.length > 1 ? (cur + 1) + ' of ' + list.length : '';
+    ov.querySelector('.cp-vcap').textContent = ph.taken_at ? (ph.angle === 'rear' ? 'Rear' : ph.angle === 'front' ? 'Front' : 'Photo') + ' · ' + cpWhen(ph.taken_at) : '';
+  };
+  requestAnimationFrame(function(){ track.scrollLeft = cur * track.clientWidth; cap(); });
+  track.addEventListener('scroll', function(){ cap(); }, { passive: true });
+  var close = function(){ ov.remove(); document.removeEventListener('keydown', key, true); };
+  var key = function(e){
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') track.scrollTo({ left: (cur + (e.key === 'ArrowRight' ? 1 : -1)) * track.clientWidth, behavior: 'smooth' });
+  };
+  document.addEventListener('keydown', key, true);
+  ov.querySelector('.cp-x').onclick = close;
+  // Zoom: double tap (or double click) toggles 2.5×; pinch on iOS (gesture events) scales 1–4×.
+  ov.querySelectorAll('.cp-vzoom').forEach(function(z){
+    var img = z.querySelector('img'), s = 1, base = 1, lastTap = 0;
+    var set = function(v){ s = Math.max(1, Math.min(4, v)); img.style.transform = s > 1 ? 'scale(' + s + ')' : ''; z.classList.toggle('z', s > 1); track.style.overflowX = s > 1 ? 'hidden' : ''; };
+    z.addEventListener('dblclick', function(){ set(s > 1 ? 1 : 2.5); });
+    z.addEventListener('touchend', function(e){ if (e.touches && e.touches.length) return; var t = Date.now(); if (t - lastTap < 300) { e.preventDefault(); set(s > 1 ? 1 : 2.5); lastTap = 0; } else lastTap = t; });
+    z.addEventListener('gesturestart', function(e){ e.preventDefault(); base = s; });
+    z.addEventListener('gesturechange', function(e){ e.preventDefault(); set(base * (e.scale || 1)); });
+  });
+  var sh = ov.querySelector('.cp-vshare');
+  if (sh) sh.onclick = async function(){
+    var ph = list[cur]; if (!ph) return;
+    try {
+      var blob = await (await fetch(ph.url)).blob(), f = new File([blob], 'car-photo-' + (ph.angle || 'photo') + '.jpg', { type: blob.type || 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] });
+      else await navigator.share({ url: ph.url });
+    } catch(e) { if (e && e.name !== 'AbortError') showMsg('Could not share this photo.', true); }
+  };
+}
+async function carPhotoTake(r, file, forceAngle){
   var st = function(t){ var e = document.getElementById('cpSt'); if (e) avIcText(e, t); var e2 = document.getElementById('dxFqShotSt'); if (e2) avIcText(e2, t); };
   st('Reading the photo…');
   try {
@@ -10574,10 +10840,10 @@ async function carPhotoTake(r, file){
     try {
       if (navigator.onLine === false) throw new Error('offline');   // no 30 s wait without internet
       var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, 30000);
-      var res = await smsApi('/functions/v1/vehicle-ai', { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ images: [{ angle: 'auto', b64: await ci2AiB64(p.blob) }], passenger_id: r.id }), signal: ctl.signal });
+      var res = await smsApi('/functions/v1/vehicle-ai', { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ images: [{ angle: forceAngle || 'auto', b64: await ci2AiB64(p.blob) }], passenger_id: r.id }), signal: ctl.signal });
       clearTimeout(t); ai = res && res.ok ? res.result : null;
     } catch(e) { ai = null; }
-    var angle = ai && (ai.view === 'front' || ai.view === 'rear') ? ai.view : (confirm('Is this the REAR of the car?\n\nOK = Rear   ·   Cancel = Front') ? 'rear' : 'front');
+    var angle = forceAngle === 'rear' || forceAngle === 'front' ? forceAngle : ai && (ai.view === 'front' || ai.view === 'rear') ? ai.view : (confirm('Is this the REAR of the car?\n\nOK = Rear   ·   Cancel = Front') ? 'rear' : 'front');
     st('Saving the ' + angle + ' photo…');
     await carAiFill(r, ai);   // before the photo, so a waiting iPad reads the car with it
     var sent = await carPhotoSend(r.id, angle, p.blob, r, angle === 'rear');
@@ -13298,6 +13564,7 @@ function showApp() {
   // Owner 2026-12-08 (changed his mind on "always Dashboard"): leaving the app and coming back (iOS reloads it)
   // reopens the page you were on, for up to 12 hours. Same as tapping it in the menu; Dashboard otherwise.
   setTimeout(restoreLastTab, 0);
+  setTimeout(ci2DraftBoot, 400);   // v2-C: a check-in half typed before iOS reloaded the app
 }
 function restoreLastTab(){
   try {
@@ -13467,6 +13734,7 @@ async function doLogin() {
 }
 async function doLogout() {
   try { localStorage.removeItem('airvalet_last_tab'); } catch(e) {}   // next person on this device starts on Dashboard
+  try { localStorage.removeItem('airvalet_ci_draft'); } catch(e) {}   // v2-C: no half-typed check-in for the next person
   // Sign out THIS device only. supabase-js defaults to scope 'global', which ends the
   // account's sessions on EVERY device — for the shared makers@ operational login one
   // Logout signed out all iPads / TV Mode / desk at once (incident 2026-10-07 12:13 ET).

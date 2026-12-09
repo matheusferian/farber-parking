@@ -367,3 +367,155 @@ function tagPageXml(rows) {
   });
   return x + '</page><cut type="feed"/></epos-print></s:Body></s:Envelope>';
 }
+
+// ═══════════════════════════════════════════════════════════════
+// v2-C (owner 2026-12-08): Makers name search at check-in — "pelo first name ou pelo last name, sempre achando o
+// passageiro, real e atualizado". Port of normTokens + NICKNAMES (supabase/functions/_shared/manifest/match.ts):
+// accents, apostrophes and hyphens do not matter, words in any order, a nickname finds the full name, one typo is
+// forgiven from 4 letters on. Pure functions (tests/checkin-v2.test.mjs); the UI is ci2Suggest in index.html.
+// Names stay internal to the team (never in a text to the guest, BRIEF rule 10).
+// ═══════════════════════════════════════════════════════════════
+var MK_SUFFIX = { JR: 1, SR: 1, II: 1, III: 1, IV: 1, V: 1 };
+var MK_NICK = {
+  MICHAEL: ['MIKE', 'MIKEY', 'MICK'], WILLIAM: ['BILL', 'WILL', 'BILLY', 'WILLIE', 'LIAM'], ROBERT: ['BOB', 'ROB', 'BOBBY', 'ROBBIE', 'BERT'],
+  THOMAS: ['TOM', 'TOMMY'], JAMES: ['JIM', 'JIMMY', 'JAMIE'], DANIEL: ['DAN', 'DANNY'], DAVID: ['DAVE', 'DAVEY'],
+  CHRISTOPHER: ['CHRIS'], CHRISTINE: ['CHRIS', 'CHRISSY'], MATTHEW: ['MATT'], JOSEPH: ['JOE', 'JOEY'], ANTHONY: ['TONY'],
+  RICHARD: ['RICK', 'RICH', 'RICKY', 'DICK'], STEPHEN: ['STEVE'], STEVEN: ['STEVE'], KENNETH: ['KEN', 'KENNY'],
+  RONALD: ['RON', 'RONNIE'], TIMOTHY: ['TIM', 'TIMMY'], JEFFREY: ['JEFF'], GREGORY: ['GREG'], NICHOLAS: ['NICK', 'NICKY'],
+  SAMUEL: ['SAM', 'SAMMY'], SAMANTHA: ['SAM', 'SAMMY'], ELIZABETH: ['LIZ', 'BETH', 'BETSY', 'LIZZIE', 'ELIZA'],
+  KATHERINE: ['KATE', 'KATIE', 'KATHY', 'KAT'], CATHERINE: ['CATHY', 'KATE', 'CAT'], SUSAN: ['SUE', 'SUSIE'],
+  MARGARET: ['MAGGIE', 'PEGGY', 'MEG'], ANDREW: ['ANDY', 'DREW'], ALEXANDER: ['ALEX'], ALEXANDRA: ['ALEX', 'SANDRA'],
+  EDWARD: ['ED', 'EDDIE', 'TED'], CHARLES: ['CHARLIE', 'CHUCK'], PATRICK: ['PAT'], PATRICIA: ['PAT', 'PATTY', 'TRISH'],
+  BENJAMIN: ['BEN', 'BENNY'], JONATHAN: ['JON'], NATHANIEL: ['NATE', 'NATHAN'], DOUGLAS: ['DOUG'], RAYMOND: ['RAY'],
+  GERALD: ['GERRY', 'JERRY'], LAWRENCE: ['LARRY'], PHILIP: ['PHIL'], PHILLIP: ['PHIL'], FREDERICK: ['FRED'],
+  JENNIFER: ['JEN', 'JENNY'], REBECCA: ['BECKY'], DEBORAH: ['DEB', 'DEBBIE'], VICTORIA: ['VICKY', 'TORI'],
+  ZACHARY: ['ZACH'], JOSHUA: ['JOSH'], NICOLE: ['NIKKI'], DONALD: ['DON'], GARY: ['GARRY']
+};
+function mkNick(a, b){ return (MK_NICK[a] || []).indexOf(b) >= 0 || (MK_NICK[b] || []).indexOf(a) >= 0; }
+// "José D'Amostra-Souza Jr" → ['JOSE', 'DAMOSTRA', 'SOUZA'] (the robot's "JOS" from older readings still finds JOSE: 1 typo).
+function mkNormTokens(s){
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
+    .replace(/['’`]/g, '').replace(/[^A-Z]+/g, ' ').trim().split(/\s+/).filter(function(t){ return t && !MK_SUFFIX[t]; });
+}
+// Damerau-Levenshtein distance <= 1 (one letter wrong, missing, extra, or two swapped).
+function mkDL1(a, b){
+  if (a === b) return true;
+  var la = a.length, lb = b.length; if (Math.abs(la - lb) > 1) return false;
+  var i = 0; while (i < la && i < lb && a.charAt(i) === b.charAt(i)) i++;
+  if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a.charAt(i) === b.charAt(i + 1) && a.charAt(i + 1) === b.charAt(i) && a.slice(i + 2) === b.slice(i + 2));
+  return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+// One typed word against the candidate's words (and pairs of them joined: FICTICIO+SOUZA, typed "FICTICIOSOUZA").
+// exact 4 · start of a word 3 · nickname 3 · one typo 1.5 (4+ letters) · inside a word 1 (3+ letters) · no match 0.
+function mkTokScore(q, toks){
+  var c = toks.slice(), best = 0;
+  for (var i = 0; i + 1 < toks.length; i++) c.push(toks[i] + toks[i + 1]);
+  for (var k = 0; k < c.length; k++) {
+    var t = c[k], s = 0;
+    if (t === q) s = 4;
+    else if (t.indexOf(q) === 0 || mkNick(q, t)) s = 3;
+    else if (q.length >= 4 && (mkDL1(q, t) || mkDL1(q, t.slice(0, q.length)) || mkDL1(q, t.slice(0, q.length + 1)) || mkDL1(q, t.slice(0, q.length - 1)))) s = 1.5;
+    else if (q.length >= 3 && t.indexOf(q) > 0) s = 1;
+    if (s > best) best = s;
+  }
+  return best;
+}
+// Every typed word must match; +1 when the first typed word is the first name and the last is the last name,
+// +0.5 when the word count is the same (JOHN FAKERSON ranks over JOHN PAUL FAKERSON for "JOHN FAKERSON").
+function mkNameScore(qt, ct){
+  if (!qt.length || !ct.length) return 0;
+  var sum = 0;
+  for (var i = 0; i < qt.length; i++) { var s = mkTokScore(qt[i], ct); if (!s) return 0; sum += s; }
+  if (qt.length >= 2 && mkTokScore(qt[0], [ct[0]]) >= 3 && mkTokScore(qt[qt.length - 1], [ct[ct.length - 1]]) >= 3) sum += 1;
+  if (qt.length >= 2 && qt.length === ct.length) sum += 0.5;
+  return sum;
+}
+// Server rows → one shape. v2 RPC (migration 20261172): {name, flight, tail, dest, dep_at, d, time, gone}.
+// v1 RPC (today): {d, name, flight, time, dest} — the departure is that day (0 = today, 1 = tomorrow) at "HH:MM".
+// depMs null = time unsure (same flight number on two planes, owner 11/21): shown with "time unsure", never guessed.
+function mkRowsFrom(raw, nowMs){
+  var base = new Date(nowMs); base.setHours(0, 0, 0, 0);
+  return (Array.isArray(raw) ? raw : []).map(function(n){
+    var name = String(n && n.name || '').trim().toUpperCase(); if (!name) return null;
+    var dep = n.dep_at ? Date.parse(n.dep_at) : NaN, tm = /^(\d{1,2}):(\d{2})/.exec(String(n.time || ''));
+    if (isNaN(dep) && tm) { var d = new Date(base.getTime()); d.setDate(d.getDate() + (+n.d || 0)); d.setHours(+tm[1], +tm[2], 0, 0); dep = d.getTime(); }
+    return { name: name, toks: mkNormTokens(name), flight: String(n.flight || ''), tail: String(n.tail || '').toUpperCase().slice(-2), dest: String(n.dest || ''),
+      depMs: isNaN(dep) ? null : dep, day: +n.d || 0, gone: !!n.gone };
+  }).filter(Boolean);
+}
+// Owner 11/06 (D63): gone 30 min after the departure (or as soon as the server says the plane left, v2);
+// shown from now to 36 h ahead (the 6:45 AM flight tomorrow already shows tonight).
+function mkVisible(r, nowMs){
+  if (!r || r.gone) return false;
+  if (r.depMs == null) return true;
+  return r.depMs + 30 * 60000 >= nowMs && r.depMs <= nowMs + 36 * 3600000;
+}
+function mkKey(r){ return r.toks.join(' ') + '|' + r.flight + '|' + (r.depMs == null ? '?' : r.depMs); }
+// Same name, different flight = separate lines (MB05: father and son, or two legs) — nothing is chosen alone.
+function mkSearch(rows, q, nowMs){
+  var qt = mkNormTokens(q); if (!qt.length) return [];
+  var seen = {}, out = [];
+  (rows || []).forEach(function(r){
+    if (!mkVisible(r, nowMs)) return;
+    var k = mkKey(r); if (seen[k]) return;
+    var s = mkNameScore(qt, r.toks); if (!s) return;
+    seen[k] = true; out.push({ row: r, score: s });
+  });
+  out.sort(function(a, b){
+    return b.score - a.score || (a.row.depMs == null) - (b.row.depMs == null) || (a.row.depMs || 0) - (b.row.depMs || 0) || (a.row.name < b.row.name ? -1 : a.row.name > b.row.name ? 1 : 0);
+  });
+  return out;
+}
+function mkTime12(ms){ var d = new Date(ms), h = d.getHours(); return ((h + 11) % 12 + 1) + ':' + ('0' + d.getMinutes()).slice(-2) + ' ' + (h < 12 ? 'AM' : 'PM'); }
+// "Today" / "Tomorrow" / "Fri" for the chip in front of the line.
+function mkDayWord(r, nowMs){
+  if (r.depMs == null) return r.day ? 'Tomorrow' : 'Today';
+  var a = new Date(nowMs); a.setHours(0, 0, 0, 0); var b = new Date(r.depMs); b.setHours(0, 0, 0, 0);
+  var n = Math.round((b - a) / 864e5);
+  return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : b.toLocaleDateString('en-US', { weekday: 'short' });
+}
+// "6:45 AM · WM · Marsh Harbour" (tail = the 2 letters the team uses; flight number only when the tail is unknown).
+function mkLine(r, destName){
+  return [r.depMs == null ? 'Time unsure' : mkTime12(r.depMs), r.tail || (r.flight ? 'Flight ' + r.flight : ''), destName || r.dest].filter(Boolean).join(' · ');
+}
+// Our own past guests, one per normalized name (owner 11/20, D42): the newest REAL phone and the newest car/color.
+// rows = tickets on this device; phoneReal(v) = the app's fake-phone rule (ci2PhoneReal).
+function ciRecurIndex(rows, phoneReal){
+  var by = {};
+  (rows || []).slice().sort(function(a, b){ return (b.id || 0) - (a.id || 0); }).forEach(function(r){
+    if (!r || r.isOfflinePending) return;
+    var toks = mkNormTokens(r.name); if (toks.length < 2) return;
+    var k = toks.join(' '), g = by[k];
+    if (!g) g = by[k] = { key: k, toks: toks, name: String(r.name || '').trim().toUpperCase().replace(/\s+/g, ' '), phone: '', car: '', color: '', plate: '', visits: 0, lastId: r.id || 0 };
+    g.visits++;
+    if (!g.phone && phoneReal(r.phone)) g.phone = r.phone;
+    if (!g.car && String(r.car || '').trim()) { g.car = r.car; g.color = r.color || ''; g.plate = r.plate || ''; }
+  });
+  return by;
+}
+// Adendo C (owner 12/08): a past guest on a Makers flight = ONE suggestion (phone + last car + flight).
+// Joined only when it is certain: the same normalized full name, ONE past guest with it, ONE person with it on the
+// next flights, and (if a phone is typed already) the same phone. Otherwise both lines show, side by side (family,
+// two people with the same name: never joined by guess — D35, D65).
+function mkJoin(found, idx, allRows, nowMs, typedDigits){
+  var twins = {};
+  (allRows || []).forEach(function(r){ if (mkVisible(r, nowMs)) { var k = r.toks.join(' '); twins[k] = (twins[k] || 0) + 1; } });
+  var used = {}, items = found.map(function(f){
+    var k = f.row.toks.join(' '), g = idx[k], digits = g ? String(g.phone || '').replace(/\D/g, '').slice(-10) : '';
+    var phoneOk = !typedDigits || !digits || typedDigits.slice(-10) === digits;
+    var join = !!g && twins[k] === 1 && phoneOk;
+    if (join) used[k] = true;
+    return { mk: f.row, score: f.score, rec: join ? g : null, twin: twins[k] > 1, pastSameName: !!g && !join };
+  });
+  return { items: items, used: used };
+}
+// Pre-check-in (Adendo C): past guests on the flights of the next 36 h, already joined to phone and car.
+function mkExpected(rows, idx, nowMs){
+  var j = mkJoin((rows || []).filter(function(r){ return mkVisible(r, nowMs) && idx[r.toks.join(' ')]; }).map(function(r){ return { row: r, score: 0 }; }), idx, rows, nowMs, '');
+  return j.items.filter(function(x){ return x.rec; }).sort(function(a, b){ return (a.mk.depMs == null) - (b.mk.depMs == null) || (a.mk.depMs || 0) - (b.mk.depMs || 0) || (a.mk.name < b.mk.name ? -1 : 1); });
+}
+// AE04 (aeroporto #4): "5:15" typed means 5:15 PM for every Makers/Ascend arrival at FXE — no flight lands 1–6 AM.
+// Hours 01–06 are asked (AM or PM?); others pass as typed. "HH:MM" in, true when a question is needed.
+function depTimeAsk(hhmm){ var m = /^(\d{2}):(\d{2})$/.exec(String(hhmm || '')); return !!m && +m[1] >= 1 && +m[1] <= 6; }
+function depTimePm(hhmm){ var m = /^(\d{2}):(\d{2})$/.exec(String(hhmm || '')); return m ? ('0' + (+m[1] + 12)).slice(-2) + ':' + m[2] : hhmm; }
+function depTime12(hhmm){ var m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || '')); if (!m) return ''; var h = +m[1]; return ((h + 11) % 12 + 1) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM'); }
