@@ -10893,7 +10893,9 @@ function ci2QuickRender(){
     var which = tk.stale && td.stale ? 'both' : tk.stale ? 'key' : 'dash';
     st.innerHTML = CI2_QI.warn + '<p>Hangar changed to <b>' + escapeHTML(ci2QShort(_ci.hangar)) + '</b>.'
       + (_ci.oldHangar ? ' The printed ' + (which === 'both' ? 'tags still say ' : (which === 'key' ? 'key tag still says ' : 'dashboard tag still says ')) + '<b>' + escapeHTML(ci2QShort(_ci.oldHangar)) + '</b>.' : ' Reprint the tags.')
-      + '</p><button type="button" onclick="ci2Print(\'' + which + '\')">' + (which === 'both' ? 'Reprint both' : 'Reprint') + '</button>';
+      + '</p>' + (which === 'both'   // owner 12/09: key only, dashboard only, or both
+        ? '<div class="ci2-qstale-b"><button type="button" onclick="ci2Print(\'key\')">Key</button><button type="button" onclick="ci2Print(\'dash\')">Dashboard</button><button type="button" onclick="ci2Print(\'both\')">Both</button></div>'
+        : '<button type="button" onclick="ci2Print(\'' + which + '\')">Reprint</button>');
     st.hidden = false;
   } else st.hidden = true;
   var noH = !_ci.hangar;
@@ -11485,6 +11487,19 @@ function dxQuickShot(id){
   inp.onchange = function(){ var f = inp.files && inp.files[0]; inp.value = ''; if (f) carPhotoTake(r, f); };
   inp.click();
 }
+function dxReprintAsk(r, old, h){
+  dxSheet('Moved ' + old + ' → ' + h, '<p class="dx-sheet-note">The printed tags still say ' + escapeHTML(old) + '. Print new ones?</p><div class="dx-sheet-hg dx-rp">'
+    + '<button type="button" data-p="key">Key tag</button><button type="button" data-p="dash">Dashboard tag</button>'
+    + '<button type="button" data-p="both">Both</button><button type="button" data-p="no" class="dx-rp-no">Not now</button></div>');
+  var sh = document.getElementById('dxSheet');
+  sh.querySelectorAll('[data-p]').forEach(function(b){ b.onclick = async function(){
+    var w = b.getAttribute('data-p'); dxSheetClose(); if (w === 'no') return;
+    var ok = true;
+    if (w !== 'dash') ok = !!(await printKeyTicket(r)) && ok;
+    if (w !== 'key') ok = !!(await printDashboardTicket(r)) && ok;
+    if (!ok) showMsg('A tag did not print. Check the printer and use Reprint.', true);
+  }; });
+}
 async function dxQuickHangar(id, h){
   var r = data.find(function(x){ return x.id === id; }); if (!r || r.loc === h) return;
   if (r.isOfflinePending) { showMsg(OFFLINE_PENDING_SYNC_MSG, true); return; }
@@ -11495,7 +11510,8 @@ async function dxQuickHangar(id, h){
     dxSheetClose(); render(); showDet(id);
     showMsg('Moved to ' + h + '.', false);
     // Tags printed with the old hangar: offer new ones (they wait in the print queue off the hangar Wi-Fi).
-    if (old && confirm('Moved ' + old + ' → ' + h + '.\n\nPrint new tags (key + dashboard)?')) { await printKeyTicket(r); await printDashboardTicket(r); }
+    // Owner 12/09: "só preciso da cópia da chave" — pick Key / Dashboard / Both (was one confirm for both).
+    if (old) dxReprintAsk(r, old, h);
   } catch(e) { dxSheetClose(); showMsg('Hangar not changed: ' + e.message, true); showDet(id); }
 }
 async function dxQuickRet(id, iso){
