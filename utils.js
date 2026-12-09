@@ -579,6 +579,26 @@ function mkExpected(rows, idx, nowMs){
   var j = mkJoin((rows || []).filter(function(r){ return mkVisible(r, nowMs) && idx[r.fk || mkFamKey(r.name)]; }).map(function(r){ return { row: r, score: 0 }; }), idx, rows, nowMs, '');
   return j.items.filter(function(x){ return x.rec || (x.multi && !x.twin); }).sort(function(a, b){ return (a.mk.depMs == null) - (b.mk.depMs == null) || (a.mk.depMs || 0) - (b.mk.depMs || 0) || (a.mk.name < b.mk.name ? -1 : 1); });
 }
+// v2-F family phase 1 (owner 12/09, review/familia.md #3): "Traveling with" suggestions = the other people with the SAME
+// last name on the SAME flight the picked Makers passenger is on (same number, same departure / day), still visible
+// (D63: gone after take-off). Only names; the picked person and repeats are left out. A suggestion is never added alone.
+function trvSuggestFrom(rows, row, nowMs){
+  if (!row || !row.toks || !row.toks.length) return [];
+  var sur = row.toks[row.toks.length - 1], seen = {}, out = [];
+  seen[row.fk || mkFamKey(row.name)] = true;
+  (rows || []).forEach(function(x){
+    if (!x || !x.toks || !x.toks.length || !mkVisible(x, nowMs) || x.toks[x.toks.length - 1] !== sur) return;
+    if (String(x.flight || '') !== String(row.flight || '')) return;
+    if (x.depMs != null && row.depMs != null ? x.depMs !== row.depMs : (x.day || 0) !== (row.day || 0)) return;
+    var k = x.fk || mkFamKey(x.name); if (seen[k]) return;
+    seen[k] = true; out.push(x.name);
+  });
+  return out.slice(0, 8);
+}
+// A traveler's name as stored: capitals, single spaces, letters (accents kept), apostrophe, hyphen and dot only.
+function trvNorm(n){ return String(n || '').toUpperCase().replace(/[^A-Z\u00C0-\u024F' .-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); }
+// First and last name (2 words, 3+ letters in all) — the photo ID is checked against it at delivery.
+function trvNameOk(n){ n = trvNorm(n); return n.length >= 3 && n.indexOf(' ') > 0; }
 // The return on file is offered ("Yes, Fri 12/12") only when it is after the flight out the guest is on now and
 // not in the past (critique C #2: a frequent flyer's LAST trip came back 12/08). ISO dates; out may be ''.
 function mkRetOk(ret, out, today){

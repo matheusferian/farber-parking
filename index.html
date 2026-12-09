@@ -9306,7 +9306,7 @@ function ci2MkRefresh(){
   if (typeof _ci === 'undefined' || !_ci || _ci.created) return;
   var n = ci2El('ci2Name'); if (!n) return;
   if (n.value.trim() && document.activeElement === n) ci2Suggest(n.value);
-  ci2ExpRender();
+  ci2ExpRender(); ci2TrvRender();
 }
 function ci2DestName(code){ return (typeof MF_AIRPORTS !== 'undefined' && MF_AIRPORTS[code]) || code || ''; }
 function ci2Open(){
@@ -9317,7 +9317,7 @@ function ci2Open(){
   if (_ci && _ci.photoPoll) clearInterval(_ci.photoPoll);
   _ci = { op:'MAKERS', consent:null, timer:null, busy:false, created:false, id:null, ticket:'', offline:false,
           ret:'', noDate:false, other:false, hangar:'', make:'', model:'', vehText:'', color:'', printed:false,
-          pick:null, pickLoc:'', tags:{ key:{at:'',stale:false,queued:false}, dash:{at:'',stale:false,queued:false} }, oldHangar:'', qSaved:'', calOpen:{}, calMonth:{}, msgId:null, pollN:0, pollTimer:null, tipKey:null, tipBusy:false, tips:[] };
+          pick:null, pickLoc:'', trv:[], trvSugg:[], tags:{ key:{at:'',stale:false,queued:false}, dash:{at:'',stale:false,queued:false} }, oldHangar:'', qSaved:'', calOpen:{}, calMonth:{}, msgId:null, pollN:0, pollTimer:null, tipKey:null, tipBusy:false, tips:[] };
   document.getElementById('ciLegacy').hidden = true;
   var box = document.getElementById('ci2'); box.hidden = false; box.innerHTML = ci2Html();
   ci2WideModal(true); ci2ModeRow(true);
@@ -9327,6 +9327,7 @@ function ci2Open(){
   if (avPhotosOn()) ci2ShotsInit();
   kioskNeSteps();
   ci2ExpRender();
+  ci2TrvRender(); var ciT = _ci; trvLoad(false).then(function(){ if (_ci === ciT) ci2TrvRender(); });   // v2-F family (hidden without the table)
   if (draft) ci2DraftOffer(draft);
 }
 // Kiosk view (owner 2026-11-12): the same check-in form, full screen, one step at a time
@@ -9339,6 +9340,7 @@ function kioskNeSteps(){
   var tag=function(el,k){ if(el) el.setAttribute('data-ks',k); };
   tag(step.querySelector('.ci2-fly'),'guest'); tag(step.querySelector('.ci2-np'),'guest'); tag(ci2El('gxCi2'),'guest'); tag(ci2El('gxCi2N'),'guest');
   tag(ci2El('ci2Draft'),'guest'); tag(ci2El('ci2Exp'),'guest');   // v2-C: unfinished check-in + expected guests, on the first screen
+  tag(ci2El('ci2Trv'),'guest');   // v2-F family: "Traveling with" chips, on the first screen with the name
   // Owner 2026-11-12: name, phone and the return date are what the team asks first — one screen.
   tag(ci2El('ci2Er'),'guest');
   var rp=step.querySelector('.ci2-retpick[data-n="1"]'); tag(rp&&rp.closest('.ci2-f'),'guest');
@@ -9478,6 +9480,7 @@ function ci2Html(){
   +   '<div class="ci2-f"><label for="ci2Phone">Phone</label><div class="ci2-pw"><input id="ci2Phone" class="ci2-inp" type="tel" inputmode="tel" autocomplete="off" enterkeyhint="next" maxlength="18" placeholder="(305) 555-0142 or +49 …" aria-describedby="ci2PhoneHint"><span class="ci2-ok" id="ci2PhoneOk">Valid</span></div><div class="ci2-hint" id="ci2PhoneHint">US number, or + country code. It can be a companion’s phone.</div></div></div>'
   +   '<div class="ci2-exp" id="ci2Exp" hidden></div>'
   +   '<div class="gx-ci" id="gxCi2" hidden></div><div class="gx-ci" id="gxCi2N" hidden></div>'
+  +   '<div class="ci2-trv" id="ci2Trv" hidden></div>'
   +   '<div class="ci2-er" id="ci2Er" hidden><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> This passenger had an Early Return before. Confirm the return date carefully.</div>'
   +   '<div class="ci2-f"><div class="ci2-lr"><span class="ci2-lab" id="ci2RetLbl">Return date</span><span class="ci2-opt">Optional</span></div><div class="ci2-retpick" data-n="1"></div><div class="ci2-mkret" id="ci2MkRet" role="status" hidden></div>'
   +     '<label class="ci2-check"><input type="checkbox" class="ci2-other"><span>Returning with another airline<small>No automatic pickup instructions; staff set the pickup place</small></span></label></div>'
@@ -9515,6 +9518,7 @@ function ci2Html(){
   +     '<label class="ci2-sub" for="ci2Time">Return time (optional)</label><input class="ci2-search ci2-time" id="ci2Time" type="time">')
   + '</div><div class="ci2-col">'
   +   ci2Sec('ci2SFlight', 'Flight / tail', 'Not set', '<input class="ci2-search" id="ci2Flight" placeholder="Flight or tail number" autocomplete="off" autocapitalize="characters"><p class="ci2-hint">With a return time or flight, the passenger’s valet pass shows “Flying back”.</p>')
+  +   ci2Sec('ci2STrv', 'Traveling with', 'No one', '<div id="ci2TrvBody"></div>')
   +   ci2Sec('ci2SPick', 'Someone else will pick up', 'No', '<label class="ci2-check" style="margin-top:0"><input type="checkbox" id="ci2PickOn"><span>Someone else will pick up the vehicle<small>The passenger keeps the valet pass. Nothing is texted to this person.</small></span></label>'
   +     '<div id="ci2PickForm" hidden><div class="ci2-two"><div><label class="ci2-sub" for="ci2PName">Pickup person name</label><input class="ci2-search" id="ci2PName" autocomplete="off" autocapitalize="characters" maxlength="80"></div><div><label class="ci2-sub" for="ci2PPhone">Phone (optional)</label><input class="ci2-search" id="ci2PPhone" type="tel" inputmode="numeric" maxlength="14"></div></div>'
   +     '<p class="ci2-sub">Pickup location</p><div class="ci2-chipset" id="ci2PLoc"></div>'
@@ -9684,6 +9688,7 @@ function ci2UseGuest(g, mk){
 // The flight the guest is leaving on, under the name (team only; it goes nowhere else).
 function ci2MkFlight(pick){
   _ci.mkPick = pick;
+  ci2TrvRepick();   // v2-F: suggestions follow the flight picked
   var el = ci2El('ci2MkFl'); if (!el) return;
   el.hidden = !pick; el.innerHTML = pick ? ci2FlHtml(pick.row) + (pick.row.flight ? ' <small>Flight ' + escapeHTML(pick.row.flight) + '</small>' : '') : '';
 }
@@ -9953,6 +9958,7 @@ async function ci2Create(withText){
   ci2ModeRow(false);
   document.getElementById('modalSub').textContent = 'Saved. Add details below — each one saves to this ticket.';
   ci2RenderCard(); ci2Need(); ci2QuickRender(); ci2PhoneShotShow();
+  ci2TrvRender(); if (_ci.trv && _ci.trv.length) ci2TrvPersist();   // v2-F: the names picked before the ticket existed
   var sc = ci2El('ci2Sms');
   var intlPhone = !!guestPhoneIntl(phone);
   // v2-B JU01: the "No texts" choice is saved on the ticket, so no phone texts them later by mistake.
@@ -11615,7 +11621,7 @@ function showDet(id){
       (r.status!=='DELIVERED'&&!isToday(r.ret)&&!isLate(r.ret)?'<button type="button" class="dx-b dx-b-pur" onclick="earlyReturn('+r.id+')">Early return — deliver now</button>':''))+
     sec('dxVp','Valet pass','','<div id="vpStaffSec"></div>')+
     sec('dxTip','Tip',r.tip_received===true?'Yes':r.tip_received===false?'No':'Not recorded','<div id="tipsSec"></div>')+
-    sec('dxPk','Pickup by',r.released_to_name?'Released':hasPickupAuth(r)?'Authorized person':'Guest','<div class="dgrid">'+pickupAuthPanelHtml(r)+'</div>')+
+    sec('dxPk','Pickup by',(r.released_to_name||r.released_to_kind)?'Released':hasPickupAuth(r)?'Authorized person':trvList(r.id).length?'Guest + '+trvList(r.id).length+' traveling':'Guest','<div class="dgrid">'+pickupAuthPanelHtml(r)+trvPanelHtml(r)+'</div>')+
     sec('dxMove','Move hangar',escapeHTML(r.loc||'—'),'<div class="hgrid">'+hangH+'</div>')+
     // Owner 2026-12-08: the customer copy (welcome tag) is not used any more: out of the main row, still
     // one tap away under More (with Print all, which also prints it). Nothing removed.
@@ -12795,33 +12801,191 @@ function gxUseGuest(x, v2){
   showMsg('Name' + (x.car ? ' and vehicle' : '') + ' filled from the last visit — confirm with the passenger.', false);
 }
 
+// ══ v2-F FAMILY, PHASE 1 (owner 2026-12-09 "vamos fazer"; review/familia.md items 3-5; migration 20261173, NOT applied) ══
+// "Traveling with": the people flying with this car's passenger. Team only: shown on the check-in, the car card and at
+// delivery. Never in an SMS, on the TV, on a tag or on the valet pass, never texted, never in the activity log; the
+// server removes them 30 days after the car leaves. Without the table (migration not applied, or an old server) every
+// control below stays hidden and the app works exactly as v269. Phase 2 (robot, TV, two cars) is NOT here.
+var _trv = { on: null, byPid: {}, at: 0, busy: null };
+var TRV_ROLES = ['ADMIN', 'IPAD_OPS', 'IPHONE_OPS', 'MANAGER'], TRV_TTL = 60000, TRV_MAX = 8, TRV_PENDING_LS = 'av_trv_pending';
+(function(){ try { if (localStorage.getItem('av_trv_on') === '1') _trv.on = true; } catch(e) {} })();
+function trvOn(){ return _trv.on === true && !isTvMode() && TRV_ROLES.indexOf(_currentUserRole) >= 0; }
+// One read of the lists of the cars with us. 404 / PGRST202 = the migration is not there: hide everything.
+function trvLoad(force){
+  if (isTvMode() || TRV_ROLES.indexOf(_currentUserRole) < 0 || !_authToken || navigator.onLine === false) return Promise.resolve(false);
+  if (_trv.busy) return _trv.busy;
+  if (!force && _trv.on !== null && Date.now() - _trv.at < TRV_TTL) return Promise.resolve(_trv.on === true);
+  var p = vpRpc('airvalet_car_travelers_active', {}).then(function(rows){
+    var by = {};
+    (Array.isArray(rows) ? rows : []).forEach(function(t){
+      if (!t || !t.pid || !t.name) return;
+      (by[t.pid] = by[t.pid] || []).push({ name: String(t.name), source: t.source || 'TYPED', may: t.may !== false });
+    });
+    _trv.byPid = by; _trv.at = Date.now();
+    if (_trv.on !== true) { _trv.on = true; try { localStorage.setItem('av_trv_on', '1'); } catch(e) {} }
+    return true;
+  }).catch(function(e){
+    if (e && (e.status === 404 || /PGRST202|Could not find/i.test(e.message || ''))) { _trv.on = false; _trv.byPid = {}; try { localStorage.removeItem('av_trv_on'); } catch(x) {} }
+    return false;
+  }).then(function(v){ _trv.busy = null; return v; });
+  _trv.busy = p;
+  return p;
+}
+function trvList(pid){ return (trvOn() && _trv.byPid[pid]) || []; }
+// Replaces the car's list on the server. Activity log: how many, never the names.
+async function trvSave(pid, list, logIt){
+  var res = await vpRpc('airvalet_car_travelers_set', { p_passenger_id: pid, p_names: list.map(function(x){ return x.name; }), p_sources: list.map(function(x){ return x.source || 'TYPED'; }) });
+  if (!res || res.result !== 'OK') throw new Error(res && res.result === 'TOO_MANY' ? 'at most ' + TRV_MAX + ' names' : res && res.result === 'NOT_ACTIVE' ? 'the car is not with us any more' : 'not saved');
+  _trv.byPid[pid] = list.map(function(x){ return { name: x.name, source: x.source || 'TYPED', may: true }; });
+  if (logIt !== false) { var r = data.find(function(x){ return x.id === pid; }) || {}; sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'Traveling with: ' + list.length + (list.length === 1 ? ' person' : ' people') + ' on the list (names for the team only)', { passenger_id: pid }); }
+  trvLoad(true);
+  return true;
+}
+// Offline check-in: the list waits on this device (with the queued check-in, D49) and goes up once it syncs.
+function trvPendingGet(){ try { var m = JSON.parse(localStorage.getItem(TRV_PENDING_LS) || '{}') || {}, cut = Date.now() - 3 * 864e5; Object.keys(m).forEach(function(k){ if (!m[k] || m[k].at < cut) delete m[k]; }); return m; } catch(e) { return {}; } }
+function trvPendingPut(syncId, list){
+  var m = trvPendingGet(); if (list && list.length) m[syncId] = { l: list, at: Date.now() }; else delete m[syncId];
+  try { if (Object.keys(m).length) localStorage.setItem(TRV_PENDING_LS, JSON.stringify(m)); else localStorage.removeItem(TRV_PENDING_LS); } catch(e) {}
+}
+function trvAdoptSynced(syncId, id){
+  var m = trvPendingGet(), p = m[syncId]; if (!p || !id) return;
+  trvSave(id, p.l).then(function(){ trvPendingPut(syncId, null); }).catch(function(e){ if (/not with us/.test(e.message)) trvPendingPut(syncId, null); });
+}
+// The chips: names on the list (tap = remove), suggestions (tap = add), "Add all", and "+ Other name".
+function trvEditorHtml(list, sugg, typeOpen){
+  var have = {}; list.forEach(function(x){ have[x.name] = true; });
+  var left = sugg.filter(function(n){ return !have[n]; });
+  var h = '<div class="trv-h"><b>Traveling with</b><small>Optional · for the team only, never texted</small></div><div class="trv-chips">';
+  list.forEach(function(x, i){ h += '<button type="button" class="trv-chip on" data-trv-rm="' + i + '" aria-label="Remove ' + escapeHTML(x.name) + '">' + escapeHTML(x.name) + ' <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>'; });
+  left.forEach(function(n, i){ h += '<button type="button" class="trv-chip" data-trv-add="' + i + '"><i class="fa-solid fa-plus" aria-hidden="true"></i> ' + escapeHTML(n) + '</button>'; });
+  if (left.length > 1) h += '<button type="button" class="trv-chip all" data-trv-all="1">Add all ' + left.length + '</button>';
+  if (!typeOpen) h += '<button type="button" class="trv-chip other" data-trv-other="1"><i class="fa-solid fa-plus" aria-hidden="true"></i> Other name</button>';
+  h += '</div><div class="trv-add"' + (typeOpen ? '' : ' hidden') + '><input class="ci2-search" data-trv-in maxlength="80" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="First and last name" aria-label="Traveler name"><button type="button" class="ci2-btn line" data-trv-go="1">Add</button></div>';
+  return h;
+}
+// api: list() → [{name, source}], sugg() → [names], self() → the ticket name, save(newList)
+function trvBind(box, api){
+  if (!box) return;
+  box.onclick = function(e){
+    var b = e.target.closest && e.target.closest('button'); if (!b || !box.contains(b)) return;
+    var L = api.list().slice(), S = api.sugg().filter(function(n){ return !L.some(function(x){ return x.name === n; }); });
+    if (b.hasAttribute('data-trv-rm')) L.splice(+b.getAttribute('data-trv-rm'), 1);
+    else if (b.hasAttribute('data-trv-add')) { var n0 = S[+b.getAttribute('data-trv-add')]; if (!n0) return; L.push({ name: trvNorm(n0), source: 'SAME_SURNAME_FLIGHT' }); }
+    else if (b.hasAttribute('data-trv-all')) S.forEach(function(n){ L.push({ name: trvNorm(n), source: 'SAME_SURNAME_FLIGHT' }); });
+    else if (b.hasAttribute('data-trv-other')) { var w = box.querySelector('.trv-add'); if (w) { w.hidden = false; w.querySelector('input').focus(); } b.hidden = true; return; }
+    else if (b.hasAttribute('data-trv-go')) {
+      var inp = box.querySelector('[data-trv-in]'), n = trvNorm(inp && inp.value);
+      if (!trvNameOk(n)) { showMsg('Type the first and last name (as on the photo ID).', true); if (inp) inp.focus(); return; }
+      if (n === trvNorm(api.self()) || L.some(function(x){ return x.name === n; })) { inp.value = ''; return; }
+      L.push({ name: n, source: 'TYPED' });
+    } else return;
+    if (L.length > TRV_MAX) { showMsg('At most ' + TRV_MAX + ' names.', true); return; }
+    api.save(L);
+  };
+  var inp = box.querySelector('[data-trv-in]');
+  if (inp) {
+    inp.addEventListener('input', function(){ var s = this.selectionStart; this.value = this.value.toUpperCase(); try { this.setSelectionRange(s, s); } catch(e) {} });
+    inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); var g = box.querySelector('[data-trv-go]'); if (g) g.click(); } });
+  }
+}
+// ── check-in: block on the Guest step (only with a suggestion or a name already added) + "Traveling with" in Details ──
+function ci2TrvRender(){
+  if (!_ci) return;
+  if (!_ci.trv) _ci.trv = [];
+  var on = trvOn(), sugg = on ? trvSuggestFrom(_mkNames.list, _ci.mkPick && _ci.mkPick.row, Date.now()) : [];
+  _ci.trvSugg = sugg;
+  var api = { list: function(){ return _ci.trv; }, sugg: function(){ return _ci.trvSugg || []; }, self: function(){ var n = ci2El('ci2Name'); return n ? n.value : ''; },
+    save: function(L){ _ci.trv = L; ci2TrvRender(); ci2TrvPersist(); } };
+  var box = ci2El('ci2Trv');
+  if (box) {
+    var show = on && !_ci.created && !!(sugg.length || _ci.trv.length);
+    box.hidden = !show; box.innerHTML = show ? trvEditorHtml(_ci.trv, sugg, false) : '';
+    if (show) trvBind(box, api);
+  }
+  var sec = ci2El('ci2STrv');
+  if (sec) {
+    sec.hidden = !on;
+    var v = ci2El('ci2STrvV'); if (v) v.textContent = _ci.trv.length ? _ci.trv.length + (_ci.trv.length === 1 ? ' person' : ' people') : 'No one';
+    var body = ci2El('ci2TrvBody'); if (body && on) { body.innerHTML = trvEditorHtml(_ci.trv, sugg, true); trvBind(body, api); }
+  }
+}
+// Another Makers passenger picked (or the name cleared): names that came from the OLD flight's suggestions go away;
+// names typed by the team stay.
+function ci2TrvRepick(){
+  if (!_ci || !_ci.trv) return;
+  var now = trvSuggestFrom(_mkNames.list, _ci.mkPick && _ci.mkPick.row, Date.now());
+  _ci.trv = _ci.trv.filter(function(x){ return x.source !== 'SAME_SURNAME_FLIGHT' || now.indexOf(x.name) >= 0; });
+  ci2TrvRender();
+}
+function ci2TrvPersist(){
+  var ci = _ci; if (!ci || !ci.created) return;   // before the ticket exists it rides in _ci (saved right after create)
+  if (ci2LocalOnly()) { if (ci.syncId) trvPendingPut(ci.syncId, ci.trv); return; }
+  clearTimeout(ci.trvT);
+  ci.trvT = setTimeout(function(){
+    trvSave(ci.id, ci.trv).then(function(){ if (_ci === ci) ci2Saved('ci2STrv'); }).catch(function(e){ ci2Toast('Traveling with not saved: ' + e.message, true); });
+  }, 500);
+}
+// ── car card: the list (editable while the car is with us) inside "Pickup by" ──
+function trvPanelHtml(r){
+  if (!r || !r.id || r.isOfflinePending || isTvMode() || TRV_ROLES.indexOf(_currentUserRole) < 0) return '';
+  setTimeout(function(){ trvPanelFill(r.id); trvLoad(false).then(function(){ trvPanelFill(r.id); }); }, 0);
+  return '<div class="di trv-panel" style="grid-column:1/-1" id="trvPanel" data-pid="' + r.id + '" hidden></div>';
+}
+function trvPanelFill(pid){
+  var box = document.getElementById('trvPanel'); if (!box || +box.dataset.pid !== pid) return;
+  var r = data.find(function(x){ return x.id === pid; }); if (!r || !trvOn()) { box.hidden = true; return; }
+  var list = trvList(pid), active = r.status === 'PENDING' || r.status === 'NO DATE';
+  if (!active) {
+    box.hidden = !list.length;
+    box.innerHTML = list.length ? '<div class="di-l">Traveling with</div><div class="di-v">' + list.map(function(x){ return escapeHTML(x.name); }).join(' · ') + '</div>' : '';
+    return;
+  }
+  if (box.contains(document.activeElement) && document.activeElement.hasAttribute('data-trv-in') && document.activeElement.value) return;   // typing: do not redraw
+  box.hidden = false;
+  box.innerHTML = trvEditorHtml(list, [], false) + '<p class="trv-note">At delivery, a person on this list can take the car with a photo ID (driver’s license).</p>';
+  trvBind(box, { list: function(){ return trvList(pid).map(function(x){ return { name: x.name, source: x.source }; }); }, sugg: function(){ return []; }, self: function(){ return r.name || ''; },
+    save: function(L){ trvSave(pid, L).then(function(){ trvPanelFill(pid); }).catch(function(e){ showMsg('Traveling with not saved: ' + e.message, true); }); } });
+}
+
 // ── AUTHORIZED PICKUP AT DELIVERY ───────────────────────────────
 // A ticket with an authorized pickup person: the team picks who is taking
 // the car and confirms a photo ID before Deliver unlocks. The database
 // refuses the delivery without that record (airvalet_pickup_release_guard).
 function hasPickupAuth(r){ return !!(r && String(r.pickup_auth_name||'').trim()); }
+// v2-F family (owner 12/09): a ticket with people on its "Traveling with" list also asks who is taking the car.
+// The passenger on the ticket comes checked (0 taps, nothing recorded, exactly as before); a traveler = 1 tap on the
+// name + the photo ID. The database refuses a TRAVELER delivery without a listed name and the ID (20261173).
+function pickupTravelers(r){ return r && !r.isOfflinePending ? trvList(r.id).filter(function(x){ return x.may !== false; }) : []; }
 function pickupReleaseRender(r){
   var box=document.getElementById('tipPickup'); if(!box) return;
-  if(!hasPickupAuth(r)){ box.hidden=true; box.innerHTML=''; return; }
+  var auth=hasPickupAuth(r), trv=pickupTravelers(r);
+  box.dataset.pid=r?r.id:''; box.dataset.touched='';
+  if(!auth && trvOn() && !box.dataset.trvWait){ box.dataset.trvWait='1'; trvLoad(false).then(function(){ box.dataset.trvWait=''; var ov=document.getElementById('tipOv'); if(ov&&ov.classList.contains('on')&&+box.dataset.pid===r.id&&!box.dataset.touched&&pickupTravelers(r).length!==trv.length) pickupReleaseRender(r); }); }
+  if(!auth && !trv.length){ box.hidden=true; box.innerHTML=''; return; }
   box.hidden=false;
-  box.innerHTML='<div class="ci2-rel-h">Who is picking up the car?</div>'+
-    '<label class="ci2-rel-o"><input type="radio" name="relWho" value="AUTHORIZED"><span><b>'+escapeHTML(r.pickup_auth_name)+'</b><small>Authorized pickup'+(r.pickup_auth_phone?' · '+escapeHTML(fmtP(r.pickup_auth_phone)):'')+(r.pickup_auth_location?' · '+escapeHTML(r.pickup_auth_location):'')+'</small></span></label>'+
-    '<label class="ci2-rel-o"><input type="radio" name="relWho" value="GUEST"><span><b>'+escapeHTML(r.name||'')+'</b><small>Passenger on the ticket</small></span></label>'+
-    (r.pickup_auth_notes?'<div class="ci2-rel-n">'+escapeHTML(r.pickup_auth_notes)+'</div>':'')+
-    '<label class="ci2-rel-id"><input type="checkbox" id="relIdOk"><span>I checked this person’s photo ID</span></label>'+
-    '<div class="ci2-rel-n">Having the valet pass link is not enough.</div>';
-  var yes=document.getElementById('tipYesBtn'), idOk=document.getElementById('relIdOk');
-  var sync=function(){ if(yes) yes.disabled=!(idOk.checked && box.querySelector('input[name="relWho"]:checked')); };
-  if(yes) yes.disabled=true;
+  box.innerHTML='<div class="ci2-rel-h">'+(auth?'Who is picking up the car?':'Who is taking the car?')+'</div>'+
+    (auth?'<label class="ci2-rel-o"><input type="radio" name="relWho" value="AUTHORIZED"><span><b>'+escapeHTML(r.pickup_auth_name)+'</b><small>Authorized pickup'+(r.pickup_auth_phone?' · '+escapeHTML(fmtP(r.pickup_auth_phone)):'')+(r.pickup_auth_location?' · '+escapeHTML(r.pickup_auth_location):'')+'</small></span></label>':'')+
+    '<label class="ci2-rel-o"><input type="radio" name="relWho" value="GUEST"'+(auth?'':' checked')+'><span><b>'+escapeHTML(r.name||'')+'</b><small>Passenger on the ticket</small></span></label>'+
+    trv.map(function(x,i){ return '<label class="ci2-rel-o"><input type="radio" name="relWho" value="T:'+i+'"><span><b>'+escapeHTML(x.name)+'</b><small>Traveling with the passenger · check the driver’s license</small></span></label>'; }).join('')+
+    (auth&&r.pickup_auth_notes?'<div class="ci2-rel-n">'+escapeHTML(r.pickup_auth_notes)+'</div>':'')+
+    '<label class="ci2-rel-id"'+(auth?'':' hidden')+'><input type="checkbox" id="relIdOk"><span>I checked this person’s photo ID</span></label>'+
+    '<div class="ci2-rel-n">'+(auth?'Having the valet pass link is not enough.':'Someone not on this list: add an authorized pickup on the car card first.')+'</div>';
+  var yes=document.getElementById('tipYesBtn'), idOk=document.getElementById('relIdOk'), idRow=idOk.closest('label');
+  var sync=function(){
+    var pick=box.querySelector('input[name="relWho"]:checked'), needId=auth||!!(pick&&pick.value.indexOf('T:')===0);
+    idRow.hidden=!needId;
+    if(yes) yes.disabled=!pick||(needId&&!idOk.checked);
+  };
   idOk.addEventListener('change',sync);
-  box.querySelectorAll('input[name="relWho"]').forEach(function(rb){ rb.addEventListener('change',function(){ idOk.checked=false; sync(); }); });
+  box.querySelectorAll('input[name="relWho"]').forEach(function(rb){ rb.addEventListener('change',function(){ box.dataset.touched='1'; idOk.checked=false; sync(); }); });
+  sync();
 }
 // Car panel: show, add, edit or revoke the authorization; after delivery,
 // who took the car.
 function pickupAuthPanelHtml(r){
   var h='<div class="di ci2-pk" style="grid-column:1/-1" id="pkPanel"><div class="di-l">Authorized pickup</div><div class="di-v">';
-  if(r.released_to_name){
-    h+='<div class="ci2-pk-rel">Released to <b>'+escapeHTML(r.released_to_name)+'</b> ('+(r.released_to_kind==='GUEST'?'passenger':'authorized pickup')+')'+
+  if(r.released_to_name||r.released_to_kind==='TRAVELER'){
+    h+='<div class="ci2-pk-rel">Released to <b>'+(r.released_to_name?escapeHTML(r.released_to_name):'a traveler')+'</b> ('+(r.released_to_kind==='GUEST'?'passenger':r.released_to_kind==='TRAVELER'?(r.released_to_name?'traveling with the passenger':'name removed after 30 days'):'authorized pickup')+')'+
        (r.released_id_checked?' · ID checked':'')+(r.released_by?' by '+escapeHTML(String(r.released_by).split('@')[0]):'')+
        (r.released_at?' · '+escapeHTML(new Date(r.released_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):'')+'</div>';
   }
@@ -12874,11 +13038,19 @@ async function pickupAuthRevoke(id){
   }catch(e){ showMsg('Not saved: '+e.message,true); }
 }
 function pickupReleaseChoice(r){
-  if(!hasPickupAuth(r)) return null;
+  var auth=hasPickupAuth(r), trv=pickupTravelers(r);
+  var box=document.getElementById('tipPickup');
+  if(!auth && (!trv.length || !box || box.hidden || +box.dataset.pid!==r.id)) return null;   // as before: nothing to record
   var ok=document.getElementById('relIdOk');
   var pick=document.querySelector('input[name="relWho"]:checked');
-  if(!pick) return {error:'Choose who is picking up the car.'};
+  if(!pick) return auth?{error:'Choose who is picking up the car.'}:null;
+  if(!auth && pick.value==='GUEST') return null;   // the passenger on the ticket, no authorized pickup: as before
   if(!ok||!ok.checked) return {error:'Confirm the photo ID before delivering.'};
+  if(pick.value.indexOf('T:')===0){
+    var t=trv[+pick.value.slice(2)]; if(!t) return {error:'Choose who is taking the car again.'};
+    return {released_to_kind:'TRAVELER', released_to_name:String(t.name).slice(0,80), released_id_checked:true,
+            released_by:_currentUserEmail||null, released_at:new Date().toISOString()};
+  }
   var who=pick.value==='GUEST'?'GUEST':'AUTHORIZED';
   return {released_to_kind:who, released_to_name:String(who==='GUEST'?(r.name||''):r.pickup_auth_name).slice(0,80), released_id_checked:true,
           released_by:_currentUserEmail||null, released_at:new Date().toISOString()};
@@ -12918,7 +13090,9 @@ async function deliverWithTip(id, deliveryType, tipReceived, inPerson){
     if(deliveryType==='LOCKBOX'&&hasPickupAuth(r)){ showMsg('Authorized pickup on file: hand the key in person and check a photo ID (no lockbox).',true); return false; }
     var rel=pickupReleaseChoice(r);
     if(rel&&rel.error){ showMsg(rel.error,true); return false; }
-    if(rel){ Object.assign(upd,rel); tipNote+=' | Released to '+rel.released_to_name+' ('+(rel.released_to_kind==='GUEST'?'passenger':'authorized pickup')+', ID checked)'; }
+    if(rel&&rel.released_to_kind==='TRAVELER'&&deliveryType==='LOCKBOX'){ showMsg('A traveler is taking the car: hand the key in person and check the photo ID (no lockbox).',true); return false; }
+    // A traveler's name never goes in the activity log (it is removed from the ticket after 30 days, owner 12/09).
+    if(rel){ Object.assign(upd,rel); tipNote+=rel.released_to_kind==='TRAVELER'?' | Released to a traveler on the ticket (photo ID checked)':' | Released to '+rel.released_to_name+' ('+(rel.released_to_kind==='GUEST'?'passenger':'authorized pickup')+', ID checked)'; }
     var tov=(typeof document!=='undefined')?document.getElementById('tipOv'):null;
     if(tov&&tov.getAttribute('data-early')==='1'){
       var eo=((r.obs||'').replace('APPROX DATE','').replace(' | ','').trim());
@@ -14468,6 +14642,7 @@ async function avSignOutWipe(){
   try { await offlineSnapshotClear(); } catch(e) { console.warn('Offline list copy not removed:', e); }
   try { localStorage.removeItem(MOCK_SMS_STORAGE_KEY); } catch(e) {}
   data = []; selected = {};
+  try { _trv.byPid = {}; _trv.at = 0; } catch(e) {}   // v2-F: family names leave with the list (the offline queue's stay, D12)
   try { _ibx.convs = []; _ibx.thread = []; _ibx.review = []; _ibx.alerts = []; _ibx.open = null; } catch(e) {}
   ['tbody','tbodyCards','dToday','dTomorrow','dArrived','dSunday','dForgot','ibxConvs','kvGlance','finStrip'].forEach(function(id){ var el = document.getElementById(id); if(el){ el.innerHTML = ''; el._avParts = null; } });
   var th = document.getElementById('ibxThread'); if(th) th.innerHTML = '<div class="ibx-empty ibx-pick"><i class="fa-regular fa-comments" aria-hidden="true"></i>Pick a conversation</div>';
@@ -23757,7 +23932,17 @@ async function mfVerdict(i, verdict){
         try { await sbUpdate(r.id, { obs: newObs }); r.obs = newObs; render(); } catch(e) { showMsg('Note not saved: ' + e.message, true); }
       }
     }
-    m._done = 'gone'; showMsg('Got it — same family. Note added to ' + m.system_name + '’s car.', false);
+    // v2-F family (owner 12/09, familia.md #5): the same tap also puts this person on the car's "Traveling with" list,
+    // so they can take the car at delivery with a photo ID. Hidden without the table (migration 20261173).
+    var added = false;
+    if (r && trvOn() && (r.status === 'PENDING' || r.status === 'NO DATE')) {
+      try {
+        var ta = await vpRpc('airvalet_car_travelers_add', { p_passenger_id: r.id, p_name: trvNorm(m.manifest_name), p_source: 'MANIFEST_FAMILY' });
+        added = !!(ta && ta.result === 'OK');
+        if (added) { sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'Traveling with: 1 person added from the Makers manifest (same family; name for the team only)', { passenger_id: r.id }); trvLoad(true); }
+      } catch(e) { added = false; }
+    }
+    m._done = 'gone'; showMsg('Got it — same family. Note added to ' + m.system_name + '’s car' + (added ? ' and ' + m.manifest_name + ' is on its Traveling with list.' : '.'), false);
   } else if (verdict === 'different') { m._done = 'gone'; showMsg('Got it — this pair will not be suggested again.', false); }
   else { m.kind = 'taught'; showMsg('Got it — this pair will match automatically next time.', false); }
   mfRenderResult();
@@ -24452,6 +24637,7 @@ async function offlineSyncPending(manual){
           await offlineCheckinDelete(rec.offline_sync_id);   // nothing personal stays on the device
         }
         if(typeof ci2AdoptSynced === 'function') ci2AdoptSynced(rec.offline_sync_id, result.id, result.ticket);
+        if(typeof trvAdoptSynced === 'function') trvAdoptSynced(rec.offline_sync_id, result.id);   // v2-F: Traveling with picked offline
       }
       // Next automatic attempt = the earliest retry still waiting.
       var left = await offlineCheckinGetAll(), next = 0;
