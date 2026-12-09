@@ -21,6 +21,7 @@ vm.runInContext(readFileSync(new URL('../utils.js', import.meta.url), 'utf8'), c
 vm.runInContext(between('// PROPOSAL (juridico, D98)', 'function onInboxDraft('), ctx);
 vm.runInContext(between('// ── v2-B QUICK REPLIES', '// ── v2-B TEMPLATES'), ctx);
 vm.runInContext(between('// ── v2-B TEMPLATES', 'function tplOpen('), ctx);
+vm.runInContext(between('function tplField(', 'function tplRefresh('), ctx);
 vm.runInContext('var _tpl_ = _tpl; var QR = QR_BUILTIN; var SUG = TPL_SUGGESTED; var VARS = TPL_VARS;', ctx);
 
 const NAME_VAR = /\{(first_?name|last_?name|name|guest|passenger)\}/i;
@@ -102,4 +103,45 @@ test('car names in texts keep makes and models readable (BMW X5, never "Bmw X5")
   assert.equal(ctx.smsCarName('RANGE ROVER'), 'Range Rover');
   assert.equal(ctx.smsCarName('MERCEDES-BENZ GLE COUPE'), 'Mercedes-Benz GLE Coupe');
   assert.equal(ctx.smsCarName('TESLA MODEL Y'), 'Tesla Model Y');
+});
+
+// ── post-critique B ──
+test('"No texts" and "asked to stop" also hold for the phone number (other tickets, same phone)', () => {
+  ctx.data = [{ id: 20, phone: '305-555-0300' }, { id: 21, phone: '(305) 555-0300' }, { id: 22, phone: '305-555-0301' }];
+  ctx._smsBlocks.pids[20] = 1;
+  const b = ctx.smsTextBlock({ id: 21, phone: '305 555 0300' });
+  assert.equal(b && b.code, 'NO_TEXTS'); assert.equal(b.phone, true);
+  assert.equal(ctx.smsTextBlock({ id: 22, phone: '305-555-0301' }), null);
+  ctx._smsBlocks.pids[22] = 2;
+  assert.equal(ctx.smsTextBlock({ id: 23, phone: '+1 305 555 0301' }).code, 'ASKED_STOP');
+  // a choice saved on this device for a ticket not in the list yet (offline check-in just uploaded)
+  ctx._smsBlocks.tel['+13055550302'] = { v: 1, pid: 99 };
+  assert.equal(ctx.smsTextBlock({ id: 24, phone: '305-555-0302' }).code, 'NO_TEXTS');
+  // offline "No texts" is carried to the upload
+  assert.ok(html.includes('declined: !withText'));
+  assert.ok(readFileSync(new URL('../offline-db.js', import.meta.url), 'utf8').includes('declined: !!sms.declined'));
+  assert.ok(/rec\.sms\.declined && id && typeof smsRecordDecline/.test(html));
+});
+
+test('links: same rule as the server (bit.ly and look-alike domains refused)', () => {
+  for (const t of ['Farber Parking: bit.ly/x', 'Farber Parking: farberos.com.evil.io/a', 'Farber Parking: evil.com', 'Farber Parking: www.google.com'])
+    assert.equal(ctx.smsLinksOk(t), false, t);
+  for (const t of ['Farber Parking: https://go.farberparking.com/p/x1', 'Farber Parking: www.farberos.com/t', 'Farber Parking: at U.S. Customs at 4:30.'])
+    assert.equal(ctx.smsLinksOk(t), true, t);
+  const srv = readFileSync(new URL('../supabase/functions/_shared/sms/templates.ts', import.meta.url), 'utf8');
+  assert.ok(srv.includes(ctx.SMS_LINK_RE.source), 'LINK_RE is the server one');
+  assert.ok(srv.includes(ctx.SMS_OWN_DOMAIN_RE.source), 'OWN_DOMAIN_RE is the server one');
+  assert.ok(sql.includes('airvalet_sms_links_ok(body)'));
+});
+
+test('D105: a reply that says where the key is never goes to Ascend; built-in rules are locked', () => {
+  const ok = (ap, rule) => ctx.tplChecks({ body: "Farber Parking: Welcome back! Your key is on the driver's side tire.", applies_to: ap, context_rule: rule, is_system: true }).every(c => c.ok);
+  assert.equal(ok(['MAKERS', 'OTHER'], 'NOT_ASCEND_RETURN'), true);
+  assert.equal(ok(['MAKERS', 'ASCEND', 'OTHER'], 'ANY'), false);
+  ctx._tpl.ed = { is_system: true, applies_to: ['MAKERS', 'OTHER'], context_rule: 'NOT_ASCEND_RETURN' };
+  ctx.tplApplies('ASCEND'); ctx.tplField('context_rule', 'ANY');
+  assert.deepEqual(Array.from(ctx._tpl.ed.applies_to), ['MAKERS', 'OTHER']);
+  assert.equal(ctx._tpl.ed.context_rule, 'NOT_ASCEND_RETURN');
+  ctx._tpl.ed = null;
+  assert.ok(sql.includes('SYSTEM_TEMPLATE_RULE_LOCKED') && sql.includes('airvalet_sms_templates_key_not_ascend'));
 });

@@ -8,5 +8,6 @@ drop table if exists public.airvalet_sms_templates;
 drop function if exists public.airvalet_sms_templates_log_version();
 drop function if exists public.airvalet_sms_templates_guard();
 drop function if exists public.airvalet_sms_is_gsm7(text);
+drop function if exists public.airvalet_sms_links_ok(text);
 drop function if exists public.airvalet_sms_segment_count(text);
 commit;

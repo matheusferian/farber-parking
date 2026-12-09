@@ -303,7 +303,7 @@
         <button type="button" role="tab" data-seg="unread" aria-selected="false" onclick="ibxSeg('unread')">Unread <em id="ibxSegUnread" hidden></em></button>
         <button type="button" role="tab" data-seg="todo" aria-selected="false" onclick="ibxSeg('todo')">To do <em id="ibxSegTodo" hidden></em></button>
       </div>
-      <button type="button" class="ibx-todo-sum" id="ibxTodoSum" onclick="ibxSeg('todo')" hidden></button>
+      <div class="ibx-todo-sum" id="ibxTodoSum" hidden></div>
       <div class="ibx-todo" id="ibxTodo" hidden>
         <div id="ibxRequests"></div>
         <div id="ibxReturns"></div>
@@ -868,12 +868,12 @@
     <div class="dev-sec-t">AirValet texting</div>
     <div id="smsDeviceCard" class="dev-grp"></div>
     <div id="vpAlertsCard" style="display:none"></div>
-    <div class="dev-sec-t">Printing</div>
+    <div id="devSlipSec" hidden><div class="dev-sec-t">Printing</div>
     <div class="dev-grp">
       <div class="dev-row"><span class="dev-ic"><i class="fa-solid fa-print" aria-hidden="true"></i></span>
         <span class="dev-tx"><b>This iPad prints the pilot slips</b><small>8 AM and 2 PM, on the hangar Wi-Fi. Only on the iPad next to the printer.</small></span>
-        <button type="button" role="switch" class="v2-switch" data-slipsw aria-checked="false" aria-label="This iPad prints the pilot slips" onclick="slipDeviceSet(this.getAttribute('aria-checked')!=='true')"></button></div>
-    </div>
+        <button type="button" role="switch" class="v2-switch" data-slipsw aria-checked="false" aria-label="This iPad prints the pilot slips" onclick="slipDeviceAsk(this.getAttribute('aria-checked')!=='true')"></button></div>
+    </div></div>
   </div>
 </div>
 <!-- v2-B: QUICK REPLIES (sheet). A tap only fills the message box; nothing is sent from here. -->
@@ -3931,13 +3931,20 @@ function kioskWanted(){
 // before v2 keeps printing, so the hangar iPad does not stop on update day; Macs, iPhones and any TV tab
 // never do (12/05: the TV tab on the owner's Mac had av_kiosk=1 and took the 8 AM slips).
 var SLIP_KEY='av_slip_printer';
+function slipIsIpad(){ return (navigator.maxTouchPoints||0)>1 && Math.min(screen.width,screen.height)>=744; }
+// This device sheet (critique B): the automatic 8 AM / 2 PM switch shows only on an iPad (same test as
+// slipDevice) or on a device that already prints, and asks before turning on. The manual "Print pilot
+// slips" button (v261) is not this switch and stays on every device.
+function slipDeviceAsk(on){
+  if(on && !confirm('Print the pilot slips automatically from this device at 8 AM and 2 PM?\n\nOnly the iPad next to the hangar printer should do this. Another device that is on would take the slips.')){ slipDeviceRender(); return; }
+  slipDeviceSet(on);
+}
 function slipDevice(){
   try{
     if(typeof isTvMode==='function'&&isTvMode()) return false;
     var v=localStorage.getItem(SLIP_KEY);
     if(v==='1'||v==='0') return v==='1';
-    var ipad=(navigator.maxTouchPoints||0)>1 && Math.min(screen.width,screen.height)>=744;
-    return ipad && localStorage.getItem(KIOSK_KEY)==='1';
+    return slipIsIpad() && localStorage.getItem(KIOSK_KEY)==='1';
   }catch(e){ return false; }
 }
 function slipDeviceSet(on){
@@ -5395,6 +5402,9 @@ function sendNativeSms(options) {
 // Real links (not window.open): a tap on a link is what iOS needs to open
 // WhatsApp, also from the home-screen app.
 function shareLinksHtml(phone, body, logKey){
+  // v2-B JU01: WhatsApp / iMessage never for a phone that replied STOP, chose no texts or asked to stop.
+  var be = typeof smsE164 === 'function' ? smsE164(phone) : null, bv = be ? (_smsBlocks.phones[be] ? 'replied STOP' : ({ 1: 'chose no texts', 2: 'asked to stop texts' })[smsTelMap()[be]]) : null;
+  if (bv) return '<span class="share-btns share-blk"><i class="fa-solid fa-ban" aria-hidden="true"></i> Not allowed: this phone ' + bv + '. Call instead.</span>';
   var d = guestPhoneIntl(phone) || String(phone || '').replace(/\D/g, ''), t = encodeURIComponent(body || '');
   var k = logKey ? ' data-sharelog="' + escapeHTML(String(logKey)) + '"' : '';
   return '<span class="share-btns"><a class="share-wa" href="https://wa.me/' + d + '?text=' + t + '" target="_blank" rel="noopener"' + k + ' data-via="WhatsApp">WhatsApp</a>' +
@@ -5732,13 +5742,19 @@ function msgChipRender(){
   else if (d.status === 'pending') { t = 'Waiting for admin approval'; cls = 'wait'; }
   else if (d.status === 'revoked') { t = 'Texting removed for this device'; cls = 'off'; }
   else { t = 'Not set up for AirValet texts'; }
-  c.className = 'msg-dev ' + cls;
-  c.innerHTML = '<i class="msg-dot" aria-hidden="true"></i><span>' + t + '</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>';
+  // Critique B (taps): not set up → the line itself is the Request button (Messages → Request, 2 taps as in v269).
+  var req = d.status !== 'approved' && d.status !== 'pending' && d.status !== 'revoked';
+  c.className = 'msg-dev ' + cls + (req ? ' req' : '');
+  c.setAttribute('onclick', req ? 'openSmsDevModal()' : 'devOpen()');
+  c.setAttribute('aria-label', req ? 'Request AirValet texting for this device' : 'This device: texting and alerts');
+  c.innerHTML = req ? '<i class="fa-solid fa-comment-sms" aria-hidden="true"></i><span>Request AirValet texting</span>'
+    : '<i class="msg-dot" aria-hidden="true"></i><span>' + t + '</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i>';
   c.hidden = false;
 }
 function devOpen(){
   if (isTvMode()) return;
   renderSmsDeviceCard(); renderVpAlertsCard(); slipDeviceRender();
+  var ss = document.getElementById('devSlipSec'); if (ss) ss.hidden = !(slipIsIpad() || slipDevice());
   document.getElementById('devOv').classList.add('on');
 }
 function devClose(){ document.getElementById('devOv').classList.remove('on'); }
@@ -5943,6 +5959,33 @@ function ibxTodoCounts(){
   var rv = _ibx.review.filter(function(m){ return !m.read_at || m.match_method === 'ambiguous'; }).length;
   return { req: req, ret: ret, al: al, rv: rv, n: req + ret + al + rv };
 }
+// Critique B (P1, taps): in "All" every To do item is a short line with its main button, so Approve,
+// Send updated pickup message and Send from iPhone stay at 2 taps (Messages → button), as in v269.
+// The full cards (Decline, No update needed, details) stay in To do.
+function ibxTodoLinesHtml(t, parts){
+  var L = [], b = function(label, call, pri, dis){ return '<button type="button" class="ibx-tl-b' + (pri ? ' pri' : '') + '"' + (dis ? ' disabled title="' + escapeHTML(dis) + '"' : ' onclick="' + call + '"') + '>' + label + '</button>'; };
+  (_vp.requests || []).filter(function(q){ return q.status === 'PENDING'; }).forEach(function(q){
+    var what = q.kind === 'CAR_WASH' ? 'Car wash request' : 'New return: ' + vpIsoDate(q.requested_date) + (q.requested_time ? ' · ' + vpTime(q.requested_time) : '');
+    L.push([q.passenger_name, q.ticket, what, b('Approve', "vpDecide('" + escapeHTML(String(q.id)) + "','APPROVE')", true)]);
+  });
+  (typeof _returnReviews !== 'undefined' ? _returnReviews : []).forEach(function(v){
+    L.push([v.name, v.ticket, 'Return changed · now ' + pickupPlaceLabel(v.current_place), b('Send update', 'sendUpdatedPickupMessage(' + Number(v.passenger_id) + ')', true)]);
+  });
+  _ibx.alerts.forEach(function(a){
+    var pid = Number(a.passenger_id) || 0, blk = pid ? smsTextBlock(paxById(pid) || { id: pid, phone: a.phone_e164 }) : null;
+    var btn = a.attention === 'CARRIER_FILTERED' && pid
+      ? b(blk ? 'Not allowed' : 'Send from iPhone', "alertSendFromIphone('" + escapeHTML(String(a.id)) + "'," + pid + ')', !blk, blk ? blk.text : null)
+      : b('Check', "ibxSeg('todo')");
+    L.push([a.passenger_name || 'Passenger', a.ticket_snapshot, String(SMS_ALERT_TEXT[a.attention] || 'Check this text.').split(/ —|\. /)[0].replace(/\.$/, ''), btn]);
+  });
+  if (t.rv) L.push([t.rv > 1 ? t.rv + ' replies' : 'A reply', '', 'from a number with no ticket', b('Check', "ibxSeg('todo')")]);
+  var max = 4, more = L.length - max;
+  return '<button type="button" class="ibx-tl-h" onclick="ibxSeg(\'todo\')"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><b>' + t.n + ' to do</b><span>See all</span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>' +
+    L.slice(0, max).map(function(x){
+      return '<div class="ibx-tl"><div class="ibx-tl-tx"><b>' + escapeHTML(ibxName(x[0] || '')) + (x[1] ? ' <span>' + escapeHTML(x[1]) + '</span>' : '') + '</b><small>' + escapeHTML(x[2]) + '</small></div>' + x[3] + '</div>';
+    }).join('') +
+    (more > 0 ? '<button type="button" class="ibx-tl-more" onclick="ibxSeg(\'todo\')">' + more + ' more in To do</button>' : '');
+}
 function ibxBadge(id, n){ var e = document.getElementById(id); if (e) { e.textContent = n || ''; e.hidden = !n; } }
 function ibxConvVisible(c){ return !/^TEST-/i.test(String(c.ticket || '')); } // archived owner tests stay in history, off the list
 function renderInboxList(){
@@ -5960,7 +6003,7 @@ function renderInboxList(){
     if (t.al) parts.push(t.al + (t.al > 1 ? ' texts' : ' text') + ' to check');
     if (t.rv) parts.push(t.rv + (t.rv > 1 ? ' replies' : ' reply') + ' from unknown numbers');
     sum.hidden = !(seg === 'all' && t.n && !q);
-    if (!sum.hidden) sum.innerHTML = '<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span><b>' + t.n + ' to do</b><small>' + escapeHTML(parts.join(' · ')) + '</small></span><i class="fa-solid fa-chevron-right ibx-chev" aria-hidden="true"></i>';
+    if (!sum.hidden) sum.innerHTML = ibxTodoLinesHtml(t, parts);
   }
   var todo = document.getElementById('ibxTodo'); if (todo) todo.hidden = seg !== 'todo';
   var none = document.getElementById('ibxTodoNone'); if (none) none.hidden = t.n > 0;
@@ -6105,6 +6148,16 @@ function closeInboxThread(){
   renderInboxList();
   document.getElementById('ibxThread').innerHTML = '<div class="ibx-empty ibx-pick"><i class="fa-regular fa-comments" aria-hidden="true"></i>Pick a conversation</div>';
 }
+// Critique B (P2): leaving Messages (a tab, the menu, a push that opens Cars) closes the conversation,
+// so body.ibx-th-on (overflow hidden on the iPhone) never stays on and Cars always scrolls.
+function ibxLeave(){
+  if (_ibx.open == null && !document.body.classList.contains('ibx-th-on')) return;
+  document.body.classList.remove('ibx-th-on');
+  if (_ibx.open != null) closeInboxThread();
+}
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){ if (t.getAttribute('data-t') !== 'messages' && !t.hasAttribute('data-action')) ibxLeave(); });
+});
 // iPad: list and conversation fill the screen under the title and scroll on their own.
 // iPhone: the open conversation covers the screen and follows the keyboard (visualViewport).
 function ibxFit(){
@@ -6469,9 +6522,9 @@ function qrClose(){ document.getElementById('qrOv').classList.remove('on'); }
 // WhatsApp / iMessage and "Send from iPhone"). "No texts": the check-in choice, saved on the ticket's
 // history (activity_log field sms_consent) and, once migration 20261171 is applied, as a revoked consent.
 // A device that cannot load the list (offline) keeps the last copy it saw.
-var _smsBlocks = { phones: {}, pids: {}, local: {}, at: 0, loading: false };
-(function(){ try { var c = JSON.parse(localStorage.getItem('av_sms_blocks') || 'null'); if (c) { _smsBlocks.phones = c.phones || {}; _smsBlocks.pids = c.pids || {}; _smsBlocks.local = c.local || {}; } } catch(e) {} })();
-function smsBlocksSave(){ try { localStorage.setItem('av_sms_blocks', JSON.stringify({ phones: _smsBlocks.phones, pids: _smsBlocks.pids, local: _smsBlocks.local })); } catch(e) {} }
+var _smsBlocks = { phones: {}, pids: {}, local: {}, tel: {}, at: 0, loading: false };
+(function(){ try { var c = JSON.parse(localStorage.getItem('av_sms_blocks') || 'null'); if (c) { _smsBlocks.phones = c.phones || {}; _smsBlocks.pids = c.pids || {}; _smsBlocks.local = c.local || {}; _smsBlocks.tel = c.tel || {}; } } catch(e) {} })();
+function smsBlocksSave(){ try { localStorage.setItem('av_sms_blocks', JSON.stringify({ phones: _smsBlocks.phones, pids: _smsBlocks.pids, local: _smsBlocks.local, tel: _smsBlocks.tel })); } catch(e) {} }
 async function smsLoadBlocks(force){
   if (_smsBlocks.loading || isTvMode() || !_authToken || navigator.onLine === false) return;
   if (['ADMIN', 'IPAD_OPS', 'IPHONE_OPS', 'MANAGER'].indexOf(_currentUserRole) < 0) return;
@@ -6485,19 +6538,37 @@ async function smsLoadBlocks(force){
     dl.forEach(function(r){ if (r.passenger_id == null || seen[r.passenger_id]) return; seen[r.passenger_id] = 1; if (r.new_value === 'declined' || r.new_value === 'opted_out') pids[r.passenger_id] = r.new_value === 'opted_out' ? 2 : 1; });
     // a decline saved on this device a moment ago (log still on its way) stays until the server has it
     Object.keys(_smsBlocks.local).forEach(function(k){ if (seen[k] || Date.now() - _smsBlocks.local[k] > 864e5) delete _smsBlocks.local[k]; else pids[k] = _smsBlocks.pids[k] || 1; });
+    // a phone choice saved here stays while its ticket is still blocked (another device may have cleared it)
+    Object.keys(_smsBlocks.tel).forEach(function(e){ var v = _smsBlocks.tel[e], k = v && v.pid; if (k != null && !pids[k]) delete _smsBlocks.tel[e]; });
     _smsBlocks.phones = ph; _smsBlocks.pids = pids; _smsBlocks.at = Date.now(); smsBlocksSave();
   } catch(e) { /* keep the last copy */ }
   finally { _smsBlocks.loading = false; }
 }
+// The same choice also holds for the phone number (critique B): "No texts" or "asked to stop" on one
+// ticket blocks every other ticket with that phone (a family that shares a phone: the owner of the phone
+// decided). Built from the cars on this device + the choices saved here a moment ago (tel).
+function smsE164(ph){ return ((typeof normalizePhoneE164 === 'function' && normalizePhoneE164(ph || '')) || {}).e164 || null; }
+function smsTelMap(){
+  var list = (typeof data !== 'undefined' && Array.isArray(data)) ? data : [];
+  var sig = _smsBlocks.at + ':' + list.length + ':' + JSON.stringify(_smsBlocks.pids) + ':' + JSON.stringify(_smsBlocks.tel);
+  if (_smsBlocks.telSig === sig) return _smsBlocks.telMap;
+  var t = {};
+  Object.keys(_smsBlocks.tel || {}).forEach(function(e){ var v = _smsBlocks.tel[e]; t[e] = (v && v.v) || v; });
+  list.forEach(function(r){ var v = r && _smsBlocks.pids[r.id]; if (!v || !r.phone) return; var e = smsE164(r.phone); if (e && !(t[e] >= v)) t[e] = v; });
+  _smsBlocks.telMap = t; _smsBlocks.telSig = sig; return t;
+}
 function smsTextBlock(r, conv){
   if (!r) return null;
-  var e = (normalizePhoneE164(r.phone || (conv && conv.phone_e164) || '') || {}).e164;
+  var e = smsE164(r.phone || (conv && conv.phone_e164) || '');
   if ((conv && conv.opted_out) || (e && _smsBlocks.phones[e]))
     return { code: 'STOP', label: 'replied STOP', text: 'This passenger replied STOP. Do not text them (from the app or from a phone) until they reply START. Call instead.' };
   if (r.id != null && _smsBlocks.pids[r.id] === 2)
     return { code: 'ASKED_STOP', label: 'asked to stop texts', text: 'This passenger asked us to stop texting (in their own words). Do not text them. Call instead.' };
   if (r.id != null && _smsBlocks.pids[r.id])
     return { code: 'NO_TEXTS', label: 'chose no texts', text: 'At check-in this passenger chose no texts. Do not text them. Call instead.' };
+  var tv = e ? smsTelMap()[e] : 0;
+  if (tv === 2) return { code: 'ASKED_STOP', label: 'asked to stop texts', text: 'This phone number asked us to stop texting (on another ticket with the same phone). Do not text it. Call instead.', phone: true };
+  if (tv) return { code: 'NO_TEXTS', label: 'chose no texts', text: 'This phone number chose no texts (on another ticket with the same phone). Do not text it. Call instead.', phone: true };
   return null;
 }
 // JU03 (FCC 2025: "any reasonable means"): a reply that reads like an opt-out but is not the STOP keyword.
@@ -6508,7 +6579,7 @@ function smsLooksOptOut(body){ var b = String(body || '').trim(); return !!b && 
 function smsMarkOptedOut(pid){
   var r = paxById(pid) || { id: pid };
   if (!confirm('Stop texts to this passenger? The app will not text them again (Text, Welcome Back, Customs, Tip, iPhone). Saved on the ticket with your login.')) return;
-  _smsBlocks.pids[pid] = 2; _smsBlocks.local[pid] = Date.now(); smsBlocksSave();
+  var e = smsE164(r.phone); _smsBlocks.pids[pid] = 2; _smsBlocks.local[pid] = Date.now(); if (e) _smsBlocks.tel[e] = { v: 2, pid: pid }; smsBlocksSave();
   try { sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'Passenger asked to stop texts (marked by the team)', { passenger_id: pid, field_name: 'sms_consent', old_value: '', new_value: 'opted_out' }); } catch(e) {}
   // Server opt-out (STOP list) once migration 20261171 is applied; until then this call fails quietly.
   try { vpRpc('airvalet_sms_staff_opt_out', { p_passenger_id: pid }).catch(function(){}); } catch(e) {}
@@ -6531,17 +6602,25 @@ function smsBlockClose(){ document.getElementById('smsBlockOv').classList.remove
 // The "No texts" choice at check-in (ci2Create without text). Saved on the ticket history; the server
 // consent row (method checkin_declined) is written by airvalet_sms_record_decline once migration 20261171
 // is applied — until then that call just fails quietly.
-function smsRecordDecline(pid, name, ticket){
+function smsRecordDecline(pid, name, ticket, phone){
   if (pid == null) return;
-  _smsBlocks.pids[pid] = 1; _smsBlocks.local[pid] = Date.now(); smsBlocksSave();
+  var e = smsE164(phone || (paxById(pid) || {}).phone);
+  _smsBlocks.pids[pid] = 1; _smsBlocks.local[pid] = Date.now(); if (e && !(_smsBlocks.tel[e] && _smsBlocks.tel[e].v >= 1)) _smsBlocks.tel[e] = { v: 1, pid: pid }; smsBlocksSave();
   try { sbLog('EDITED', name || '', ticket || '', '', 'Passenger chose no texts at check-in', { passenger_id: pid, field_name: 'sms_consent', old_value: '', new_value: 'declined' }); } catch(e) {}
   try { vpRpc('airvalet_sms_record_decline', { p_passenger_id: pid }).catch(function(){}); } catch(e) {}
 }
 function smsConsentAgain(pid){
   var r = paxById(pid) || { id: pid };
   if (!confirm('Only if ' + (r.name ? ibxName(r.name) : 'the passenger') + ' just told you they agree to texts. Saved on the ticket with your login. Continue?')) return;
-  try { sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'Passenger agreed to texts (told the team)', { passenger_id: pid, field_name: 'sms_consent', old_value: _smsBlocks.pids[pid] === 2 ? 'opted_out' : 'declined', new_value: 'agreed' }); } catch(e) {}
-  delete _smsBlocks.pids[pid]; delete _smsBlocks.local[pid]; smsBlocksSave();
+  var e = smsE164(r.phone), ids = [pid];
+  if (e) (typeof data !== 'undefined' && Array.isArray(data) ? data : []).forEach(function(x){ if (x && x.id !== pid && _smsBlocks.pids[x.id] && smsE164(x.phone) === e) ids.push(x.id); });
+  ids.forEach(function(id){
+    var x = id === pid ? r : (paxById(id) || { id: id });
+    try { sbLog('EDITED', x.name || '', x.ticket || '', x.loc || '', 'Passenger agreed to texts (told the team)' + (id !== pid ? ' · same phone as ' + (r.ticket || '') : ''), { passenger_id: id, field_name: 'sms_consent', old_value: _smsBlocks.pids[id] === 2 ? 'opted_out' : _smsBlocks.pids[id] ? 'declined' : '', new_value: 'agreed' }); } catch(err) {}
+    delete _smsBlocks.pids[id]; delete _smsBlocks.local[id];
+  });
+  if (e) delete _smsBlocks.tel[e];
+  smsBlocksSave();
   smsBlockClose(); showMsg('Saved. Texts allowed for this passenger.', false);
   if (document.getElementById('detOv') && document.getElementById('detOv').classList.contains('on') && typeof showDet === 'function') showDet(pid);
 }
@@ -6597,6 +6676,13 @@ function tplFill(body, p){
   return miss ? null : out;
 }
 function smsIsGsm(t){ return SMS_GSM_RE.test(String(t || '')); }
+// Same link rule as the server (supabase/functions/_shared/sms/templates.ts LINK_RE + OWN_DOMAIN_RE),
+// so a template the editor lets through is never refused at send time (critique B, P3).
+var SMS_LINK_RE = /\b(?:https?:\/\/[^\s]+|www\.[^\s]+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|us|ly|me|app|info|biz|link|xyz|site|online)\b[^\s]*)/gi;
+var SMS_OWN_DOMAIN_RE = /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*(?:farberos\.com|farberparking\.com)(?:[\/?#:]|$)/i;
+function smsLinksOk(t){ return (String(t || '').match(SMS_LINK_RE) || []).every(function(m){ return SMS_OWN_DOMAIN_RE.test(m); }); }
+// D105: a reply that says where the key is never goes to Ascend returns (an Ascend team member hands over the key).
+var SMS_KEY_LOC_RE = /(key is on|key on the|\btire\b|under the (mat|seat|visor)|lockbox code|code:)/i;
 function tplWorst(body){ return String(body || '').replace(/\{(\w+)\}/g, function(m, k){ return k in TPL_VARS ? TPL_VARS[k] : m; }); }
 // Every rule from the legal review, checked live. ok=false blocks Save and Turn on.
 function tplChecks(t){
@@ -6610,13 +6696,14 @@ function tplChecks(t){
     { ok: smsSegmentsEstimate(w) <= 1 && w.length <= 160, t: 'One text: ' + w.length + ' of 160 characters, with the longest values' },
     { ok: smsIsGsm(w), t: 'Plain characters only (no emoji, no curly quotes)' },
     { ok: !badVar.length, t: badVar.length ? 'Unknown value {' + badVar.join('}, {') + '} (no passenger name)' : 'Only the listed values (no passenger name)' },
-    { ok: !/(https?:\/\/|www\.)/i.test(b.replace(/https?:\/\/([a-z0-9-]+\.)*(farberos|farberparking)\.com\S*/gi, '')), t: 'Links only to farberos.com or farberparking.com' },
+    { ok: smsLinksOk(w), t: 'Links only to farberos.com or farberparking.com' },
     { ok: !/771-?0330/.test(b) || (ap.length === 1 && ap[0] === 'MAKERS'), t: 'Makers reservations (954) 771-0330 only for Makers returns' },
     { ok: !/(lockbox|code|c[oó]digo)\s*[:#]?\s*\d{3,}/i.test(b), t: 'No lockbox or door codes' },
     { ok: !has(/\b(sale|discount|% off|offer|promo|deal|coupon|free|win|limited time|book now)\b/), t: 'No marketing words (sale, free, offer…)' },
     { ok: !has(/(makers air valet|on behalf of makers|your flight|booking|reservation|rebook|we booked|\bseat\b)/), t: 'No airline promises (your flight, booking, seat…)' },
     { ok: !has(/\b(tip|tips|gratuity|stripe|venmo|zelle|cash app)\b/), t: 'No tip requests' },
     { ok: sys || !has(/(key is on|\btire\b|under the|lockbox code|code:)/), t: sys ? 'Key location: allowed only in the built-in key replies' : 'No key location' },
+    { ok: !SMS_KEY_LOC_RE.test(b) || (ap.indexOf('ASCEND') < 0 && t.context_rule !== 'KEY_WITH_GUEST'), t: 'Says where the key is: never for Ascend returns' },
     { ok: !!ap.length, t: 'Shows for at least one return (Makers, Ascend or Other)' }
   ];
 }
@@ -6685,10 +6772,10 @@ function tplRenderEd(){
     '<div class="tpl-vars">' + Object.keys(TPL_VARS).map(function(k){ return '<button type="button" class="tpl-var" onclick="tplVar(\'' + k + '\')"' + (ro ? ' disabled' : '') + '>' + escapeHTML(TPL_VAR_LABEL[k]) + '</button>'; }).join('') + '</div>' +
     '<div class="tpl-count" id="tplCount"></div></div>' +
     '<div class="dev-sec-t">Preview</div><div class="tpl-prev"><div class="ibx-msg out tail"><div class="ibx-bub" id="tplPrev"></div></div><small>Sample car, longest values. No passenger name, ever.</small></div>' +
-    '<div class="dev-sec-t">Who sees it</div><div class="dev-grp tpl-who">' +
+    '<div class="dev-sec-t">Who sees it</div>' + (sysLock ? '<div class="tpl-sub"><i class="fa-solid fa-lock" aria-hidden="true"></i> Locked for built-in replies (owner rule: Key on tire never for Ascend, At Customs only when the passenger has the key).</div>' : '') + '<div class="dev-grp tpl-who">' +
       '<div class="dev-row"><span class="dev-tx"><b>Returning with</b></span><span class="tpl-seg">' + [['MAKERS', 'Makers'], ['ASCEND', 'Ascend'], ['OTHER', 'Other']].map(function(o){
-        return '<button type="button" role="checkbox" aria-checked="' + (t.applies_to.indexOf(o[0]) >= 0) + '" onclick="tplApplies(\'' + o[0] + '\')"' + (ro ? ' disabled' : '') + '>' + o[1] + '</button>'; }).join('') + '</span></div>' +
-      '<label class="dev-row"><span class="dev-tx"><b>Only when</b></span><select class="tpl-sel" onchange="tplField(\'context_rule\',this.value)"' + (ro ? ' disabled' : '') + '>' + TPL_RULES.map(function(o){ return '<option value="' + o[0] + '"' + (t.context_rule === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+        return '<button type="button" role="checkbox" aria-checked="' + (t.applies_to.indexOf(o[0]) >= 0) + '" onclick="tplApplies(\'' + o[0] + '\')"' + (ro || sysLock ? ' disabled' : '') + '>' + o[1] + '</button>'; }).join('') + '</span></div>' +
+      '<label class="dev-row"><span class="dev-tx"><b>Only when</b></span><select class="tpl-sel" onchange="tplField(\'context_rule\',this.value)"' + (ro || sysLock ? ' disabled' : '') + '>' + TPL_RULES.map(function(o){ return '<option value="' + o[0] + '"' + (t.context_rule === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<label class="dev-row"><span class="dev-tx"><b>Group</b></span><select class="tpl-sel" onchange="tplField(\'category\',this.value)"' + (ro ? ' disabled' : '') + '>' + TPL_CATS.map(function(o){ return '<option value="' + o[0] + '"' + (t.category === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
     '</div>' +
     '<div class="dev-sec-t">Checks</div><ul class="tpl-checks" id="tplChecks"></ul>' +
@@ -6706,9 +6793,9 @@ function tplRenderEd(){
     '</ol></details>';
   tplRefresh();
 }
-function tplField(k, v){ if (_tpl.ed) { _tpl.ed[k] = v; tplRefresh(); } }
+function tplField(k, v){ if (_tpl.ed) { if (_tpl.ed.is_system && (k === 'context_rule' || k === 'applies_to')) return; _tpl.ed[k] = v; tplRefresh(); } }
 function tplApplies(op){
-  var t = _tpl.ed; if (!t) return;
+  var t = _tpl.ed; if (!t || t.is_system) return;
   var i = t.applies_to.indexOf(op); if (i >= 0) t.applies_to.splice(i, 1); else t.applies_to.push(op);
   document.querySelectorAll('#tplEd .tpl-seg [role="checkbox"]').forEach(function(b, j){ b.setAttribute('aria-checked', String(t.applies_to.indexOf(['MAKERS', 'ASCEND', 'OTHER'][j]) >= 0)); });
   tplRefresh();
@@ -6729,10 +6816,10 @@ function tplRefresh(){
   var t = _tpl.ed; if (!t) return;
   var w = tplWorst(t.body), seg = smsSegmentsEstimate(w), ck = tplChecks(t), okAll = ck.every(function(c){ return c.ok; });
   var cnt = document.getElementById('tplCount');
-  if (cnt) { cnt.className = 'tpl-count' + (w.length > 160 || seg > 1 || !smsIsGsm(w) ? ' bad' : ''); cnt.textContent = w.length + '/160 · ' + (seg > 1 ? seg + ' texts: too long' : '1 text') + (/\{/.test(t.body) ? ' (longest values)' : ''); }
+  if (cnt) { cnt.className = 'tpl-count' + (!okAll ? ' bad' : ''); cnt.textContent = w.length + '/160 · ' + (seg > 1 ? seg + ' texts: too long' : '1 text') + (/\{/.test(t.body) ? ' (longest values)' : '') + (okAll ? '' : ' · ' + ck.filter(function(c){ return !c.ok; })[0].t); }
   var pv = document.getElementById('tplPrev'); if (pv) pv.textContent = w;
   var cl = document.getElementById('tplChecks');
-  if (cl) cl.innerHTML = ck.map(function(c){ return '<li class="' + (c.ok ? 'ok' : 'bad') + '"><i class="fa-solid ' + (c.ok ? 'fa-check' : 'fa-xmark') + '" aria-hidden="true"></i><span>' + escapeHTML(c.t) + '</span></li>'; }).join('');
+  if (cl) cl.innerHTML = ck.slice().sort(function(a, b){ return (a.ok ? 1 : 0) - (b.ok ? 1 : 0); }).map(function(c){ return '<li class="' + (c.ok ? 'ok' : 'bad') + '"><i class="fa-solid ' + (c.ok ? 'fa-check' : 'fa-xmark') + '" aria-hidden="true"></i><span>' + escapeHTML(c.t) + '</span></li>'; }).join('');
   var a = document.getElementById('tplActs'); if (!a) return;
   if (!_tpl.installed) { a.innerHTML = '<div class="tpl-note">Read only until the templates table is installed.</div>'; return; }
   var o = t.orig || {}, changed = !o.id || t.body !== o.body || t.title !== o.title || t.category !== o.category || t.context_rule !== o.context_rule || String(t.applies_to) !== String(o.applies_to || []);
@@ -6925,6 +7012,7 @@ function vpOpenDashboard(){
   vpHideBanner();
   var tab = document.querySelector('.tab[data-t="day"]');
   if (tab && !tab.classList.contains('on')) tab.click();
+  ibxLeave();
 }
 
 // Web Push on this device (iPad on the Home Screen; iPadOS 16.4+).
@@ -6979,7 +7067,7 @@ async function renderVpAlertsCard(){
   if (state === 'on' && _currentUserRole === 'ADMIN') html += '<div class="dev-sec-t">Admin alerts</div><div class="dev-grp" id="vpaAdmin">' +
     devRow('<i class="fa-solid fa-car" aria-hidden="true"></i>', '', 'Every new check-in', '', tgl('id="vpaCheckin" aria-label="Every new check-in" onchange="vpStaffAlert(\'CHECK_IN\', this)"', false)) +
     devRow('<i class="fa-solid fa-hand-holding-dollar" aria-hidden="true"></i>', '', 'Every Stripe tip', '', tgl('id="vpaTip" aria-label="Every Stripe tip" onchange="vpStaffAlert(\'TIP\', this)"', false)) + '</div>';
-  if (state === 'on' && VP_REMINDER_ROLES.indexOf(_currentUserRole) >= 0) html += vpReminderBoxHtml(!!el.querySelector('#vpaRem[open]'));
+  if (state === 'on' && VP_REMINDER_ROLES.indexOf(_currentUserRole) >= 0) html += vpReminderBoxHtml(el.querySelector('#vpaRem') ? !!el.querySelector('#vpaRem[open]') : true); // critique B: starts open (3 taps, as in v269)
   el.className = 'dev-alerts';
   el.innerHTML = html;
   el.style.display = '';
@@ -9244,7 +9332,7 @@ async function ci2Create(withText){
   document.getElementById('fLoc').value = _ci.hangar || '';
   var fsc = document.getElementById('fSmsConsent'); if (fsc) fsc.checked = !!withText && smsProgramOpen();
   var res = null, mine = _ci;
-  try { res = await saveEntry(false, null, { v2: true, smsIntent: { consent: !!withText, auto: true } }); } catch(e) { res = { ok: false, error: e.message }; }
+  try { res = await saveEntry(false, null, { v2: true, smsIntent: { consent: !!withText, auto: true, declined: !withText } }); } catch(e) { res = { ok: false, error: e.message }; }
   if (_ci !== mine) {
     // The sheet was closed or reopened while saving: report, never write into another form.
     if (res && res.ok) ci2Toast('Ticket ' + (res.ticket || '') + ' was saved. Open it from the list to add details' + (withText ? ' (no text was sent).' : '.'));
@@ -9273,7 +9361,7 @@ async function ci2Create(withText){
   var sc = ci2El('ci2Sms');
   var intlPhone = !!guestPhoneIntl(phone);
   // v2-B JU01: the "No texts" choice is saved on the ticket, so no phone texts them later by mistake.
-  if (!withText && !_ci.offline) smsRecordDecline(_ci.id, name, _ci.ticket);
+  if (!withText && !_ci.offline) smsRecordDecline(_ci.id, name, _ci.ticket, phone);
   if (_ci.offline) { ci2Sms('notsent', !withText ? 'Saved offline — passenger chose no texts' : intlPhone ? 'Saved offline — after it uploads, open the ticket and tap Send pass link' : 'Saved offline — the welcome text goes out after it uploads'); return; }
   if (!withText) { ci2Sms('noconsent', 'Passenger chose no texts'); return; }
   if (intlPhone) {
@@ -10681,7 +10769,7 @@ async function waFillText(r){
     var rows=await smsApi('/rest/v1/airvalet_sms_messages?select=body&passenger_id=eq.'+r.id+'&direction=eq.outbound&message_type=eq.REPLY&order=created_at.desc&limit=1');
     var body=rows&&rows[0]&&rows[0].body; if(!body) return;
     body=String(body).replace(/^Farber Parking(,? (?:valet )?at [^:]+)?:\s*/,'Hi! This is AirValet by Farber Parking. ');
-    var a=document.getElementById('dxWa'); if(a) a.href=waLink(r,body);
+    var a=document.getElementById('dxWa'); if(a && a.tagName==='A' && !smsTextBlock(r)) a.href=waLink(r,body);
   }catch(e){}
 }
 function showDet(id){
@@ -10750,7 +10838,7 @@ function showDet(id){
     (r.phone?'<div class="dx-2"><button type="button" class="dx-b dx-b-link'+(dxBlk&&smsRouteFor(r.id)!=='server'?' dx-b-off':'')+'" onclick="sendGenericTextSms('+r.id+')">Text passenger'+(dxBlk?'<small>'+escapeHTML(dxBlk.label)+'</small>':'')+'</button>'+
       '<a class="dx-b dx-b-link" href="tel:'+telHref+'">Call</a></div>':'')+
     // WhatsApp only for a car whose note says WHATSAPP (owner 12/02: one guest at a time).
-    (r.phone&&waNoteOn(r)?'<a id="dxWa" class="dx-b dx-wa" target="_blank" rel="noopener" href="'+escapeHTML(waLink(r,''))+'">WhatsApp</a>':'')+
+    (r.phone&&waNoteOn(r)?(dxBlk?'<button type="button" id="dxWa" class="dx-b dx-wa dx-b-off" aria-disabled="true" onclick="smsBlockOpen(paxById('+r.id+'),smsTextBlock(paxById('+r.id+')))">WhatsApp<small>'+escapeHTML(dxBlk.label)+'</small></button>':'<a id="dxWa" class="dx-b dx-wa" target="_blank" rel="noopener" href="'+escapeHTML(waLink(r,''))+'">WhatsApp</a>'):'')+
     '<div id="detHero" class="dx-hero" hidden></div>'+
     (r.archived_by?'<div class="dx-note">Archived by <b>'+escapeHTML(r.archived_by)+'</b> · '+escapeHTML(r.archived_at||'')+'</div>':'')+
     (isApproxRecord(r)&&r.status!=='DELIVERED'?
@@ -22535,6 +22623,8 @@ async function offlineSyncOne(rec){
   var out = { ok:true, id:id, ticket:ticket, row:row, renumbered: ticket !== rec.payload.ticket, sms:null };
   // Texts: only now that the server has the passenger.
   if(rec.sms && rec.sms.consent && id) out.sms = await offlineSyncSms(id, rec.sms, saved, undefined, rec.payload && rec.payload.phone);
+  // v2-B JU01: "No texts" chosen at an offline check-in is saved now that the server has the passenger.
+  else if(rec.sms && rec.sms.declined && id && typeof smsRecordDecline==='function') smsRecordDecline(id, row.name||rec.payload.name, ticket, row.phone||(rec.payload&&rec.payload.phone));
   return out;
 }
 // Consent + welcome of one uploaded check-in. 'retry' / 'retry_welcome': the

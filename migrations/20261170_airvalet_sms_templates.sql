@@ -67,6 +67,23 @@ begin
   return true;
 end $$;
 
+-- Links: a mesma regra do servidor (supabase/functions/_shared/sms/templates.ts LINK_RE + OWN_DOMAIN_RE).
+-- Todo link achado precisa ser farberos.com ou farberparking.com (pega bit.ly/x e farberos.com.evil.io).
+create or replace function public.airvalet_sms_links_ok(p_body text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select not exists (
+    select 1
+    from regexp_matches(coalesce(p_body, ''),
+      '\y(?:https?://[^[:space:]]+|www\.[^[:space:]]+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|co|us|ly|me|app|info|biz|link|xyz|site|online)\y[^[:space:]]*)',
+      'gi') as m
+    where m[1] !~* '^(?:https?://)?(?:[a-z0-9-]+\.)*(?:farberos\.com|farberparking\.com)(?:[/?#:]|$)'
+  );
+$$;
+
 -- ── 2. Tabela ──
 create table if not exists public.airvalet_sms_templates (
   id            uuid primary key default gen_random_uuid(),
@@ -109,8 +126,11 @@ create table if not exists public.airvalet_sms_templates (
     regexp_replace(body, '\{(ticket|hangar|time|return_date|car|flight|pickup_place|valet_phone)\}', '', 'g') !~ '[{}]'
   ),
   -- Links: só domínios próprios. (O servidor recusa os outros de qualquer jeito: LINK_NOT_ALLOWED.)
-  constraint airvalet_sms_templates_links check (
-    body !~* '(https?://|www\.)(?!([a-z0-9-]+\.)*(farberos\.com|farberparking\.com))'
+  constraint airvalet_sms_templates_links check (public.airvalet_sms_links_ok(body)),
+  -- D105: resposta que diz onde está a chave nunca vai para quem volta com a Ascend.
+  constraint airvalet_sms_templates_key_not_ascend check (
+    body !~* '(key is on|key on the|\ytire\y|under the (mat|seat|visor))'
+    or (not ('ASCEND' = any (applies_to)) and context_rule <> 'KEY_WITH_GUEST')
   ),
   -- Regra 5 do dono: telefone de reservas da Makers só para quem volta com a Makers.
   constraint airvalet_sms_templates_makers_phone check (
@@ -189,6 +209,11 @@ begin
       if (new.body is distinct from old.body or new.title is distinct from old.title)
          and v_role is distinct from 'ADMIN'::public.account_role then
         raise exception 'SYSTEM_TEMPLATE_ADMIN_ONLY' using errcode = 'P0001';
+      end if;
+      -- D105: quem vê uma resposta de sistema (Key on tire nunca para Ascend, At Customs só com a chave
+      -- com o passageiro) é regra do dono. Ninguém muda pelo app, nem o ADMIN.
+      if new.context_rule is distinct from old.context_rule or new.applies_to is distinct from old.applies_to then
+        raise exception 'SYSTEM_TEMPLATE_RULE_LOCKED' using errcode = 'P0001';
       end if;
     else
       new.is_system := false;
