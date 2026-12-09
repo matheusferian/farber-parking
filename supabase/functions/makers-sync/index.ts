@@ -69,7 +69,7 @@ export function summaryText(r: SyncResult): string {
 // robot run (never logs in together with the schedule), never retries a refused login, and stops when the
 // robot is stopped. Nothing personal is kept: the log row has no name and no date and is deleted the next day.
 // deno-lint-ignore no-explicit-any
-async function returnLookup(admin: any, json: (s: number, b: unknown) => Response, role: string, userId: string, rawName: unknown): Promise<Response> {
+async function returnLookup(admin: any, json: (s: number, b: unknown) => Response, role: string, userId: string, rawName: unknown, rawOut?: unknown): Promise<Response> {
   if (!OPS.includes(role)) return json(403, { ok: false, error: { code: 'FORBIDDEN' } });
   const name = String(rawName || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z' -]/g, ' ').replace(/\s+/g, ' ').trim();
   if (name.length < 3 || name.length > 60 || !name.includes(' ')) return json(400, { ok: false, error: { code: 'BAD_NAME' } });
@@ -89,7 +89,8 @@ async function returnLookup(admin: any, json: (s: number, b: unknown) => Respons
   try {
     const suite = new MakersSuite();
     await suite.login(user, pass);
-    const result = await lookupReturn(suite, name, today);
+    const outDate = typeof rawOut === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawOut) ? rawOut : undefined;
+    const result = await lookupReturn(suite, name, today, outDate);
     await unlock();
     await admin.from('airvalet_manifest_scans').insert({ created_by: userId, service_date: today, result: { state: result.state }, usage: { mode: 'makers_return_lookup', ok: true } });
     await admin.from('airvalet_manifest_scans').delete().eq('usage->>mode', 'makers_return_lookup').lt('service_date', today);
@@ -130,7 +131,7 @@ Deno.serve(async (req) => {
     if (roleErr || !u?.user) return json(401, { ok: false, error: { code: 'UNAUTHENTICATED' } });
     let lk: Record<string, unknown> = {};
     try { lk = await req.clone().json(); } catch { lk = {}; }
-    if (lk.lookup === 'return') return await returnLookup(admin, json, String(role), u.user.id, lk.name);
+    if (lk.lookup === 'return') return await returnLookup(admin, json, String(role), u.user.id, lk.name, lk.out_date);
     // Owner 2026-11-06: "não deixe qualquer um acessar o robô — somente eu". Only the owner's own login
     // (ADMIN) can run it by hand; everyone else gets FORBIDDEN. The schedule uses the robot secret.
     if (String(role) !== 'ADMIN' || !ROBOT_OWNERS.includes(String(u.user.email || '').toLowerCase())) return json(403, { ok: false, error: { code: 'FORBIDDEN' } });
@@ -375,7 +376,7 @@ Deno.serve(async (req) => {
   // the old delete + insert runs. Never in the scan result or in a response. Never fails the robot.
   const saveNames = async (day: string, names: SyncResult['names'], allowEmpty: boolean): Promise<number> => {
     try {
-      const rows = names.map((n) => ({ name: n.name, flight: n.flight, dep_time: n.time, dest: n.dest, tail: n.tail }));
+      const rows = names.map((n) => ({ name: n.name, flight: n.flight, dep_time: n.time, dest: n.dest, tail: n.tail, hide_time: n.hide_time }));
       const { data, error } = await admin.rpc('airvalet_makers_names_put', { p_day: day, p_rows: rows, p_allow_empty: allowEmpty });
       if (!error) return typeof data === 'number' ? Math.max(data, 0) : 0;
       if (error.code !== 'PGRST202' && error.code !== '42883') { console.log(JSON.stringify({ event: 'makers_names.error', code: error.code })); return 0; }

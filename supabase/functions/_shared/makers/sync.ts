@@ -43,7 +43,9 @@ export type HeldCar = Candidate & { checkin?: string | null };
 // number and no way to tell = time '' (unsure, D67), never the first leg found. dest = the island they end at.
 // tail = the plane's registration (N146WM): the app shows the last two letters and the server hides the flight
 // once Spidertracks sees that plane leave. Never stored in the scan result.
-export type MakersName = { name: string; flight: string; time: string; dest: string; tail: string };
+// hide_time (pós-crítica C #3): when the plane is unsure, the departure of the LAST leg that number could be —
+// used only to hide and delete the line after take-off (D63); the screen still says "Time unsure".
+export type MakersName = { name: string; flight: string; time: string; dest: string; tail: string; hide_time: string };
 export function paxName(first: string, last: string): string {
   return `${first} ${last}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
     .replace(/[\u2018\u2019`]/g, "'").replace(/[^A-Z' -]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -55,7 +57,8 @@ export function namesOf(L: Leg[], outPax: PaxRow[], islandLegs: PaxRow[] = []): 
     if (name.length < 3 || !name.includes(' ') || leg === undefined || seen.has(name + '|' + r.flight)) continue;
     seen.add(name + '|' + r.flight);
     const dest = (r.to ? finalDest(r, islandLegs) : '') || (leg ? leg.to : '');
-    names.push({ name, flight: r.flight, time: leg ? leg.dep : '', dest, tail: leg ? leg.tail : '' });
+    const last = leg ? leg.dep : L.filter((l) => l.flight === r.flight && l.from === 'FXE').map((l) => l.dep).filter(Boolean).sort().pop() || '';
+    names.push({ name, flight: r.flight, time: leg ? leg.dep : '', dest, tail: leg ? leg.tail : '', hide_time: last });
   }
   return names;
 }   // check-in day, YYYY-MM-DD
@@ -442,15 +445,19 @@ export type ReturnLookup =
   | { state: 'found'; ret: string; flight: string; route: string; out_date: string }
   | { state: 'no_return'; booked: string | null; out_date: string; same_day?: boolean }
   | { state: 'not_found' };
-export async function lookupReturn(suite: SuiteLike, name: string, today: string): Promise<ReturnLookup> {
+// outDate (pós-crítica C #2): the day of the flight the guest is checking in for. When given, THAT trip is read
+// (a frequent flyer's last trip came back 12/08 and was offered on 12/09 for tomorrow's flight).
+export async function lookupReturn(suite: SuiteLike, name: string, today: string, outDate?: string): Promise<ReturnLookup> {
   const toks = normTokens(name);
   if (toks.length < 2 || !suite.passengersByLast) return { state: 'not_found' };
   const rows = (await byLastAnySuffix(suite, toks[toks.length - 1], isoToMdy(addDays(today, -5)), isoToMdy(addDays(today, 120))))
     .filter((r) => !isPetRow(r) && mdyToIso(r.date) && samePerson(name, r))
     .sort((a, b) => mdyToIso(a.date).localeCompare(mdyToIso(b.date)));
   // The flight out of FXE: today first, else the nearest day before (a guest who left yesterday and parks today).
-  const outs = rows.filter((r) => r.from === 'FXE' && mdyToIso(r.date) <= addDays(today, 1) && mdyToIso(r.date) >= addDays(today, -5));
-  const out = outs.find((r) => mdyToIso(r.date) === today) || outs.filter((r) => mdyToIso(r.date) < today).pop() || outs.find((r) => mdyToIso(r.date) > today);
+  const want = outDate && /^\d{4}-\d{2}-\d{2}$/.test(outDate) && outDate >= addDays(today, -1) && outDate <= addDays(today, 2) ? outDate : '';
+  const outs = rows.filter((r) => r.from === 'FXE' && mdyToIso(r.date) <= addDays(today, want ? 2 : 1) && mdyToIso(r.date) >= addDays(today, -5));
+  const out = want ? outs.find((r) => mdyToIso(r.date) === want)
+    : outs.find((r) => mdyToIso(r.date) === today) || outs.filter((r) => mdyToIso(r.date) < today).pop() || outs.find((r) => mdyToIso(r.date) > today);
   if (!out) return { state: 'not_found' };
   const dep = mdyToIso(out.date);
   // First flight of that person landing at FXE on a LATER day. The flight list has no times, so a flight back

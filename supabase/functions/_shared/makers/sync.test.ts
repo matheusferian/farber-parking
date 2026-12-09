@@ -112,7 +112,7 @@ Deno.test('check-in name list: everyone leaving FXE, first + last, once per flig
     trips: async () => [],
   };
   const r = await runSync(suite, { date: '2026-11-07', today: '2026-11-06', pool: [], feedback: [] });
-  assertEquals(r.names, [{ name: 'PEDRO AUGUSTO', flight: '2404', time: '08:00', dest: 'COX', tail: 'N208JH' }, { name: "MARY ANN O'NEIL", flight: '2404', time: '08:00', dest: 'COX', tail: 'N208JH' }]);
+  assertEquals(r.names, [{ name: 'PEDRO AUGUSTO', flight: '2404', time: '08:00', dest: 'COX', tail: 'N208JH', hide_time: '08:00' }, { name: "MARY ANN O'NEIL", flight: '2404', time: '08:00', dest: 'COX', tail: 'N208JH', hide_time: '08:00' }]);
 });
 
 // v2-C 2026-12-09 — synthetic names only.
@@ -122,7 +122,7 @@ Deno.test('check-in names: accents are letters (JOSÉ → JOSE, not JOS), curly 
   assertEquals(paxName('Ana', 'Exemplo Jr.'), 'ANA EXEMPLO JR');
 });
 
-Deno.test('check-in names: the plane of that person\'s leg; two planes under one number = time unsure, never the first leg', () => {
+Deno.test('check-in names: the plane of that person\'s leg; two planes under one number = time unsure, never the first leg; hidden after the LAST possible leg', () => {
   const L = [
     { date: '12/10/2026', dep: '06:45', arr: '07:40', flight: '701', from: 'FXE', to: 'MHH', tail: 'N146WM' },
     { date: '12/10/2026', dep: '09:30', arr: '10:20', flight: '702', from: 'FXE', to: 'TCB', tail: 'N740RV' },
@@ -131,8 +131,8 @@ Deno.test('check-in names: the plane of that person\'s leg; two planes under one
   const pax = (first: string, last: string, flight: string, to: string) => ({ date: '12/10/2026', flight, from: 'FXE', to, last, first, retDate: '' });
   const n = namesOf(L, [pax('Alice', 'Exemplo', '701', 'MHH'), pax('William', 'Testwell', '702', 'TCB'), pax('Nobody', 'Ghost', '999', 'COX'), pax('Cher', '', '701', 'MHH')]);
   assertEquals(n, [
-    { name: 'ALICE EXEMPLO', flight: '701', time: '06:45', dest: 'MHH', tail: 'N146WM' },
-    { name: 'WILLIAM TESTWELL', flight: '702', time: '', dest: 'TCB', tail: '' },
+    { name: 'ALICE EXEMPLO', flight: '701', time: '06:45', dest: 'MHH', tail: 'N146WM', hide_time: '06:45' },
+    { name: 'WILLIAM TESTWELL', flight: '702', time: '', dest: 'TCB', tail: '', hide_time: '11:00' },
   ]);
 });
 
@@ -154,7 +154,7 @@ Deno.test('live reading returns the check-in names too (no extra Makers read)', 
   };
   // deno-lint-ignore no-explicit-any
   const r = await runLive(suite as any, { date: '2026-12-10', pool: [], feedback: [] });
-  assertEquals(r.names, [{ name: 'ALICE EXEMPLO', flight: '701', time: '06:45', dest: 'MHH', tail: 'N146WM' }]);
+  assertEquals(r.names, [{ name: 'ALICE EXEMPLO', flight: '701', time: '06:45', dest: 'MHH', tail: 'N146WM', hide_time: '06:45' }]);
   assertEquals(reads, 3);
 });
 
@@ -378,4 +378,16 @@ Deno.test('next landing after a guest leaves their flight: first real flight to 
   assertEquals(calls, ['last AMBROSE 12/8/2026-4/7/2027']);   // ONE read-only search
   assertEquals(await lookupNextLanding(s, 'DAVID AMBROSE', '2026-12-13'), null);   // nothing left: cancelled?
   assertEquals(await lookupNextLanding(s, 'AMBROSE', '2026-12-08'), undefined);   // a single name: no search
+});
+
+// Pós-crítica C #2 — synthetic names only. A frequent flyer: out 12/06, back 12/08, out again 12/10, back 12/12.
+Deno.test('return lookup: the trip of the flight picked (out_date), never the last trip that already came back', async () => {
+  const row = (date: string, flight: string, from: string, to: string) => ({ date, flight, from, to, last: 'FREQUENTE', first: 'PAULA', retDate: '' });
+  const rows = [row('12/6/2026', '701', 'FXE', 'MHH'), row('12/8/2026', '702', 'MHH', 'FXE'), row('12/10/2026', '701', 'FXE', 'MHH'), row('12/12/2026', '702', 'MHH', 'FXE')];
+  // deno-lint-ignore no-explicit-any
+  const s: any = { schedule: async () => [], passengers: async () => [], trips: async () => [], passengersByLast: async () => rows };
+  assertEquals((await lookupReturn(s, 'PAULA FREQUENTE', '2026-12-09')).state === 'found' && (await lookupReturn(s, 'PAULA FREQUENTE', '2026-12-09') as { ret: string }).ret, '2026-12-08');
+  assertEquals(await lookupReturn(s, 'PAULA FREQUENTE', '2026-12-09', '2026-12-10'), { state: 'found', ret: '2026-12-12', flight: '702', route: 'MHH-FXE', out_date: '2026-12-10' });
+  assertEquals(await lookupReturn(s, 'PAULA FREQUENTE', '2026-12-09', '2026-12-11'), { state: 'not_found' });
+  assertEquals((await lookupReturn(s, 'PAULA FREQUENTE', '2026-12-09', '2027-01-30') as { ret: string }).ret, '2026-12-08');   // out of range = ignored
 });

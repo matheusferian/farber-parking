@@ -7,6 +7,8 @@
 --     2-letter tail and dep_at; a flight is hidden once Spidertracks sees its plane leave FXE (departed after the
 --     scheduled time - 30 min, outbound, > 3 nm) or 30 min after its scheduled time. p_ver = the version the
 --     phone already has → {"same": true} (nothing re-sent every 2 minutes).
+--  Pós-crítica C #3: "time unsure" rows (two planes under one number) get dep_at = the LAST leg that number could
+--     be (hide_time), only to hide and delete them; get_v2 sends it as hide_at, never as the time shown.
 --  4. The purge keeps the SAME rule (D63: deleted 30 min after take-off, max one day); it also reads dep_at.
 -- Retention is NOT longer than today (MB04 "+3 h" needs the owner's OK — not done here).
 begin;
@@ -29,16 +31,16 @@ begin
   delete from public.airvalet_makers_names where service_date < v_today;
   delete from public.airvalet_makers_names where service_date = p_day;
   insert into public.airvalet_makers_names (service_date, name, flight, dep_time, dest, tail, dep_at)
-  select p_day, x.name, x.flight, x.dep_time, x.dest, x.tail,
-         case when x.dep_time ~ '^([01]?\d|2[0-3]):[0-5]\d$' then (p_day + x.dep_time::time) at time zone 'America/New_York' end
-    from (select distinct on (upper(btrim(e->>'name')), coalesce(e->>'flight', ''))
-                 left(upper(btrim(e->>'name')), 80) as name, left(coalesce(e->>'flight', ''), 12) as flight,
-                 left(coalesce(e->>'dep_time', ''), 8) as dep_time, left(coalesce(e->>'dest', ''), 8) as dest,
-                 left(upper(coalesce(e->>'tail', '')), 12) as tail
-            from jsonb_array_elements(p_rows) e
-           where jsonb_typeof(e) = 'object' and char_length(btrim(coalesce(e->>'name', ''))) between 2 and 80) x
-   where not (x.dep_time ~ '^([01]?\d|2[0-3]):[0-5]\d$'
-              and ((p_day + x.dep_time::time) at time zone 'America/New_York') + interval '30 minutes' < now());
+  select p_day, y.name, y.flight, y.dep_time, y.dest, y.tail, y.dep_at
+    from (select x.*, case when x.eff ~ '^([01]?\d|2[0-3]):[0-5]\d$' then (p_day + x.eff::time) at time zone 'America/New_York' end as dep_at
+            from (select distinct on (upper(btrim(e->>'name')), coalesce(e->>'flight', ''))
+                         left(upper(btrim(e->>'name')), 80) as name, left(coalesce(e->>'flight', ''), 12) as flight,
+                         left(coalesce(e->>'dep_time', ''), 8) as dep_time, left(coalesce(e->>'dest', ''), 8) as dest,
+                         left(upper(coalesce(e->>'tail', '')), 12) as tail,
+                         case when coalesce(e->>'dep_time', '') ~ '^([01]?\d|2[0-3]):[0-5]\d$' then e->>'dep_time' else left(coalesce(e->>'hide_time', ''), 8) end as eff
+                    from jsonb_array_elements(p_rows) e
+                   where jsonb_typeof(e) = 'object' and char_length(btrim(coalesce(e->>'name', ''))) between 2 and 80) x) y
+   where y.dep_at is null or y.dep_at + interval '30 minutes' >= now();
   get diagnostics v_n = row_count;
   return v_n;
 end $function$;
@@ -52,7 +54,9 @@ declare v_today date := (now() at time zone 'America/New_York')::date; v_rows js
 begin
   perform public.airvalet_portal_require_ops();
   select coalesce(jsonb_agg(jsonb_build_object('d', case when n.service_date = v_today then 0 else 1 end,
-           'name', n.name, 'flight', n.flight, 'time', n.dep_time, 'dest', n.dest, 'tail', right(n.tail, 2), 'dep_at', n.dep_at)
+           'name', n.name, 'flight', n.flight, 'time', n.dep_time, 'dest', n.dest, 'tail', right(n.tail, 2),
+           'dep_at', case when n.dep_time ~ '^([01]?\d|2[0-3]):[0-5]\d$' then n.dep_at end,
+           'hide_at', case when n.dep_time ~ '^([01]?\d|2[0-3]):[0-5]\d$' then null else n.dep_at end)
            order by n.service_date, n.dep_time, n.name), '[]'::jsonb)
     into v_rows
     from public.airvalet_makers_names n
