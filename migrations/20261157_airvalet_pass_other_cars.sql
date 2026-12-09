@@ -80,7 +80,7 @@ begin
     else 'CONTACT' end;
   v_vehicle := nullif(btrim(concat_ws(' ', nullif(btrim(coalesce(v_p.color, '')), ''), nullif(btrim(coalesce(v_p.car, '')), ''))), '');
   -- Stage 1 (flag gratuity_reference, OFF by default): Stripe ties the tip to the car.
-  -- Owner 2026-11-21 (Bonutti: father + daughter, 2 cars, one phone): the pass also lists the
+  -- Owner 2026-11-21 (a family: father + daughter, 2 cars, one phone): the pass also lists the
   -- other cars we hold for the SAME phone (last 10 digits), still with us. Read-only facts only —
   -- never their link, key place or internal ids.
   select coalesce(jsonb_agg(x.o order by x.id), '[]'::jsonb) into v_others from (

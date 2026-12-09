@@ -180,7 +180,7 @@ Deno.test('day trip only when also booked on a flight back to FXE the same day (
   assertEquals(r.outbound[0].day_trips, 1);
 });
 
-// Owner 2026-11-12: Veronica Adams on the manifest, our car is William Adams (synthetic copy of the real case).
+// Owner 2026-11-12: a relative on the manifest, our car is another person with the same last name (synthetic names).
 Deno.test('same last name: checked in Makers before it is shown (when, which flight, together?)', async () => {
   const ADAMS: PaxRow[] = [
     { date: '11/8/2026', flight: '1533', from: 'FXE', to: 'GHC', last: 'ADAMS', first: 'WILLIAM', retDate: '11/14/2026' },

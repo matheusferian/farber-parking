@@ -37,7 +37,7 @@ export const boardOf = (ms: Match[]) => ms.filter((m) => m.kind !== 'surname_onl
   passenger_id: m.passenger_id, flight_number: String(m.flight_number || ''), route: m.route || '', registration: m.registration || '',
   arrival_time: m.arrival_time || '', ascend: !!m.ascend, kind: m.kind,
 }));
-// Owner 2026-12-05 (Albert Trapanese: "Returning with" said Ascend, Makers had him on Makers flight 676 — the
+// Owner 2026-12-05 (a guest: "Returning with" said Ascend, Makers had him on Makers flight 676 — the
 // car would have gone to Customs for nothing): a guest with a car here whose Makers flight back is the other
 // operator than the car's "Returning with". Only sure name matches, cars still here; OTHER is never checked.
 // Nothing is changed: staff decide.

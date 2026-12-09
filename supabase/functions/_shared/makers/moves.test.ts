@@ -102,7 +102,7 @@ Deno.test('plane swap: same flight and time, other aircraft → alert + car tail
   assertEquals(carUpdate({ ...mv[0], state: 'early' }, { departure_time: '08:30', return_flight: 'JR' }), null);
 });
 
-// Owner 2026-12-05 (Albert Trapanese): the car said Ascend, Makers had him on Makers flight 676.
+// Owner 2026-12-05 (a guest's case): the car said Ascend, Makers had him on Makers flight 676.
 Deno.test('operator check: car says one operator, the flight back is the other', () => {
   const ms = [
     mk(1, 'ALBERT SAMPLE', '676', '17:01', 'N310CH', { operator: 'ASCEND' }),                   // Ascend on the car, Makers flight → check
