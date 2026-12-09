@@ -26,11 +26,12 @@ vm.runInContext('var _tpl_ = _tpl; var QR = QR_BUILTIN; var SUG = TPL_SUGGESTED;
 
 const NAME_VAR = /\{(first_?name|last_?name|name|guest|passenger)\}/i;
 
-test('prefix "Farber Parking:" on replies is ON (owner 2026-12-09, RESUMO_TDAH #2); chat never gets it', () => {
+test('prefix "Makers Air Valet:" on replies is ON (owner 2026-12-09, RESUMO_TDAH #2); chat never gets it', () => {
   assert.equal(ctx.SMS_PREFIX_ON, true);
-  assert.equal(ctx.smsFinalBody('Noted, thank you!', true), 'Farber Parking: Noted, thank you!');
+  assert.equal(ctx.smsFinalBody('Noted, thank you!', true), 'Makers Air Valet: Noted, thank you!');
   assert.equal(ctx.smsFinalBody('Noted, thank you!', false), 'Noted, thank you!');
-  assert.equal(ctx.smsFinalBody('Farber Parking: Noted', true), 'Farber Parking: Noted');
+  assert.equal(ctx.smsFinalBody('Farber Parking: Noted', true), 'Farber Parking: Noted'); // old prefix never doubled
+  assert.equal(ctx.smsFinalBody('Makers Air Valet: Noted', true), 'Makers Air Valet: Noted');
   assert.equal(ctx.smsStripPrefix('Farber Parking: Noted, thank you!'), 'Noted, thank you!');
 });
 
@@ -52,7 +53,7 @@ test("today's 4 quick replies are kept word for word (no function lost)", () => 
 test('no passenger name variable exists anywhere (rule 10 / D97)', () => {
   for (const k of Object.keys(ctx.VARS)) assert.ok(!/name/i.test(k), k);
   for (const s of ctx.SUG) assert.ok(!NAME_VAR.test(s[3]), s[0]);
-  const ck = ctx.tplChecks({ body: 'Farber Parking: Hi {first_name}, your car is ready.', applies_to: ['MAKERS'] });
+  const ck = ctx.tplChecks({ body: 'Makers Air Valet: Hi {first_name}, your car is ready.', applies_to: ['MAKERS'] });
   assert.equal(ck.every(c => c.ok), false);
   assert.ok(!/first_name|last_name/.test(sql), 'migration has no name variable');
 });
@@ -74,15 +75,15 @@ test('every suggested template passes the editor checks, is 1 text with the long
 
 test('editor checks block marketing, tips, key location, airline promises and the Makers phone outside Makers', () => {
   const bad = (body, ap = ['MAKERS', 'ASCEND', 'OTHER']) => ctx.tplChecks({ body, applies_to: ap }).some(c => !c.ok);
-  assert.ok(bad('Farber Parking: 20% off car wash today!'));
-  assert.ok(bad('Farber Parking: Thanks! Tip link: farberparking.com/tip'));
-  assert.ok(bad('Farber Parking: Your key is on the front tire.'));
-  assert.ok(bad('Farber Parking: We booked your seat.'));
-  assert.ok(bad('Farber Parking: Call Makers at (954) 771-0330.', ['ASCEND']));
-  assert.ok(!bad('Farber Parking: Call Makers at (954) 771-0330.', ['MAKERS']));
-  assert.ok(bad('Farber Parking: see https://bit.ly/x'));
+  assert.ok(bad('Makers Air Valet: 20% off car wash today!'));
+  assert.ok(bad('Makers Air Valet: Thanks! Tip link: farberparking.com/tip'));
+  assert.ok(bad('Makers Air Valet: Your key is on the front tire.'));
+  assert.ok(bad('Makers Air Valet: We booked your seat.'));
+  assert.ok(bad('Makers Air Valet: Call Makers at (954) 771-0330.', ['ASCEND']));
+  assert.ok(!bad('Makers Air Valet: Call Makers at (954) 771-0330.', ['MAKERS']));
+  assert.ok(bad('Makers Air Valet: see https://bit.ly/x'));
   assert.ok(bad('No problem, see you then!'));                 // no brand
-  assert.ok(bad('Farber Parking: It’s ready'));                // curly quote → not GSM-7
+  assert.ok(bad('Makers Air Valet: It’s ready'));                // curly quote → not GSM-7
 });
 
 test('STOP / "No texts" / "asked to stop" block texting, with the reason', () => {
@@ -126,9 +127,9 @@ test('"No texts" and "asked to stop" also hold for the phone number (other ticke
 });
 
 test('links: same rule as the server (bit.ly and look-alike domains refused)', () => {
-  for (const t of ['Farber Parking: bit.ly/x', 'Farber Parking: farberos.com.evil.io/a', 'Farber Parking: evil.com', 'Farber Parking: www.google.com'])
+  for (const t of ['Makers Air Valet: bit.ly/x', 'Makers Air Valet: farberos.com.evil.io/a', 'Makers Air Valet: evil.com', 'Makers Air Valet: www.google.com'])
     assert.equal(ctx.smsLinksOk(t), false, t);
-  for (const t of ['Farber Parking: https://go.farberparking.com/p/x1', 'Farber Parking: www.farberos.com/t', 'Farber Parking: at U.S. Customs at 4:30.'])
+  for (const t of ['Makers Air Valet: https://go.farberparking.com/p/x1', 'Makers Air Valet: www.farberos.com/t', 'Makers Air Valet: at U.S. Customs at 4:30.'])
     assert.equal(ctx.smsLinksOk(t), true, t);
   const srv = readFileSync(new URL('../supabase/functions/_shared/sms/templates.ts', import.meta.url), 'utf8');
   assert.ok(srv.includes(ctx.SMS_LINK_RE.source), 'LINK_RE is the server one');
@@ -137,7 +138,7 @@ test('links: same rule as the server (bit.ly and look-alike domains refused)', (
 });
 
 test('D105: a reply that says where the key is never goes to Ascend; built-in rules are locked', () => {
-  const ok = (ap, rule) => ctx.tplChecks({ body: "Farber Parking: Welcome back! Your key is on the driver's side tire.", applies_to: ap, context_rule: rule, is_system: true }).every(c => c.ok);
+  const ok = (ap, rule) => ctx.tplChecks({ body: "Makers Air Valet: Welcome back! Your key is on the driver's side tire.", applies_to: ap, context_rule: rule, is_system: true }).every(c => c.ok);
   assert.equal(ok(['MAKERS', 'OTHER'], 'NOT_ASCEND_RETURN'), true);
   assert.equal(ok(['MAKERS', 'ASCEND', 'OTHER'], 'ANY'), false);
   ctx._tpl.ed = { is_system: true, applies_to: ['MAKERS', 'OTHER'], context_rule: 'NOT_ASCEND_RETURN' };

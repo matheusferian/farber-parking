@@ -139,7 +139,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v276</div>
+  <div class="sb-version" id="sbVersion">AirValet v277</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -742,7 +742,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
         <label class="sms-consent">
           <input type="checkbox" id="fSmsConsent">
           <span><b>Passenger agreed to receive texts</b> from Farber Parking about this vehicle.
-          <span class="sms-consent-script">Read to the passenger: &ldquo;Can we text you about your vehicle at this number? AirValet by Farber Parking, the car valet company (not the airline), will send check-in, return-date, pickup and delivery updates, and reply when you text us. Message frequency varies. Msg &amp; data rates may apply. Reply HELP for help or STOP to opt out. Consent is not a condition of service. Terms and Privacy: airvalet.farberos.com/terms.html.&rdquo; Check only if they say yes.</span></span>
+          <span class="sms-consent-script">Read to the passenger: &ldquo;Can we text you about your vehicle at this number? Makers Air Valet, operated by Farber Parking, will send check-in, return-date, pickup and delivery updates, and reply when you text us. Message frequency varies. Msg &amp; data rates may apply. Reply HELP for help or STOP to opt out. Consent is not a condition of service. Terms and Privacy: airvalet.farberos.com/terms.html.&rdquo; Check only if they say yes.</span></span>
         </label>
         <div class="sms-by">
           <span class="sms-by-dev"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> AirValet texting on this device</span>
@@ -1281,7 +1281,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
           <div class="cst-meta">JOHN SMITH <span style="color:var(--mu);font-weight:400">(passenger #123)</span></div>
           <div class="cst-eta">Ticket: 0804-1 · TESLA MODEL 3 · Makers Air</div>
           <div class="mock-sms-row"><span class="mock-sms-lbl">Template</span><span class="mock-sms-val">CUSTOMS_GRATUITY</span></div>
-          <div class="mock-sms-msgbox">Farber Parking: Thank you for choosing us.
+          <div class="mock-sms-msgbox">Makers Air Valet: Thank you for choosing us.
 
 We truly appreciate your business.
 
@@ -1294,13 +1294,13 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
         <div class="sms-demo-card">
           <div class="sms-demo-card-title">Individual message states</div>
           <div class="sms-demo-thread">
-            <div class="sms-demo-bubble out">Farber Parking, valet at FXE: Welcome! Your vehicle has been successfully checked in. Ticket #: 0804-1
+            <div class="sms-demo-bubble out">Makers Air Valet: Welcome! Your vehicle has been successfully checked in. Ticket #: 0804-1
               <div class="sms-demo-meta"><span class="mock-sms-status mock-sms-status-pending">Queued</span> 9:02 AM</div>
             </div>
-            <div class="sms-demo-bubble out">Farber Parking: Welcome back! Your vehicle is ready at Customs. An Ascend team member will personally hand you your key when you arrive.
+            <div class="sms-demo-bubble out">Makers Air Valet: Welcome back! Your vehicle is ready at Customs. An Ascend team member will personally hand you your key when you arrive.
               <div class="sms-demo-meta"><span class="mock-sms-status mock-sms-status-ok">Delivered</span> 4:15 PM</div>
             </div>
-            <div class="sms-demo-bubble out">Farber Parking: Thank you for choosing us. We appreciate your business...
+            <div class="sms-demo-bubble out">Makers Air Valet: Thank you for choosing us. We appreciate your business...
               <div class="sms-demo-meta"><span class="mock-sms-status mock-sms-status-bad">Failed — 30003 Unreachable handset</span> 4:16 PM</div>
             </div>
           </div>
@@ -1309,7 +1309,7 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
         <div class="sms-demo-card">
           <div class="sms-demo-card-title">Inbound + free-form reply — full conversation example</div>
           <div class="sms-demo-thread">
-            <div class="sms-demo-bubble out">Farber Parking, valet at FXE: Welcome! Your vehicle has been successfully checked in. Ticket #: A-0804-1
+            <div class="sms-demo-bubble out">Makers Air Valet: Welcome! Your vehicle has been successfully checked in. Ticket #: A-0804-1
               <div class="sms-demo-meta"><span class="mock-sms-status mock-sms-status-ok">Delivered</span> 9:02 AM</div>
             </div>
             <div class="sms-demo-bubble in">Can I push my return to Thursday instead?
@@ -6700,7 +6700,7 @@ function renderThread(passengerId, keepComposer){
     : '<div class="ibx-comp">' +
       '<div class="ibx-sugg" id="ibxSugg"' + (draft ? ' hidden' : '') + '>' + qrChipsHtml(passengerId) + '</div>' +
       '<div class="ibx-comp-main"><button type="button" class="ibx-qr" onclick="qrOpen(' + passengerId + ')" aria-label="Quick replies" title="Quick replies"><i class="fa-solid fa-bolt" aria-hidden="true"></i></button>' +
-      '<div class="ibx-field">' + (SMS_PREFIX_ON ? '<span class="ibx-pfx" id="ibxPfx"' + (chat ? ' hidden' : '') + ' title="Every text starts with the brand (locked)"><i class="fa-solid fa-lock" aria-hidden="true"></i> Farber Parking:</span>' : '') +
+      '<div class="ibx-field">' + (SMS_PREFIX_ON ? '<span class="ibx-pfx" id="ibxPfx"' + (chat ? ' hidden' : '') + ' title="Every text starts with the brand (locked)"><i class="fa-solid fa-lock" aria-hidden="true"></i> Makers Air Valet:</span>' : '') +
       '<textarea id="ibxText" rows="1" maxlength="' + (SMS_PREFIX_ON ? 480 - SMS_PREFIX.length : 480) + '" placeholder="' + (chat ? 'Valet pass chat' : 'Text message') + '" aria-label="Message" oninput="onInboxDraft(' + passengerId + ')">' + escapeHTML(draft) + '</textarea></div>' +
       '<button type="button" class="ibx-send" id="ibxSendBtn" aria-label="Send" onclick="sendInboxReply(' + passengerId + ')"' + (_ibx.sending ? ' disabled' : '') + '>' + (_ibx.sending ? '…' : '<i class="fa-solid fa-arrow-up" aria-hidden="true"></i>') + '</button></div>' +
       '<div class="ibx-comp-row">' +
@@ -6731,18 +6731,18 @@ function ibxMode(passengerId, sms){
 }
 function ibxSmsOn(){ var cb = document.getElementById('ibxAlsoSms'); return !!(cb && cb.checked && !cb.disabled); }
 // PROPOSAL (juridico, D98), approved by the owner 2026-12-09 (RESUMO_TDAH #2): free text and quick replies sent as SMS start
-// with "Farber Parking: " (locked, counted in the 160, so a free text over 144 characters goes as 2 texts and the counter says so).
+// with "Makers Air Valet: " (Twilio-registered sender, owner 12/09; locked, counted in the 160, so a free text over 142 characters goes as 2 texts and the counter says so).
 // Chat replies never get it. false = texts go out without the prefix (as before 12/09).
 var SMS_PREFIX_ON = true;
-var SMS_PREFIX = 'Farber Parking: ';
-function smsHasPrefix(t){ return /^\s*farber parking\b/i.test(String(t || '')); }
-function smsStripPrefix(t){ return String(t || '').replace(/^\s*farber parking( at makers air)?\s*[:,]\s*/i, ''); }
+var SMS_PREFIX = 'Makers Air Valet: '; // owner 12/09: keep the Twilio-registered sender (campaign VERIFIED: "Makers Air Valet:")
+function smsHasPrefix(t){ return /^\s*(farber parking|makers air valet)\b/i.test(String(t || '')); }
+function smsStripPrefix(t){ return String(t || '').replace(/^\s*(farber parking( at makers air)?|makers air valet)\s*[:,]\s*/i, ''); }
 function smsFinalBody(text, sms){ return sms && SMS_PREFIX_ON && text && !smsHasPrefix(text) ? SMS_PREFIX + text : text; }
-// The composer counter (owner 12/09: a free text over 144 characters says it goes as 2 texts): typed / room in 1 text.
+// The composer counter (owner 12/09: a free text over 142 characters says it goes as 2 texts): typed / room in 1 text.
 function smsCountLine(typed, fin){
   var seg = smsSegmentsEstimate(fin), gsm = smsIsGsm(fin), lim = gsm ? 160 : 70, extra = fin.length - typed.length;
   return { seg: seg, text: typed.length + '/' + (lim - extra) + (seg > 1 ? ' · goes as ' + seg + ' texts' : ''),
-    title: seg > 1 ? 'Longer than one text' + (extra ? ' with "Farber Parking: "' : '') + ': it goes as ' + seg + ' texts, each one charged.' : !gsm ? 'A special character (emoji or accent) lowers the limit to 70.' : extra ? '"Farber Parking: " is added in front (' + extra + ' characters).' : '' };
+    title: seg > 1 ? 'Longer than one text' + (extra ? ' with "Makers Air Valet: "' : '') + ': it goes as ' + seg + ' texts, each one charged.' : !gsm ? 'A special character (emoji or accent) lowers the limit to 70.' : extra ? '"Farber Parking: " is added in front (' + extra + ' characters).' : '' };
 }
 // Same count as the server (templates.ts countSegments): GSM-7, where ^ { } [ ] ~ | € \ take 2 places
 // (mensagens #13: the app used to call them Unicode and showed 70 per text).
@@ -6766,8 +6766,8 @@ function onInboxDraft(passengerId){
   if (plain !== ta.value){ var s = ta.selectionStart, e = ta.selectionEnd; ta.value = plain; try { ta.setSelectionRange(s, e); } catch (x) {} }
   var c = _ibx.compose[passengerId] || (_ibx.compose[passengerId] = { id: newComposeId(), text: '' });
   if (c.text !== ta.value){ c.text = ta.value; }
-  // Counter: the final SMS (prefix included). 160 plain characters = 1 text, so with "Farber Parking: " the box holds
-  // 144 (54 with an emoji/accent) before it becomes 2 texts. It shows what the team typed against the room left.
+  // Counter: the final SMS (prefix included). 160 plain characters = 1 text, so with "Makers Air Valet: " the box holds
+  // 142 (52 with an emoji/accent) before it becomes 2 texts. It shows what the team typed against the room left.
   var sms = ibxSmsOn(), typed = ta.value.trim(), fin = smsFinalBody(typed, sms);
   var cnt = document.getElementById('ibxCount');
   if (cnt) {
@@ -6793,7 +6793,7 @@ function useQuickReply(passengerId, text){
 // network error reuses it, so the server sends at most once per draft.
 // Owner 2026-11-06: a "Welcome back…" text sent from the Inbox counts as the Welcome Back.
 function markWelcomeBackFromInbox(passengerId, text){
-  var p = paxById(passengerId); if (!p || p.welcome_back_sent_at || !/^\s*(farber parking[^:]{0,20}:\s*)?welcome back/i.test(String(text || ''))) return;
+  var p = paxById(passengerId); if (!p || p.welcome_back_sent_at || !/^\s*((farber parking|makers air valet)[^:]{0,20}:\s*)?welcome back/i.test(String(text || ''))) return;
   var nowIso = new Date().toISOString(); p.welcome_back_sent_at = nowIso;
   sbUpdate(passengerId, { welcome_back_sent_at: nowIso }).then(function(){ render(); }).catch(function(){ p.welcome_back_sent_at = null; });
 }
@@ -7067,16 +7067,16 @@ var TPL_CATS = [['RETURN', 'Return'], ['PICKUP', 'Pickup'], ['KEY', 'Key'], ['DE
 var TPL_RULES = [['ANY', 'Always'], ['IN_CUSTODY', 'Car still with us'], ['DELIVERED', 'Car delivered'], ['NOT_ASCEND_RETURN', 'Not an Ascend return'], ['KEY_WITH_GUEST', 'Passenger has the key']];
 // Suggested replies (off until the owner turns them on). Same rows as the migration seed; no name.
 var TPL_SUGGESTED = [
-  ['return_noted', 'Return noted', 'RETURN', 'Farber Parking: Thanks! Your return is noted for {return_date}. Reply here if anything changes.', ['MAKERS', 'ASCEND', 'OTHER'], 'IN_CUSTODY'],
-  ['ask_landing_time', 'Ask landing time', 'RETURN', 'Farber Parking: What time do you expect to land? We will have your car ready.', ['MAKERS', 'ASCEND', 'OTHER'], 'IN_CUSTODY'],
-  ['delay_ok', 'Delay OK', 'DELAY', 'Farber Parking: No problem, thanks for letting us know. Your car will be ready when you land.', ['MAKERS', 'ASCEND', 'OTHER'], 'IN_CUSTODY'],
-  ['car_ready_place', 'Car will be ready', 'PICKUP', 'Farber Parking: Yes, your {car} is with us and will be ready at {pickup_place} when you land.', ['MAKERS', 'ASCEND'], 'IN_CUSTODY'],
-  ['on_our_way', 'On it', 'PICKUP', 'Farber Parking: Thanks, we are on it. Your car will be ready at {pickup_place} in a few minutes.', ['MAKERS', 'ASCEND'], 'IN_CUSTODY'],
-  ['airline_makers', 'Flights: Makers Air', 'AIRLINE', 'Farber Parking: We are the valet team, not the airline. To change a Makers Air flight, please call (954) 771-0330.', ['MAKERS'], 'ANY'],
-  ['airline_other', 'Flights: other', 'AIRLINE', 'Farber Parking: We are the valet team, not the airline, so we cannot change flights. Please contact your airline.', ['ASCEND', 'OTHER'], 'ANY'],
-  ['who_is_this', 'Who is this?', 'GENERAL', 'Farber Parking: This is the valet team at FXE. Please reply with your ticket number so we can help you.', ['MAKERS', 'ASCEND', 'OTHER'], 'ANY'],
-  ['check_car', 'We will check', 'GENERAL', 'Farber Parking: We will check your car and text you back shortly.', ['MAKERS', 'ASCEND', 'OTHER'], 'IN_CUSTODY'],
-  ['call_us', 'Call us', 'GENERAL', 'Farber Parking: Please call us at {valet_phone} and we will help you right away.', ['MAKERS', 'ASCEND', 'OTHER'], 'ANY']
+  ['return_noted', 'Return noted', 'RETURN', 'Makers Air Valet: Thanks! Your return is noted for {return_date}. Reply here if anything changes.', ['MAKERS', 'ASCEND', 'OTHER'], 'IN_CUSTODY'],
+  ['ask_landing_time', 'Ask landing time', 'RETURN', 'Makers Air Valet: What time do you expect to land? We will have your car ready.', ['MAKERS', 'ASCEND', 'OTHER'], 'IN_CUSTODY'],
+  ['delay_ok', 'Delay OK', 'DELAY', 'Makers Air Valet: No problem, thanks for letting us know. Your car will be ready when you land.', ['MAKERS', 'ASCEND', 'OTHER'], 'IN_CUSTODY'],
+  ['car_ready_place', 'Car will be ready', 'PICKUP', 'Makers Air Valet: Yes, your {car} is with us and will be ready at {pickup_place} when you land.', ['MAKERS', 'ASCEND'], 'IN_CUSTODY'],
+  ['on_our_way', 'On it', 'PICKUP', 'Makers Air Valet: Thanks, we are on it. Your car will be ready at {pickup_place} in a few minutes.', ['MAKERS', 'ASCEND'], 'IN_CUSTODY'],
+  ['airline_makers', 'Flights: Makers Air', 'AIRLINE', 'Makers Air Valet: We are the valet team, not the airline. To change a Makers Air flight, please call (954) 771-0330.', ['MAKERS'], 'ANY'],
+  ['airline_other', 'Flights: other', 'AIRLINE', 'Makers Air Valet: We are the valet team, not the airline, so we cannot change flights. Please contact your airline.', ['ASCEND', 'OTHER'], 'ANY'],
+  ['who_is_this', 'Who is this?', 'GENERAL', 'Makers Air Valet: This is the valet team at FXE. Please reply with your ticket number so we can help you.', ['MAKERS', 'ASCEND', 'OTHER'], 'ANY'],
+  ['check_car', 'We will check', 'GENERAL', 'Makers Air Valet: We will check your car and text you back shortly.', ['MAKERS', 'ASCEND', 'OTHER'], 'IN_CUSTODY'],
+  ['call_us', 'Call us', 'GENERAL', 'Makers Air Valet: Please call us at {valet_phone} and we will help you right away.', ['MAKERS', 'ASCEND', 'OTHER'], 'ANY']
 ];
 var _tpl = { loaded: false, loading: false, installed: null, rows: [], sel: null, ed: null, saving: false };
 function tplCanEdit(){ return TPL_EDIT_ROLES.indexOf(_currentUserRole) >= 0 && !isTvMode(); }
@@ -7123,7 +7123,7 @@ function tplChecks(t){
   var has = function(re){ return re.test(low); };
   var ap = t.applies_to || [];
   return [
-    { ok: /^Farber Parking[:, ]/.test(b), t: 'Starts with "Farber Parking:"' },
+    { ok: /^Makers Air Valet[:, ]/.test(b), t: 'Starts with "Makers Air Valet:"' },
     { ok: smsSegmentsEstimate(w) <= 1 && w.length <= 160, t: 'One text: ' + w.length + ' of 160 characters, with the longest values' },
     { ok: smsIsGsm(w), t: 'Plain characters only (no emoji, no curly quotes)' },
     { ok: !badVar.length, t: badVar.length ? 'Unknown value {' + badVar.join('}, {') + '} (no passenger name)' : 'Only the listed values (no passenger name)' },
@@ -7131,7 +7131,7 @@ function tplChecks(t){
     { ok: !/771-?0330/.test(b) || (ap.length === 1 && ap[0] === 'MAKERS'), t: 'Makers reservations (954) 771-0330 only for Makers returns' },
     { ok: !/(lockbox|code|c[oó]digo)\s*[:#]?\s*\d{3,}/i.test(b), t: 'No lockbox or door codes' },
     { ok: !has(/\b(sale|discount|% off|offer|promo|deal|coupon|free|win|limited time|book now)\b/), t: 'No marketing words (sale, free, offer…)' },
-    { ok: !has(/(makers air valet|on behalf of makers|your flight|booking|reservation|rebook|we booked|\bseat\b)/), t: 'No airline promises (your flight, booking, seat…)' },
+    { ok: !has(/(on behalf of makers|your flight|booking|reservation|rebook|we booked|\bseat\b)/), t: 'No airline promises (your flight, booking, seat…)' },
     { ok: !has(/\b(tip|tips|gratuity|stripe|venmo|zelle|cash app)\b/), t: 'No tip requests' },
     { ok: sys || !has(/(key is on|\btire\b|under the|lockbox code|code:)/), t: sys ? 'Key location: allowed only in the built-in key replies' : 'No key location' },
     { ok: !SMS_KEY_LOC_RE.test(b) || (ap.indexOf('ASCEND') < 0 && t.context_rule !== 'KEY_WITH_GUEST'), t: 'Says where the key is: never for Ascend returns' },
@@ -7182,7 +7182,7 @@ function tplEdit(id){
 }
 function tplNew(){
   if (!_tpl.installed) return;
-  _tpl.ed = { id: null, key: '', title: '', category: 'GENERAL', body: 'Farber Parking: ', applies_to: ['MAKERS', 'ASCEND', 'OTHER'], context_rule: 'ANY', status: 'DRAFT', is_system: false, orig: null };
+  _tpl.ed = { id: null, key: '', title: '', category: 'GENERAL', body: 'Makers Air Valet: ', applies_to: ['MAKERS', 'ASCEND', 'OTHER'], context_rule: 'ANY', status: 'DRAFT', is_system: false, orig: null };
   document.getElementById('tplOv').classList.add('ed');
   tplRenderList(); tplRenderEd();
   setTimeout(function(){ var n = document.getElementById('tplTitleIn'); if (n) n.focus(); }, 50);
@@ -7192,13 +7192,13 @@ function tplRenderEd(){
   var t = _tpl.ed;
   if (!t) { box.innerHTML = '<div class="ibx-empty ibx-pick"><i class="fa-regular fa-file-lines" aria-hidden="true"></i>Pick a template</div>'; return; }
   var ro = !_tpl.installed, sysLock = !!t.is_system;
-  var rest = String(t.body || '').replace(/^Farber Parking:\s?/, '');
+  var rest = String(t.body || '').replace(/^(Farber Parking|Makers Air Valet):\s?/, '');
   box.innerHTML =
     '<div class="tpl-ed-h"><input id="tplTitleIn" class="tpl-title-in" maxlength="32" placeholder="Button label" value="' + escapeHTML(t.title || '') + '" oninput="tplField(\'title\',this.value)"' + (ro ? ' readonly' : '') + ' aria-label="Button label">' + tplStatusChip(t) + '</div>' +
     (sysLock ? '<div class="tpl-sub">Built-in reply. It can be changed by an admin and restored, never deleted.</div>' : '') +
-    (!SMS_PREFIX_ON ? '<div class="tpl-sub tpl-pfx-off"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Today quick replies go out without "Farber Parking:" (16 characters more, waiting for the owner\'s OK). Lengths and checks below count it.</div>' : '') +
+    (!SMS_PREFIX_ON ? '<div class="tpl-sub tpl-pfx-off"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Today quick replies go out without "Makers Air Valet:" (16 characters more, waiting for the owner\'s OK). Lengths and checks below count it.</div>' : '') +
     '<div class="dev-sec-t">Text</div>' +
-    '<div class="tpl-text"><span class="ibx-pfx tpl-pfx" title="Locked: every text starts with the brand"><i class="fa-solid fa-lock" aria-hidden="true"></i> Farber Parking:</span>' +
+    '<div class="tpl-text"><span class="ibx-pfx tpl-pfx" title="Locked: every text starts with the brand"><i class="fa-solid fa-lock" aria-hidden="true"></i> Makers Air Valet:</span>' +
     '<textarea id="tplBody" rows="4" maxlength="200" oninput="tplBodyIn(this)" aria-label="Template text"' + (ro ? ' readonly' : '') + '>' + escapeHTML(rest) + '</textarea>' +
     '<div class="tpl-vars">' + Object.keys(TPL_VARS).map(function(k){ return '<button type="button" class="tpl-var" onclick="tplVar(\'' + k + '\')"' + (ro ? ' disabled' : '') + '>' + escapeHTML(TPL_VAR_LABEL[k]) + '</button>'; }).join('') + '</div>' +
     '<div class="tpl-count" id="tplCount"></div></div>' +
@@ -7212,7 +7212,7 @@ function tplRenderEd(){
     '<div class="dev-sec-t">Checks</div><ul class="tpl-checks" id="tplChecks"></ul>' +
     '<div class="tpl-acts" id="tplActs"></div>' +
     '<details class="tpl-rules" open><summary>Rules for every template</summary><ol>' +
-      '<li>Every text starts with "Farber Parking:" (locked).</li>' +
+      '<li>Every text starts with "Makers Air Valet:" (locked).</li>' +
       '<li>One text: up to 160 plain characters, counted with the longest values.</li>' +
       '<li>Never the passenger\'s name, plate, full phone, amounts or lockbox codes.</li>' +
       '<li>No key location in new templates (only the 2 built-in key replies).</li>' +
@@ -7234,7 +7234,7 @@ function tplApplies(op){
 function tplBodyIn(ta){
   var plain = plainPunct(ta.value);
   if (plain !== ta.value) { var s = ta.selectionStart; ta.value = plain; try { ta.setSelectionRange(s, s); } catch(x) {} }
-  if (_tpl.ed) _tpl.ed.body = 'Farber Parking: ' + ta.value.replace(/^\s+/, '');
+  if (_tpl.ed) _tpl.ed.body = 'Makers Air Valet: ' + ta.value.replace(/^\s+/, '');
   tplRefresh();
 }
 function tplVar(k){
@@ -8246,7 +8246,7 @@ function sendGenericTextSms(id){
   }
   var gOpts={
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air Valet',
     templateKey:'GENERIC', messageType:SMS_MESSAGE_TYPES.FREEFORM,
     // Owner 12/09 (RESUMO_TDAH #2): iPhone Messages opens with the brand already typed (not for WhatsApp / international).
     body:(SMS_PREFIX_ON&&!guestPhoneIntl(r.phone))?SMS_PREFIX:'', metadata:{trigger:'Detail panel — generic Text button'}
@@ -8262,7 +8262,7 @@ function openFreeformComposeModal(r){
   _freeformPendingRecord=r;
   document.getElementById('freeformComposeMeta').innerHTML=
     '<div class="cst-meta">'+escapeHTML(r.name||'—')+'</div>'+
-    '<div class="cst-eta">Ticket: '+escapeHTML(r.ticket||'—')+' · '+escapeHTML(isAscend(r)?'Ascend':'Farber Parking, valet at FXE')+'</div>'+
+    '<div class="cst-eta">Ticket: '+escapeHTML(r.ticket||'—')+' · '+escapeHTML(isAscend(r)?'Ascend':'Makers Air Valet')+'</div>'+
     '<div style="font-size:var(--fz11,11px);color:var(--mu);margin-top:6px">This is never auto-generated — type exactly what should be sent, then Continue to review and simulate.</div>';
   var ta=document.getElementById('freeformComposeText');
   ta.value='';
@@ -8281,7 +8281,7 @@ async function continueFreeformCompose(){
   _freeformPendingRecord=null;
   await sendPassengerSms({
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air Valet',
     templateKey:'GENERIC', messageType:SMS_MESSAGE_TYPES.FREEFORM,
     body:smsFinalBody(String(body||'').trim(),true), metadata:{trigger:'Detail panel — generic Text button (freeform compose)'}
   });
@@ -8289,7 +8289,7 @@ async function continueFreeformCompose(){
 
 // ── WELCOME SMS ────────────────────────────────────────────────
 function buildWelcomeSms(r) {
-  var brand = 'Farber Parking, valet at FXE'; // one identity for every SMS (Ascend included); Twilio 11/20: start with the registered brand
+  var brand = 'Makers Air Valet'; // owner 12/09: Twilio-registered sender. One identity for every SMS (Ascend included); Twilio 11/20: start with the registered brand
   var body = brand + ': Welcome!\n\nYour vehicle has been successfully checked in.\n\nTicket #: ' + r.ticket + '\n\nPlease keep this ticket number for reference.';
   if (returnOperator(r) === 'OTHER') {
     body += '\n\nNOTE:\n\nYou informed us that you will not be returning with Makers Air.\n\nIf this information changes, please reply to this message.';
@@ -8319,7 +8319,7 @@ function sendWelcomeSms(id) {
   if (!r || !r.phone) return;
   sendPassengerSms({
     passengerId: r.id, passengerName: r.name, phone: r.phone, ticket: r.ticket,
-    vehicle: formatVehicleLine(r), brand: isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
+    vehicle: formatVehicleLine(r), brand: isAscend(r)?'Ascend':'Makers Air Valet',
     templateKey: 'WELCOME', messageType: welcomeSmsMessageType(r),
     body: buildWelcomeSms(r), metadata: {trigger:'Detail panel — Welcome button'}
   });
@@ -8330,14 +8330,14 @@ function sendWelcomeSms(id) {
 // docs/TWILIO_MIGRATION_AUDIT.md item #18).
 function buildReturnDateConfirmationSms(r){
   // v2-B: no passenger name in any SMS (owner rule 10, D97). Shorter than before.
-  return 'Farber Parking, valet at FXE: Hi! We have your '+smsCarName(r.car)+' parked with us. Can you confirm your return date? Thank you!';
+  return 'Makers Air Valet: Hi! We have your '+smsCarName(r.car)+' parked with us. Can you confirm your return date? Thank you!';
 }
 function sendReturnDateConfirmationSms(id){
   var r=data.find(function(x){return x.id===id;});
   if(!r || !r.phone) return;
   sendPassengerSms({
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air Valet',
     templateKey:'RETURN_CONFIRMATION', messageType:SMS_MESSAGE_TYPES.RETURN_CONFIRMATION,
     body:buildReturnDateConfirmationSms(r), metadata:{trigger:'Detail panel — approximate-date confirmation'}
   });
@@ -8360,7 +8360,7 @@ function getWelcomeBackEta(r){
 }
 
 function buildWelcomeBackSms(){
-  return 'Farber Parking: Welcome back!\n\nAfter clearing U.S. Customs, please remain with your pilots and return to Makers Air at Hangar 19, where your vehicle will be ready and waiting for you.\n\nPlease do not exit through the U.S. Customs terminal, as transportation back to Makers Air is not available from that location.\n\nWe hope you had a wonderful trip. We look forward to welcoming you back.';
+  return 'Makers Air Valet: Welcome back!\n\nAfter clearing U.S. Customs, please remain with your pilots and return to Makers Air at Hangar 19, where your vehicle will be ready and waiting for you.\n\nPlease do not exit through the U.S. Customs terminal, as transportation back to Makers Air is not available from that location.\n\nWe hope you had a wonderful trip. We look forward to welcoming you back.';
 }
 
 function welcomeBackButtonHtml(r){
@@ -8400,7 +8400,7 @@ async function sendWelcomeBackSms(id){
   var smsBody = isCustomsDest ? buildCustomsWelcomeSms(r) : buildWelcomeBackSms();
   var sendOpts = {
     passengerId: r.id, passengerName: r.name, phone: r.phone, ticket: r.ticket,
-    vehicle: formatVehicleLine(r), brand: 'Farber Parking, valet at FXE',
+    vehicle: formatVehicleLine(r), brand: 'Makers Air Valet',
     templateKey: isCustomsDest ? 'CUSTOMS_EXCEPTION' : 'HANGAR19_WELCOME_BACK',
     messageType: isCustomsDest ? SMS_MESSAGE_TYPES.CUSTOMS_WELCOME_MAKERS : SMS_MESSAGE_TYPES.HANGAR19_WELCOME_BACK,
     body: smsBody, metadata: {trigger:'Dashboard — Welcome Back button'}
@@ -8489,18 +8489,18 @@ function fmtSentTimestamp(iso){
 //   contacts the valet team on arrival for the key.
 function buildCustomsWelcomeSms(r){
   if(returnOperator(r)==='ASCEND'){
-    return 'Farber Parking: Welcome back! Your vehicle is ready at Customs. An Ascend team member will personally hand you your key when you arrive.';
+    return 'Makers Air Valet: Welcome back! Your vehicle is ready at Customs. An Ascend team member will personally hand you your key when you arrive.';
   }
   // Owner 2026-11-12: a car already delivered at Customs is parked there with the key on the front tire,
   // driver's side (always the same place).
   if(r&&r.status==='DELIVERED'&&r.delivery_type==='CUSTOMS'){
-    return 'Farber Parking: Welcome back! Your car is parked at U.S. Customs. The key is on the front tire, driver\'s side. Questions? Reply here or call (954) 352-1010.';  // same as server VEHICLE_READY CUSTOMS_LEFT
+    return 'Makers Air Valet: Welcome back! Your car is parked at U.S. Customs. The key is on the front tire, driver\'s side. Questions? Reply here or call (954) 352-1010.';  // same as server VEHICLE_READY CUSTOMS_LEFT
   }
-  return 'Farber Parking: Welcome back! As arranged, your vehicle will be at Customs. When you arrive, reply here or call (954) 352-1010 for your key.';
+  return 'Makers Air Valet: Welcome back! As arranged, your vehicle will be at Customs. When you arrive, reply here or call (954) 352-1010 for your key.';
 }
 function buildCustomsGratuitySms(r){
   // Already over 160 on origin/main: short prefix so it never grows (round 2, B9). Still starts with the registered brand.
-  var brand='Farber Parking';
+  var brand='Makers Air Valet';
   return brand+': Thank you for choosing us.\n\nWe appreciate your business.\n\nIf we exceeded your expectations, here is our discretionary valet team gratuity link:\n\nhttps://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00';
 }
 
@@ -8682,7 +8682,7 @@ async function sendCustomsWelcomeSms(id){
   var smsBody=buildCustomsWelcomeSms(r);
   var sendOpts={
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air Valet',
     templateKey:returnOperator(r)==='ASCEND'?'CUSTOMS_WELCOME':'CUSTOMS_EXCEPTION',
     messageType:returnOperator(r)==='ASCEND'?SMS_MESSAGE_TYPES.CUSTOMS_WELCOME_ASCEND:SMS_MESSAGE_TYPES.CUSTOMS_WELCOME_MAKERS,
     body:smsBody, metadata:{trigger:'Customs Communication modal — Send Welcome Back'}
@@ -8745,7 +8745,7 @@ async function sendCustomsGratuitySms(id){
   var viaServer=smsRouteFor(r.id)==='server';
   var sendOpts={
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air Valet',
     templateKey:viaServer?'TIP_NO':'CUSTOMS_GRATUITY', messageType:viaServer?SMS_MESSAGE_TYPES.TIP_NO:SMS_MESSAGE_TYPES.CUSTOMS_GRATUITY,
     body:smsBody, metadata:{trigger:'Customs Communication modal — Send Gratuity'}
   };
@@ -9089,7 +9089,7 @@ async function saveEntry(sendSms, printMode, opts){
         var smsBody=buildWelcomeSms(welcomeRec);
         openNewEntrySmsPreview({
           passengerId:_newId, passengerName:nameUpper, phone:phoneFull, ticket:ticket,
-          vehicle:formatVehicleLine({car:carVal,color:colorVal}), brand:isAscend(welcomeRec)?'Ascend':'Farber Parking, valet at FXE',
+          vehicle:formatVehicleLine({car:carVal,color:colorVal}), brand:isAscend(welcomeRec)?'Ascend':'Makers Air Valet',
           templateKey:'WELCOME', messageType:welcomeSmsMessageType(welcomeRec),
           body:smsBody, consent:_smsConsent, metadata:{trigger:'Check-in — Save + Review SMS / Save + Print + Review SMS'}
         });
@@ -9476,7 +9476,7 @@ function ci2DraftBoot(){
 }
 
 function ci2Html(){
-  var legal = '“Can we text you about your vehicle at this number? AirValet by Farber Parking, the car valet company (not the airline), will send check-in, return-date, pickup and delivery updates, and reply when you text us. Message frequency varies. Msg &amp; data rates may apply. Reply HELP for help or STOP to opt out. Consent is not a condition of service. Terms and Privacy: airvalet.farberos.com/terms.html.”';
+  var legal = '“Can we text you about your vehicle at this number? Makers Air Valet, operated by Farber Parking, will send check-in, return-date, pickup and delivery updates, and reply when you text us. Message frequency varies. Msg &amp; data rates may apply. Reply HELP for help or STOP to opt out. Consent is not a condition of service. Terms and Privacy: airvalet.farberos.com/terms.html.”';
   return ''
   + '<div class="ci2">'
   + '<div class="ci2-card" id="ci2Step">'
@@ -11046,7 +11046,7 @@ async function sendUpdatedPickupMessage(id){
   var body=pk==='HANGAR_19'?buildWelcomeBackSms():buildCustomsWelcomeSms(r);
   var res=await sendPassengerSms({
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:'Farber Parking, valet at FXE',
+    vehicle:formatVehicleLine(r), brand:'Makers Air Valet',
     templateKey:pk==='HANGAR_19'?'HANGAR19_WELCOME_BACK':(returnOperator(r)==='ASCEND'?'CUSTOMS_WELCOME':'CUSTOMS_EXCEPTION'),
     messageType:pk==='HANGAR_19'?SMS_MESSAGE_TYPES.HANGAR19_WELCOME_BACK:SMS_MESSAGE_TYPES.CUSTOMS_WELCOME_MAKERS,
     body:body, metadata:{trigger:'Needs Review — updated pickup message'}
@@ -11522,7 +11522,7 @@ async function waFillText(r){
   try{
     var rows=await smsApi('/rest/v1/airvalet_sms_messages?select=body&passenger_id=eq.'+r.id+'&direction=eq.outbound&message_type=eq.REPLY&order=created_at.desc&limit=1');
     var body=rows&&rows[0]&&rows[0].body; if(!body) return;
-    body=String(body).replace(/^Farber Parking(,? (?:valet )?at [^:]+)?:\s*/,'Hi! This is AirValet by Farber Parking. ');
+    body=String(body).replace(/^(?:Farber Parking(,? (?:valet )?at [^:]+)?|Makers Air Valet):\s*/,'Hi! This is AirValet by Farber Parking. ');
     var a=document.getElementById('dxWa'); if(a && a.tagName==='A' && !smsTextBlock(r)) a.href=waLink(r,body);
   }catch(e){}
 }
@@ -13216,7 +13216,7 @@ function customsPhotoPrompt(r){
 // ── TIP STATUS SMS (Normal / Lockbox deliveries only) ───────────
 function buildTipSms(r, tipReceived){
   // Already over 160 on origin/main: short prefix so it never grows (round 2, B9). Still starts with the registered brand.
-  var brand = 'Farber Parking';
+  var brand = 'Makers Air Valet';
   if(tipReceived){
     return brand+': Your vehicle has been delivered. Thank you for choosing us. We truly appreciate your business and your generosity. It was our pleasure assisting you, and we look forward to welcoming you again on your next trip. Have a wonderful day!';
   }
@@ -13232,7 +13232,7 @@ function openTipSms(id, tipReceived){
   }
   var tipOpts={
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air Valet',
     templateKey:tipReceived?'TIP_YES':'TIP_NO',
     messageType:tipReceived?SMS_MESSAGE_TYPES.TIP_YES:SMS_MESSAGE_TYPES.TIP_NO,
     body:buildTipSms(r,tipReceived), metadata:{trigger:'Post-delivery tip SMS (Normal/Lockbox only)'}
@@ -16406,14 +16406,14 @@ function renderTasks() {
 // Extracted from an inline sms: href (Fase 1 — docs/TWILIO_MIGRATION_AUDIT.md
 // item #22). Text is byte-identical to what was previously assembled inline.
 function buildTaskConfirmationSms(){
-  return 'Farber Parking, valet at FXE: Hi! Please confirm your return date so we can update our records. Let us know when you plan to return. Thank you!';
+  return 'Makers Air Valet: Hi! Please confirm your return date so we can update our records. Let us know when you plan to return. Thank you!';
 }
 async function sendTaskConfirmationSms(id){
   var r=data.find(function(x){return x.id===id;});
   if(!r || !r.phone) return;
   var result=await sendPassengerSms({
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
-    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
+    vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Makers Air Valet',
     templateKey:'TASK_CONFIRMATION', messageType:SMS_MESSAGE_TYPES.TASK_CONFIRMATION,
     body:buildTaskConfirmationSms(), metadata:{trigger:'Tasks tab — Send Text'}
   });

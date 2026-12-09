@@ -24,24 +24,24 @@ vm.runInContext(between('// PROPOSAL (juridico, D98)', 'function onInboxDraft(')
 vm.runInContext(between('function smsIsGsm(', '\n', html.indexOf('function smsIsGsm(') - 1), sms);
 vm.runInContext(between('var QR_BUILTIN = [', 'var QR_ICON'), sms);
 
-test('#2 "Farber Parking: " goes in front of quick replies and free text, all 4 replies stay 1 text', () => {
+test('#2 "Makers Air Valet: " goes in front of quick replies and free text, all 4 replies stay 1 text', () => {
   assert.equal(sms.SMS_PREFIX_ON, true);
   for (const q of sms.QR_BUILTIN) {
     const fin = sms.smsFinalBody(q.text, true);
-    assert.ok(fin.startsWith('Farber Parking: '), q.key);
+    assert.ok(fin.startsWith('Makers Air Valet: '), q.key);
     assert.equal(sms.smsSegmentsEstimate(fin), 1, q.key);
   }
 });
 
-test('#2 counter: 144 typed = 1 text; 145 says it goes as 2 texts (prefix counted)', () => {
-  const t144 = 'a'.repeat(144), t145 = 'a'.repeat(145);
+test('#2 counter: 142 typed = 1 text; 143 says it goes as 2 texts (prefix counted)', () => {
+  const t144 = 'a'.repeat(142), t145 = 'a'.repeat(143);
   const c1 = sms.smsCountLine(t144, sms.smsFinalBody(t144, true));
-  assert.equal(c1.seg, 1); assert.equal(c1.text, '144/144');
+  assert.equal(c1.seg, 1); assert.equal(c1.text, '142/142');
   const c2 = sms.smsCountLine(t145, sms.smsFinalBody(t145, true));
-  assert.equal(c2.seg, 2); assert.match(c2.text, /^145\/144 · goes as 2 texts$/);
+  assert.equal(c2.seg, 2); assert.match(c2.text, /^143\/142 · goes as 2 texts$/);
   // chat (no SMS): no prefix, room is the plain 160
   const c3 = sms.smsCountLine(t145, sms.smsFinalBody(t145, false));
-  assert.equal(c3.seg, 1); assert.equal(c3.text, '145/160');
+  assert.equal(c3.seg, 1); assert.equal(c3.text, '143/160');
   // the box leaves room for the prefix under the server's 480
   assert.ok(html.includes("maxlength=\"' + (SMS_PREFIX_ON ? 480 - SMS_PREFIX.length : 480) + '\""));
 });
@@ -112,10 +112,10 @@ test('#10 Tasks and the old Report have no visible entry; pages, functions and d
 });
 
 // ── #11 version ──
-test('#11 v276 once, in the service worker and in the side menu', () => {
-  assert.equal((sw.match(/var CACHE_VERSION = '([^']+)'/) || [])[1], 'v276');
-  assert.match(sw, /\/\/ v276: /);
-  assert.ok(html.includes('<div class="sb-version" id="sbVersion">AirValet v276</div>'));
+test('#11 v277 once, in the service worker and in the side menu', () => {
+  assert.equal((sw.match(/var CACHE_VERSION = '([^']+)'/) || [])[1], 'v277');
+  assert.match(sw, /\/\/ v277: /);
+  assert.ok(html.includes('<div class="sb-version" id="sbVersion">AirValet v277</div>'));
 });
 
 // ── #8 family phase 1 ──
