@@ -111,8 +111,9 @@
   <div class="tab on" data-t="day" data-title="Cars"><i class="fa-solid fa-car" aria-hidden="true"></i><span>Cars</span><span class="tbadge red" id="bday">!</span></div>
   <div class="tab" data-t="hangars" data-action="1" onclick="hgOpen()"><i class="fa-solid fa-warehouse"></i><span>Cars by Hangar</span></div>
   <div class="tab" data-t="makers" data-action="1" onclick="mfOpen()"><i class="fa-solid fa-plane-arrival"></i><span>Makers Flights</span></div>
-  <!-- v2-A (PLAN "já decidido"): Tasks leaves the menu; it shows here only while there is a pending confirmation
-       (red count), and Debug always has "Open Tasks". Same tab, same role rules. -->
+  <!-- Owner 2026-12-09 (RESUMO_TDAH #13 → "vamos fazer"): Tasks left the menu and the screens (no entry anywhere; CSS
+       .tab-tasks). The pane, renderTasks() and the data stay. An approximate date is confirmed on the car card
+       ("Send confirmation" + the date), as before. -->
   <div class="tab tab-tasks" data-t="tasks"><i class="fa-solid fa-square-check"></i><span>Tasks</span><span class="tbadge red" id="btasks">0</span></div>
   <div class="tab" data-t="messages" onclick="renderMessagesWorkspace();loadReturnReviews();if(isServerSms())loadInbox()"><i class="fa-solid fa-message"></i><span>Messages</span><span id="rrTabBadge" class="rr-tab-badge" style="display:none">0</span></div>
   <div class="tab" data-t="tvmode" onclick="window.open(location.pathname+'?mode=tv','_blank')"><i class="fa-solid fa-tv"></i><span>TV Mode</span></div>
@@ -132,7 +133,7 @@
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v269</div>
+  <div class="sb-version" id="sbVersion">AirValet v270</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -1184,10 +1185,6 @@
       <div class="v2-row-txt"><b>This iPad prints the pilot slips</b><small>8 AM (today) and 2 PM (tomorrow), on the hangar Wi-Fi. Turn on only on the iPad next to the hangar printer.</small></div>
       <button type="button" role="switch" class="v2-switch" id="slipDevSw" aria-checked="false" aria-label="This iPad prints the pilot slips" onclick="slipDeviceSet(this.getAttribute('aria-checked')!=='true')"></button>
     </div>
-    <div class="v2-row">
-      <div class="v2-row-txt"><b>Tasks</b><small>Approximate return dates to confirm. In the menu only while one is pending.</small></div>
-      <button type="button" class="epson-btn epson-btn-navy" onclick="navOpenTasks()">Open Tasks</button>
-    </div>
   </div>
 
   <!-- Check-in v2 switch for THIS device only (same as opening ?checkin=v2;
@@ -1436,14 +1433,10 @@ https://buy.stripe.com/8x214mccK0uh9TjgIM6Vq00</div>
     </div>
   </div>
 
-  <!-- v2-D: the old Report left the menu (Reports replaces it); one tap away here until the owner approves removing it.
-       Shown only to the roles that had it (ADMIN, IPAD_OPS, MANAGER). -->
-  <div id="rpOldDebugCard" class="epson-card" style="margin-top:16px;" hidden>
-    <div class="epson-card-title"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Old Report</div>
-    <div class="epson-card-sub">Passenger lists (Tomorrow, No Date, Overdue), monthly Operations PDF and contacts export. Replaced by Reports in the menu.</div>
-    <div class="epson-btn-row" style="margin-top:12px;">
-      <button onclick="rpOpenOld()" class="epson-btn epson-btn-navy"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Open Old Report</button>
-    </div>
+  <!-- Owner 2026-12-09: the old Report left the menu and Reports. One quiet line here, ADMIN only (rpCanOld). The page,
+       its functions and its data stay. -->
+  <div id="rpOldDebugCard" class="dbg-quiet" hidden>
+    <button type="button" class="dbg-quiet-lnk" onclick="rpOpenOld()"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Old Report <small>lists, monthly Operations PDF, contacts export</small></button>
   </div>
 </div>
 
@@ -6702,7 +6695,7 @@ function renderThread(passengerId, keepComposer){
       '<div class="ibx-sugg" id="ibxSugg"' + (draft ? ' hidden' : '') + '>' + qrChipsHtml(passengerId) + '</div>' +
       '<div class="ibx-comp-main"><button type="button" class="ibx-qr" onclick="qrOpen(' + passengerId + ')" aria-label="Quick replies" title="Quick replies"><i class="fa-solid fa-bolt" aria-hidden="true"></i></button>' +
       '<div class="ibx-field">' + (SMS_PREFIX_ON ? '<span class="ibx-pfx" id="ibxPfx"' + (chat ? ' hidden' : '') + ' title="Every text starts with the brand (locked)"><i class="fa-solid fa-lock" aria-hidden="true"></i> Farber Parking:</span>' : '') +
-      '<textarea id="ibxText" rows="1" maxlength="480" placeholder="' + (chat ? 'Valet pass chat' : 'Text message') + '" aria-label="Message" oninput="onInboxDraft(' + passengerId + ')">' + escapeHTML(draft) + '</textarea></div>' +
+      '<textarea id="ibxText" rows="1" maxlength="' + (SMS_PREFIX_ON ? 480 - SMS_PREFIX.length : 480) + '" placeholder="' + (chat ? 'Valet pass chat' : 'Text message') + '" aria-label="Message" oninput="onInboxDraft(' + passengerId + ')">' + escapeHTML(draft) + '</textarea></div>' +
       '<button type="button" class="ibx-send" id="ibxSendBtn" aria-label="Send" onclick="sendInboxReply(' + passengerId + ')"' + (_ibx.sending ? ' disabled' : '') + '>' + (_ibx.sending ? '…' : '<i class="fa-solid fa-arrow-up" aria-hidden="true"></i>') + '</button></div>' +
       '<div class="ibx-comp-row">' +
       (smsOff ? '<span class="ibx-mode-only">' + (intl ? 'Valet pass chat only · international number' : 'Valet pass chat only · ' + escapeHTML(blk.label)) + '</span><input type="checkbox" id="ibxAlsoSms" hidden disabled>'
@@ -6731,13 +6724,20 @@ function ibxMode(passengerId, sms){
   onInboxDraft(passengerId);
 }
 function ibxSmsOn(){ var cb = document.getElementById('ibxAlsoSms'); return !!(cb && cb.checked && !cb.disabled); }
-// PROPOSAL (juridico, D98), OFF until the owner says yes: free text and quick replies sent as SMS start with
-// "Farber Parking: " (locked, counted in the 160). Chat replies never get it. Flip SMS_PREFIX_ON to turn it on.
-var SMS_PREFIX_ON = false;
+// PROPOSAL (juridico, D98), approved by the owner 2026-12-09 (RESUMO_TDAH #2): free text and quick replies sent as SMS start
+// with "Farber Parking: " (locked, counted in the 160, so a free text over 144 characters goes as 2 texts and the counter says so).
+// Chat replies never get it. false = texts go out without the prefix (as before 12/09).
+var SMS_PREFIX_ON = true;
 var SMS_PREFIX = 'Farber Parking: ';
 function smsHasPrefix(t){ return /^\s*farber parking\b/i.test(String(t || '')); }
 function smsStripPrefix(t){ return String(t || '').replace(/^\s*farber parking( at makers air)?\s*[:,]\s*/i, ''); }
 function smsFinalBody(text, sms){ return sms && SMS_PREFIX_ON && text && !smsHasPrefix(text) ? SMS_PREFIX + text : text; }
+// The composer counter (owner 12/09: a free text over 144 characters says it goes as 2 texts): typed / room in 1 text.
+function smsCountLine(typed, fin){
+  var seg = smsSegmentsEstimate(fin), gsm = smsIsGsm(fin), lim = gsm ? 160 : 70, extra = fin.length - typed.length;
+  return { seg: seg, text: typed.length + '/' + (lim - extra) + (seg > 1 ? ' · goes as ' + seg + ' texts' : ''),
+    title: seg > 1 ? 'Longer than one text' + (extra ? ' with "Farber Parking: "' : '') + ': it goes as ' + seg + ' texts, each one charged.' : !gsm ? 'A special character (emoji or accent) lowers the limit to 70.' : extra ? '"Farber Parking: " is added in front (' + extra + ' characters).' : '' };
+}
 // Same count as the server (templates.ts countSegments): GSM-7, where ^ { } [ ] ~ | € \ take 2 places
 // (mensagens #13: the app used to call them Unicode and showed 70 per text).
 var SMS_GSM_RE = /^[A-Za-z0-9 \r\n@£$¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-.\/:;<=>?¡ÄÖÑÜ§¿äöñüà^{}\[\]~|€\\]*$/;
@@ -6760,16 +6760,15 @@ function onInboxDraft(passengerId){
   if (plain !== ta.value){ var s = ta.selectionStart, e = ta.selectionEnd; ta.value = plain; try { ta.setSelectionRange(s, e); } catch (x) {} }
   var c = _ibx.compose[passengerId] || (_ibx.compose[passengerId] = { id: newComposeId(), text: '' });
   if (c.text !== ta.value){ c.text = ta.value; }
-  // Counter: the final SMS (prefix included when that proposal is on). 160 plain characters = 1 text.
-  var sms = ibxSmsOn(), fin = smsFinalBody(ta.value.trim(), sms);
+  // Counter: the final SMS (prefix included). 160 plain characters = 1 text, so with "Farber Parking: " the box holds
+  // 144 (54 with an emoji/accent) before it becomes 2 texts. It shows what the team typed against the room left.
+  var sms = ibxSmsOn(), typed = ta.value.trim(), fin = smsFinalBody(typed, sms);
   var cnt = document.getElementById('ibxCount');
   if (cnt) {
     if (!sms || !fin) { cnt.textContent = ''; cnt.className = 'ibx-count'; cnt.title = ''; }
     else {
-      var seg = smsSegmentsEstimate(fin), gsm = smsIsGsm(fin), lim = gsm ? 160 : 70;
-      cnt.textContent = fin.length + '/' + lim + (seg > 1 ? ' · ' + seg + ' texts' : '');
-      cnt.className = 'ibx-count' + (seg > 1 ? ' warn' : '');
-      cnt.title = seg > 1 ? 'Longer than one text: it goes as ' + seg + ' texts, each one charged.' : !gsm ? 'A special character (emoji or accent) lowers the limit to 70.' : '';
+      var c2 = smsCountLine(typed, fin);
+      cnt.textContent = c2.text; cnt.className = 'ibx-count' + (c2.seg > 1 ? ' warn' : ''); cnt.title = c2.title;
     }
   }
   var sg = document.getElementById('ibxSugg'); if (sg) sg.hidden = !!ta.value || !sg.innerHTML;
@@ -6779,7 +6778,7 @@ function onInboxDraft(passengerId){
 function useQuickReply(passengerId, text){
   var ta = document.getElementById('ibxText'); if (!ta || !text) return;
   // The box holds the words only: the locked prefix (when on) is added on send; chat never gets it.
-  ta.value = smsStripPrefix(text); // from the templates table too: the prefix waits for SMS_PREFIX_ON (owner's OK)
+  ta.value = smsStripPrefix(text); // from the templates table too: the locked prefix is added on send (SMS_PREFIX_ON)
   onInboxDraft(passengerId); ta.focus();
   try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch(e) {}
 }
@@ -8243,7 +8242,8 @@ function sendGenericTextSms(id){
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
     vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
     templateKey:'GENERIC', messageType:SMS_MESSAGE_TYPES.FREEFORM,
-    body:'', metadata:{trigger:'Detail panel — generic Text button'}
+    // Owner 12/09 (RESUMO_TDAH #2): iPhone Messages opens with the brand already typed (not for WhatsApp / international).
+    body:(SMS_PREFIX_ON&&!guestPhoneIntl(r.phone))?SMS_PREFIX:'', metadata:{trigger:'Detail panel — generic Text button'}
   };
   // International guest, car still with us (owner 2026-11-22: "Text guest" opened a blank message):
   // the chooser offers the welcome + valet pass link first, a blank message second.
@@ -8277,7 +8277,7 @@ async function continueFreeformCompose(){
     passengerId:r.id, passengerName:r.name, phone:r.phone, ticket:r.ticket,
     vehicle:formatVehicleLine(r), brand:isAscend(r)?'Ascend':'Farber Parking, valet at FXE',
     templateKey:'GENERIC', messageType:SMS_MESSAGE_TYPES.FREEFORM,
-    body:body, metadata:{trigger:'Detail panel — generic Text button (freeform compose)'}
+    body:smsFinalBody(String(body||'').trim(),true), metadata:{trigger:'Detail panel — generic Text button (freeform compose)'}
   });
 }
 
@@ -13994,7 +13994,7 @@ async function confirmPrintUpdatedKeyCopy(id){
 // with the save (return=representation) goes straight into the list, and the light refresh (the 30 s one) runs
 // a moment later in the background for anything a database trigger changed. The full table still comes with the
 // Refresh button, when the app opens and every 10 min (HISTORICO D132). SAVE_LIGHT=false = the old behavior.
-var SAVE_LIGHT = false; // HISTORICO D133: off until the owner approves (light save measured 5.3 s → 0.5 s on a slow network).
+var SAVE_LIGHT = true; // Owner 2026-12-09 (RESUMO_TDAH #1: "vamos fazer"): ON, replaces HISTORICO D133. Measured 5.3 s → 0.5 s on a slow network. false = the old full reload after every save.
 function liveApplyRows(rows){
   if(!Array.isArray(rows)) rows = rows ? [rows] : [];
   var L = _liveData, n = 0;
@@ -14270,7 +14270,8 @@ function showApp() {
 function restoreLastTab(){
   try {
     var last = JSON.parse(localStorage.getItem('airvalet_last_tab') || 'null');
-    if(!last || !last.t || last.t === 'day' || last.t === 'tvmode' || !(Date.now() - last.at < 12 * 3600 * 1000)) return;
+    // Tasks and the old Report have no entry any more (owner 12/09): never reopened from here.
+    if(!last || !last.t || last.t === 'day' || last.t === 'tvmode' || last.t === 'tasks' || last.t === 'report' || !(Date.now() - last.at < 12 * 3600 * 1000)) return;
     var tab = document.querySelector('.tab[data-t="' + last.t + '"]');
     if(!tab || tab.style.display === 'none' || tab.hasAttribute('data-action') || !document.getElementById('pane-' + last.t)) return;
     tab.click();
@@ -14510,7 +14511,9 @@ var TAB_VISIBILITY_BY_ROLE = {
   // closingreport: the daily closing is done on the operation phones (owner
   // 2026-10-25 emergency, hotfix main 14e191d); server RLS allows IPHONE_OPS
   // on daily_closing_reports. debug: owner 2026-10-26 (same Debug tab IPAD_OPS has).
-  IPHONE_OPS: ['all','guests','day','hangars','makers','tasks','messages','device','tvmode','closingreport','debug'],
+  // reports: owner 2026-12-09 (RESUMO_TDAH #5) — the team iPhone sees Reports (day/week/month, tips included); the
+  // old Report stays out (it was never on the iPhone).
+  IPHONE_OPS: ['all','guests','day','hangars','makers','tasks','messages','device','tvmode','closingreport','reports','debug'],
   MANAGER:    ['all','guests','day','hangars','makers','tasks','messages','device','tvmode','closingreport','report','logs'],
   TV_ONLY:    []
 };
@@ -18914,8 +18917,9 @@ async function crSaveImage(){
 // Closing photo / Leaving Tomorrow PDF). The Closing itself (form, photo, WhatsApp) is untouched.
 // The old Report stays (menu item hidden, opened from Debug or from here) until the owner approves removing it.
 
-// Reports is shown to exactly the roles that had the old Report (ADMIN, IPAD_OPS, MANAGER; areas_reports §3).
-// IPHONE_OPS still closes the day in Closing Report (D123); it gets Reports only if the owner says so.
+// Reports is shown to the roles that had the old Report (ADMIN, IPAD_OPS, MANAGER; areas_reports §3) and, since the
+// owner's OK of 2026-12-09 (RESUMO_TDAH #4/#5), to IPHONE_OPS too (listed in TAB_VISIBILITY_BY_ROLE). Every role with
+// Reports sees the same numbers, tips of the week and the month included. IPHONE_OPS still closes the day (D123).
 (function(){
   if (typeof TAB_VISIBILITY_BY_ROLE === 'undefined') return;
   Object.keys(TAB_VISIBILITY_BY_ROLE).forEach(function(r){
@@ -19166,7 +19170,9 @@ function rpKpi(label, value, sub, hero, cls){
 }
 function rpRow(l, v, cls){ return '<div class="rp-kv' + (cls ? ' ' + cls : '') + '"><span>' + l + '</span><b>' + v + '</b></div>'; }
 function rpCanClose(){ var l = (typeof TAB_VISIBILITY_BY_ROLE !== 'undefined' && TAB_VISIBILITY_BY_ROLE[_currentUserRole]) || []; return l.indexOf('closingreport') !== -1; }
-function rpCanOld(){ var l = (typeof TAB_VISIBILITY_BY_ROLE !== 'undefined' && TAB_VISIBILITY_BY_ROLE[_currentUserRole]) || []; return l.indexOf('report') !== -1; }
+// Owner 2026-12-09 (RESUMO_TDAH #13 → "vamos fazer"): the old Report left the menu and Reports; one quiet line in Debug, ADMIN only.
+// The page, its functions and its data stay (nothing deleted).
+function rpCanOld(){ var l = (typeof TAB_VISIBILITY_BY_ROLE !== 'undefined' && TAB_VISIBILITY_BY_ROLE[_currentUserRole]) || []; return _currentUserRole === 'ADMIN' && l.indexOf('report') !== -1; }
 function rpDayScreen(m){
   var f = m.f;
   if (!f) {
@@ -19267,7 +19273,7 @@ function rpPaint(){
   else if (m) { body.innerHTML = m.view === 'day' ? rpDayScreen(m) : rpPeriodScreen(m); rpFitText(body.querySelectorAll('.rp-kpi b'), 16); }
   var hw = document.getElementById('rpHistoryWrap');
   if (hw) { hw.hidden = _rp.view !== 'day' || _rp.history == null; var hl = document.getElementById('rpHistory'); if (hl && !hw.hidden) hl.innerHTML = rpHistoryHTML(); }
-  var old = document.getElementById('rpOldRow'); if (old) old.hidden = !rpCanOld();
+  var old = document.getElementById('rpOldRow'); if (old) old.hidden = true;   // owner 12/09: only from Debug (ADMIN)
 }
 
 // ── PDF document (Letter, 816 × 1056 px pages; hex colors only, html2canvas does not read CSS variables) ──
