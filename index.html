@@ -5845,7 +5845,7 @@ function shareChooser(options){
 async function shareWelcome(key){
   var o = _shareLog[key], ov = document.getElementById('shareOv'); if (!o || !ov) return;
   var btn = ov.querySelector('.share-wel'), st = ov.querySelector('.share-wel-s');
-  if (!confirm('Send the welcome with a new valet pass link to ' + (o.passengerName || 'the passenger') + '? If a link was sent before, that old link stops opening.')) return;
+  if (!confirm('Send the welcome with a new valet pass link to ' + (o.passengerName || 'the passenger') + '?' + passOldLinkNote())) return;
   btn.disabled = true; btn.textContent = 'Creating the link…';
   var s = await passShareLink(o.welcomePid);
   ov = document.getElementById('shareOv'); if (!ov || !ov.contains(btn)) return;
@@ -5878,14 +5878,14 @@ function passShareErrorText(code){
 async function vpShareLink(pid){
   var r = paxById(pid); if (!r) return;
   var blk = smsTextBlock(r); if (blk) { smsBlockOpen(r, blk); return; }
-  if (!confirm('Create the valet pass link to send to ' + r.name + '? If a link was sent before, that old link stops opening.')) return;
+  if (!confirm('Create the valet pass link to send to ' + r.name + '?' + passOldLinkNote())) return;
   var box = document.getElementById('vpShare'); if (box) { box.dataset.pid = String(pid); box.innerHTML = '<span class="vps-s">Creating the link…</span>'; }
   var s = await passShareLink(pid);
   box = document.getElementById('vpShare'); if (!box || box.dataset.pid !== String(pid)) return;   // another ticket is open now
   if (!s.ok) { box.innerHTML = '<span class="vps-s" style="color:var(--red)">' + escapeHTML(passShareErrorText(s.code)) + '</span>'; return; }
   var key = 'p' + pid + '_' + Date.now();
   _shareLog[key] = { passengerId: pid, passengerName: r.name, phone: r.phone, ticket: r.ticket, templateKey: 'WELCOME', messageType: 'CHECK_IN', body: s.body };
-  box.innerHTML = '<span class="vps-s">New link ready (the old one no longer opens). Send it:</span>' + shareLinksHtml(r.phone, s.body, key);
+  box.innerHTML = '<span class="vps-s">New link ready' + (SRV_ON.keep_links ? '' : ' (the old one no longer opens)') + '. Send it:</span>' + shareLinksHtml(r.phone, s.body, key);
 }
 
 // Codes where the server guarantees no text was sent AND iPhone texting is
@@ -6487,7 +6487,7 @@ function renderSmsAlerts(){
 async function alertSendFromIphone(messageId, pid){
   var r = paxById(pid); if (!r) { showMsg('Passenger not found on this device — refresh.', true); return; }
   var blk = smsTextBlock(r); if (blk) { smsBlockOpen(r, blk); return; }
-  if (!confirm('Send the valet pass to ' + r.name + ' from this iPhone? A new link is created (an old link stops opening).')) return;
+  if (!confirm('Send the valet pass to ' + r.name + ' from this iPhone? A new link is created.' + passOldLinkNote())) return;
   var s = await passShareLink(pid, true, r.status === 'DELIVERED');
   if (!s.ok) { showMsg(passShareErrorText(s.code), true); return; }
   var o = sendNativeSms({ passengerId: pid, passengerName: r.name, phone: r.phone, ticket: r.ticket, templateKey: 'WELCOME',
@@ -9301,7 +9301,9 @@ function ci2Close(){
 var _mkNames = { at: 0, list: [], busy: false, v2: null, ver: '' };
 // v279 (critic 8): server features that need a migration not yet applied in prod. false = the app never calls them
 // (no red 404 in the console). Flip to true in the version that ships right after the migration is applied.
-var SRV_ON = { names_v2: false /* 20261172 */, travelers: false /* 20261173 */, sms_decline: false /* 20261171 */ };
+var SRV_ON = { names_v2: false /* 20261172 */, travelers: false /* 20261173 */, sms_decline: false /* 20261171 */, keep_links: false /* 20261177: a new pass link no longer kills the old one */ };
+// The note shown before a new pass link is made (owner 12/09: option 1, old links keep working once 20261177 is applied).
+function passOldLinkNote(){ return SRV_ON.keep_links ? ' Links sent before keep working.' : ' If a link was sent before, that old link stops opening.'; }
 var MK_NAMES_TTL = 2 * 60000;
 function mkNamesLoad(force){
   if (_mkNames.busy || (!force && Date.now() - _mkNames.at < MK_NAMES_TTL) || isTvMode() || navigator.onLine === false) return;
