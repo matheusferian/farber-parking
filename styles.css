@@ -4882,3 +4882,14 @@ html.is-ipad body{color-scheme:light}
 html.is-ipad body:not(.tv-active) header{height:calc(72px + env(safe-area-inset-top,0px));padding-top:calc(16px + env(safe-area-inset-top,0px))}
 /* v275 (owner 12/09 iPad screenshot): the side menu's first label sat under the iPadOS fade; same 16 pt as the bar. */
 html.is-ipad body:not(.tv-active) .tabs{padding-top:calc(32px + env(safe-area-inset-top,0px))}
+/* v276 (owner 12/09: "eu clico na sombra"): on iPad, New check-in moves from the top bar to the right of the
+   large page title — big, black, Deliver-sized. The top bar keeps menu, name and refresh. iPhone unchanged. */
+.nb-add-lt{display:none}
+html.is-ipad body:not(.tv-active) .nb-large{position:relative}
+html.is-ipad body:not(.tv-active) .nb-add-lt{display:inline-flex;align-items:center;justify-content:center;gap:10px;position:absolute;right:24px;top:50%;transform:translateY(-50%);
+  min-height:56px;padding:0 26px;border:0;border-radius:var(--r-md,14px);background:var(--ink,#0E0E0D);color:var(--ivory,#F4F1EA);font:700 19px/1 var(--ui);cursor:pointer;
+  box-shadow:0 4px 14px rgba(14,14,13,.18);-webkit-tap-highlight-color:transparent}
+html.is-ipad body:not(.tv-active) .nb-add-lt i{font-size:18px}
+html.is-ipad body:not(.tv-active) .nb-add-lt:active{opacity:.7}
+html.is-ipad body:not(.tv-active) header .nb-add{display:none}
+html.is-ipad body:not(.tv-active) .nb-large .nb-title,html.is-ipad body:not(.tv-active) .nb-large .nb-meta{padding-right:260px}
