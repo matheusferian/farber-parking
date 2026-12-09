@@ -140,7 +140,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v283</div>
+  <div class="sb-version" id="sbVersion">AirValet v284</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -21425,16 +21425,21 @@ async function arrMarkReady(i){
   var it = _arr.items[i]; if (!it || !it.notReady.length) return;
   if (navigator.onLine === false) { showMsg('No internet — try again when the phone is online.', true); return; }
   var withPass = it.notReady.filter(function(r){ return typeof passLinkTicket === 'function' && passLinkTicket(r); }).length;
-  if (!confirm('Are these cars at Hangar 19 right now?\n\n' + arrList(it.notReady) +
+  if (!confirm('Are these cars at Hangar 19 right now?\n\n' + arrList(it.notReady) + '\n\nOK moves them to Hangar 19 in AirValet (lists and TV) and marks them Ready.' +
       (withPass ? '\n\n' + withPass + ' of them have a Valet Pass: it will show "Ready at Hangar 19".' : ''))) return;
   var ok = 0;
   for (var j = 0; j < it.notReady.length; j++) {
     var r = it.notReady[j];
-    try { await vpRpc('airvalet_pass_state_set', { p_passenger_id: r.id, p_field: 'ready', p_value: { on: true } }); ok++; }   // the server writes the activity log
+    try {
+      // Owner 12/09: "movi para o hangar 19 mas na TV não consta" — "Yes, at Hangar 19" also moves the car there
+      // (same move + logs as the hangar button), then marks it Ready.
+      if (String(r.loc || '').toUpperCase() !== 'HANGAR 19') await moveHangarCore(r, 'HANGAR 19', 'Arrival reminder — brought to Hangar 19');
+      await vpRpc('airvalet_pass_state_set', { p_passenger_id: r.id, p_field: 'ready', p_value: { on: true } }); ok++;   // the server writes the activity log
+    }
     catch(e) { showMsg('Could not mark ' + (r.name || '') + ' Ready: ' + e.message, true); }
   }
-  if (ok) showMsg('✓ ' + ok + ' of ' + it.notReady.length + ' marked Ready.', false);
-  _arr.at = 0; arrRender(false);
+  if (ok) showMsg('✓ ' + ok + ' of ' + it.notReady.length + ' moved to Hangar 19 and marked Ready.', false);
+  _arr.at = 0; render(); arrRender(false);
 }
 async function arrConfirmCustoms(i){
   var it = _arr.items[i]; if (!it || !it.cusOpen.length) return;

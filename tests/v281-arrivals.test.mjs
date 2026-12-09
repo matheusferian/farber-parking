@@ -112,7 +112,7 @@ test('TV panel: never "IN THE AIR" when nothing flies; a plane on the island say
   assert.match(html, /fly = all\.some\(function\(L\)\{ return L\.st\.k === 'live'; \}\)/);
 });
 
-test('v283 cache bump + keep_links on', () => { assert.match(sw, /CACHE_VERSION = 'v283'/); assert.match(html, /keep_links: true/); });
+test('v284 cache bump + keep_links on', () => { assert.match(sw, /CACHE_VERSION = 'v284'/); assert.match(html, /keep_links: true/); });
 
 test('v282 No date (owner 12/09, flight cancelled): Status NO DATE clears the date, clearing the date sets NO DATE, Return tappable', () => {
   const sv = html.slice(html.indexOf('async function saveEdits('), html.indexOf('async function saveEdits(') + 1600);
@@ -189,4 +189,11 @@ test('v282 critic P2: status Change starts on the real status and an unchanged v
   assert.match(html, /\(rawVal\|\|cur\)===v\?' selected':''/);
   assert.match(html, /if\(field==='status'&&rawVal&&el\.value===rawVal\)\{ delete _editChanges\.status; return; \}/);
   assert.match(html, /if\(field==='status'&&_raw&&val===_raw\)\{ delete _editChanges\.status;/);
+});
+
+test('v284: Mark Ready moves the car to HANGAR 19 before marking it Ready (owner 12/09: TV still showed H16/H18)', () => {
+  const f = html.slice(html.indexOf('async function arrMarkReady('), html.indexOf('async function arrConfirmCustoms('));
+  assert.match(f, /if \(String\(r\.loc \|\| ''\)\.toUpperCase\(\) !== 'HANGAR 19'\) await moveHangarCore\(r, 'HANGAR 19', 'Arrival reminder — brought to Hangar 19'\);/);
+  assert.ok(f.indexOf('moveHangarCore(') < f.indexOf("p_field: 'ready'"));
+  assert.match(f, /render\(\); arrRender\(false\);/);
 });
