@@ -4870,3 +4870,10 @@ body:not(.tv-active) .tabs .tab.tab-tasks{display:none}
 .trv-add input{flex:1;min-width:0}
 .trv-panel{padding-top:4px}
 .trv-note{margin:8px 0 0;font:400 12px/16px var(--ui);color:var(--l2,#6B675E)}
+
+/* v273 (owner 12/09 iPad photo: white haze over the top bar and the New check-in button). iPadOS 26 tints the
+   status-bar edge from a FIXED element at the very top; the header is sticky, so it took the light page color.
+   A solid black fixed strip under the clock gives it black: no haze. iPad only (html.is-ipad, set in <head>). */
+html.is-ipad body:not(.tv-active)::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#0E0E0D;z-index:10050;pointer-events:none}
+html.is-ipad{color-scheme:dark}
+html.is-ipad body{color-scheme:light}

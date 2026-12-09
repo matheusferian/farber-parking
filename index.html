@@ -9,7 +9,7 @@
 <script>/* v272 (owner 12/09 iPad photo): iPadOS ignores "black" and draws a light status bar over the app. On iPad only,
    "black-translucent" puts the solid black header (it already pads env(safe-area-inset-top)) under the clock. iPhone keeps "black". */
 (function(){try{var ua=navigator.userAgent||'';var ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
-if(ipad){var m=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(m)m.setAttribute('content','black-translucent');}}catch(e){}})();</script>
+if(ipad){document.documentElement.classList.add('is-ipad');var m=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(m)m.setAttribute('content','black-translucent');}}catch(e){}})();</script>
 <meta name="apple-mobile-web-app-title" content="AirValet">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
@@ -137,7 +137,7 @@ if(ipad){var m=document.querySelector('meta[name="apple-mobile-web-app-status-ba
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v272</div>
+  <div class="sb-version" id="sbVersion">AirValet v273</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
