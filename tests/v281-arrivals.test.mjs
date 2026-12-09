@@ -112,7 +112,7 @@ test('TV panel: never "IN THE AIR" when nothing flies; a plane on the island say
   assert.match(html, /fly = all\.some\(function\(L\)\{ return L\.st\.k === 'live'; \}\)/);
 });
 
-test('v284 cache bump + keep_links on', () => { assert.match(sw, /CACHE_VERSION = 'v284'/); assert.match(html, /keep_links: true/); });
+test('v285 cache bump + keep_links on', () => { assert.match(sw, /CACHE_VERSION = 'v285'/); assert.match(html, /keep_links: true/); });
 
 test('v282 No date (owner 12/09, flight cancelled): Status NO DATE clears the date, clearing the date sets NO DATE, Return tappable', () => {
   const sv = html.slice(html.indexOf('async function saveEdits('), html.indexOf('async function saveEdits(') + 1600);

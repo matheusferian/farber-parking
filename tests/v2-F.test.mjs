@@ -112,10 +112,10 @@ test('#10 Tasks and the old Report have no visible entry; pages, functions and d
 });
 
 // ── #11 version ──
-test('#11 v284 once, in the service worker and in the side menu', () => {
-  assert.equal((sw.match(/var CACHE_VERSION = '([^']+)'/) || [])[1], 'v284');
-  assert.match(sw, /\/\/ v284: /);
-  assert.ok(html.includes('<div class="sb-version" id="sbVersion">AirValet v284</div>'));
+test('#11 v285 once, in the service worker and in the side menu', () => {
+  assert.equal((sw.match(/var CACHE_VERSION = '([^']+)'/) || [])[1], 'v285');
+  assert.match(sw, /\/\/ v285: /);
+  assert.ok(html.includes('<div class="sb-version" id="sbVersion">AirValet v285</div>'));
 });
 
 // ── #8 family phase 1 ──

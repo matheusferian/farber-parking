@@ -4223,6 +4223,15 @@ body:not(.tv-active) .nav-backdrop{background:rgba(14,14,13,.32);}
   body.sb-collapsed:not(.tv-active){padding-left:0;}
   body.sb-collapsed:not(.tv-active) .tabs{transform:translateX(-100%);}
 }
+/* v285 (owner 12/09, Mac window ~1330 pt): the old 1280 block still pinned a 232 pt sidebar under the 280 pt menu,
+   so it covered the page and ☰ could not close it. From 1280 to 1365 the menu is the ☰ drawer, like below 1280. */
+@media (min-width:1280px) and (max-width:1365.98px){
+  body:not(.tv-active){padding-left:0;}
+  body:not(.tv-active) .tabs{transform:translateX(-100%);z-index:150;}
+  body:not(.tv-active) .tabs.open{transform:translateX(0);box-shadow:8px 0 32px rgba(14,14,13,.18);}
+  body:not(.tv-active) .nav-backdrop.on{display:block!important;}
+  body:not(.tv-active) .hamburger-btn{display:inline-flex;}
+}
 
 /* ── iPhone tab bar: navigation only, floating translucent pill (Cars · Search · Messages · More) ── */
 body:not(.tv-active) .ibar{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:max(10px,calc(env(safe-area-inset-bottom,0px) - 20px));
