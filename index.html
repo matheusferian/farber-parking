@@ -9877,7 +9877,7 @@ function ci2SetConsent(v){
   ci2El('ci2Yes').setAttribute('aria-pressed', String(v === true));
   ci2El('ci2No').setAttribute('aria-pressed', String(v === false));
   ci2El('ci2NoText').hidden = v !== false;
-  if (v === false) { var nb = ci2El('ci2NoText'); setTimeout(function(){ try { nb.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(e) {} }, 60); }   // v279: iPhone, the button was below the script
+  if (v === false) { var nb = ci2El('ci2NoText'); setTimeout(function(){ try { nb.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e) {} }, 60); }   // v279: iPhone, the button was below the script
   if (v === true) ci2StartCountdown();
   else if (_ci.timer) ci2Undo('Changed to No texts — nothing sent.');
 }
