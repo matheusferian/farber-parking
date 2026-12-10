@@ -313,6 +313,11 @@
         : isAscend(p) ? ' When you land, it will be at U.S. Customs. An Ascend team member will hand you your key.'
         : p.pickup === 'CUSTOMS_EXCEPTION' ? ' As arranged with our team, it will be at U.S. Customs when you land.' : '') };
   }
+  var MAKERS_ADDR = '2331 NW 55th Court, Fort Lauderdale';
+  function mapsUrl(q) {
+    var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return (ios ? 'https://maps.apple.com/?q=' : 'https://www.google.com/maps/search/?api=1&query=') + encodeURIComponent('Makers Air, ' + q);
+  }
   function contactValet(p) { return (p.contacts && p.contacts.valet_phone) || VALET_PHONE_FALLBACK; }
   function isReturning(p) { return (p.status === 'PARKED' || !p.status) && !!(p.return_flight || p.arrival_time); }
   // Critic 12/09: "I've landed" is one tap on today's return card (it was chip + Send in the chat, 3 taps).
@@ -393,6 +398,26 @@
 
   // ── Valet pass v3 (mockup 2026-11-06): one boarding pass — status on top, a perforation,
   // and the stub with Pickup / Return / Key / Ticket. Day trip = the three return steps.
+  function ticketQrBlock(t) {
+    return '<div class="bp-qr"><div class="qr-tile" id="ticketQr" data-t="' + esc(t) + '" aria-hidden="true"></div>' +
+      '<p class="qr-num"><span class="sr">Ticket </span>' + esc(t) + '</p><p class="qr-k">Ticket \u00b7 Show at pickup</p></div>';
+  }
+  // The QR library (local file, no network beyond our own site) loads only when a ticket QR is on screen.
+  function drawTicketQr() {
+    var el = document.getElementById('ticketQr'); if (!el) return;
+    if (!window.AVQR) {
+      if (document.getElementById('qrJs')) return;
+      var sc = document.createElement('script'); sc.id = 'qrJs'; sc.src = '/vendor/qrcode-core-1.5.4.js'; sc.onload = drawTicketQr;
+      document.head.appendChild(sc); return;
+    }
+    var t = el.getAttribute('data-t') || ''; if (!t || el.getAttribute('data-done') === t) return;
+    var q; try { q = window.AVQR.create(t, { errorCorrectionLevel: 'M' }); } catch (e) { return; }
+    var n = q.modules.size, d = q.modules.data, path = '', pad = 2;
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (d[y * n + x]) path += 'M' + (x + pad) + ' ' + (y + pad) + 'h1v1h-1z';
+    var w = n + pad * 2;
+    el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + w + '" shape-rendering="crispEdges" focusable="false"><rect width="' + w + '" height="' + w + '" fill="#F6F4EF"/><path d="' + path + '" fill="#0E0E0D"/></svg>';
+    el.setAttribute('data-done', t);
+  }
   function stubField(k, v, soft, extra) {
     return '<div class="sf"><p class="k">' + k + '</p><p class="v' + (soft ? ' v-soft' : '') + '">' + v + '</p>' + (extra || '') + '</div>';
   }
@@ -459,9 +484,12 @@
         (date && time && !p.arrival_time ? '<p class="v2">' + esc(time) + '</p>' : '') +
         (p.requests_enabled && !askReturn ? '<button class="link" type="button" data-open="return">Change return</button>' : ''));
     var arr = fmtTime(p.arrival_time);
-    if (p.return_flight || arr) html += stubField('Flight', p.return_flight ? esc(p.return_flight) : 'To be confirmed', !p.return_flight) + stubField('Arrives', arr ? esc(arr) : 'To be confirmed', !arr);
+    // Owner 2026-12-10: no flight number on the Pass (it can be wrong); the arrival time stays.
+    if (arr) html += stubField('Arrives', esc(arr));
     if (day) html += stubField('Key', p.key_with_guest ? 'With you' : 'With our team');
-    html += stubField('Ticket', esc(p.ticket || '')) + '</div>';
+    // Owner 2026-12-10: the ticket as a QR with the number under it, to show at pickup. Visual for now:
+    // it holds only the ticket number (no link); a staff scanner can read it later.
+    html += (p.ticket ? '</div>' + ticketQrBlock(p.ticket) : stubField('Ticket', '') + '</div>');
     if (askReturn) html += '<button class="btn primary bp-set" type="button" data-open="setreturn">Set your return date</button>' +
       '<p class="muted bp-set-why">So our team knows when you land.</p>';   // owner 12/09: no promise about the car
     if (steps) {
@@ -501,7 +529,7 @@
         '<div class="bp-perf" aria-hidden="true"></div><div class="bp-stub"><div class="bp-grid">' +
         stubField('Pickup', place ? esc(place) : 'To be confirmed', !place) +
         stubField('Return', date ? esc(date) : 'Not set yet', !date) +
-        (o.return_flight || arr ? stubField('Flight', o.return_flight ? esc(o.return_flight) : 'To be confirmed', !o.return_flight) + stubField('Arrives', arr ? esc(arr) : 'To be confirmed', !arr) : '') +
+        (arr ? stubField('Arrives', esc(arr)) : '') +
         stubField('Ticket', esc(o.ticket || '')) + '</div></div></section>';
     });
     return html;
@@ -605,18 +633,24 @@
     var hrs = hoursText(p.valet_hours);
     html += '<section class="info">' +
       (hrs && !done ? '<p class="info-h">' + esc(hrs) + '</p><p class="fine">Landing after hours? Text us before you land, or your car may not be ready.</p>' : '') +
-      '<p class="contact-line">Valet team: <a href="' + esc(tel(contactValet(p))) + '">' + esc(contactValet(p)) + '</a></p>' +
-      // Owner 2026-12-08: always clear that we are the valet company — we never handle flights or reservations.
-      '<p class="fine">Farber Parking is the valet company at Makers Air. We do not handle flights or reservations.' +
-      (c.reservations_phone ? ' Flights and reservations: <a href="' + esc(tel(c.reservations_phone)) + '">Makers Air ' + esc(c.reservations_phone) + '</a>' : '') + '</p></section>';
+      '<p class="contact-line">Questions about your car? <a href="' + esc(tel(contactValet(p))) + '" aria-label="Call the valet team ' + esc(contactValet(p)) + '">Call ' + esc(contactValet(p)) + '</a></p></section>';
+    // Owner 2026-12-10: footer in two clear blocks — who parks the car (Farber, crest without the ring)
+    // and who handles flights (Makers Air, white logo). Owner 2026-12-08 sentence kept word for word.
+    // Owner 2026-12-10: Makers Air (flights, reservations, address) first; Farber (crest, no ring) signs below.
     html += '<footer>' +
-      '<div class="operator"><img src="/assets/farber-parking-badge-132.webp" alt="Farber Parking" width="44" height="44" loading="lazy" decoding="async">' +
-      '<div><p>Operated by Farber Parking</p><p><a href="tel:+15617740494">(561) 774-0494</a> \u00b7 <a href="https://farberparking.com" rel="noopener">farberparking.com</a></p></div></div>' +
-      '<p>AirValet by Farber Parking \u00b7 Valet at Makers Air, Hangar 19, Fort Lauderdale</p>' +
+      '<div class="fp-mk"><p class="fp-k">For flights and reservations</p>' +
+      '<img class="fp-makers" src="/assets/makers-air-logo-white.png" alt="Makers Air" width="600" height="68" loading="lazy" decoding="async">' +
+      (c.reservations_phone ? '<p class="fp-l"><a href="' + esc(tel(c.reservations_phone)) + '" aria-label="Call Makers Air ' + esc(c.reservations_phone) + '">Call ' + esc(c.reservations_phone) + '</a></p>' : '') +
+      // The Makers Air address, one tap to the phone's maps (Apple Maps on iPhone/iPad).
+      '<p class="fp-addr">Hangar 19 \u00b7 <a class="fp-map" href="' + esc(mapsUrl(MAKERS_ADDR)) + '" target="_blank" rel="noopener">' + esc(MAKERS_ADDR) + '</a></p></div>' +
+      '<div class="fp-op"><img class="fp-crest" src="/assets/farber-parking-crest-white.webp" alt="Farber Parking" width="320" height="259" loading="lazy" decoding="async">' +
+      '<p class="fp-n">Farber Parking is the valet company at Makers Air. We do not handle flights or reservations.</p>' +
+      '<p class="fp-l">Office <a href="tel:+15617740494">(561) 774-0494</a></p><p class="fp-l fp-web"><a href="https://www.farberparking.com" rel="noopener">www.farberparking.com</a></p></div>' +
       '<p class="foot-links"><button class="flink" type="button" data-open="info">Valet information</button>' +
       (p.terms_published && VALET_TERMS_URL ? '<a href="' + esc(VALET_TERMS_URL) + '">Valet Terms</a>' : '') +
       '<a href="sms.html">SMS program</a><a href="privacy.html">Privacy</a></p></footer></main>';
     app.innerHTML = html;
+    drawTicketQr();
     chatFab(p, done);
     if (RETURN) {   // once, on the first pass after coming back from Stripe
       var note = document.createElement('p'); note.className = RETURN === 'thanks' ? 'okbox return-note' : 'review return-note'; note.setAttribute('role', 'status');

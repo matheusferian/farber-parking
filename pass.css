@@ -451,7 +451,8 @@ label.f-check input{width:1.4rem;height:1.4rem;margin:0;flex:none;accent-color:v
 
 /* Critic 12/09: dark mode. Same layout; Preto Farber surfaces, ivory text, champagne accents.
    --navy/--blue double as "strong text" and "primary button", so filled buttons get dark text here. */
-@media (prefers-color-scheme:dark){
+/* Owner 2026-12-10: the Pass is always dark (was: prefers-color-scheme:dark only). */
+@media all{
   :root{color-scheme:dark;
     --navy:#F6F4EF;--navy2:#ECE7DC;--blue:#F6F4EF;--accent:#D6C49A;--accent-soft:rgba(214,196,154,.18);--brass:#B9A273;
     --link:#E3CF9F;--ink:#F6F4EF;--mu:#B4AE9F;--soft:#24221E;--bg:#0E0E0D;--line:#2E2B25;--card:#181816;--on-navy:#0E0E0D;
@@ -513,3 +514,31 @@ label.f-check input{width:1.4rem;height:1.4rem;margin:0;flex:none;accent-color:v
   .has-pilots .bp-photo,.has-pilots .bp-photo.ph{height:5.5rem}
   .has-pilots .bp-pilots{font-size:.88rem;padding:.5rem .7rem}
 }
+
+/* Owner 2026-12-10: footer — Farber crest (no ring) first, Makers Air (white logo) for flights.
+   Reviewed by 2 critics (clarity + design); the 12/08 sentence sits with Farber, who says it. */
+.info .contact-line{margin:.2rem 0 .4rem;text-align:center;font-size:.95rem}
+footer{gap:0;margin-top:0;padding-top:.3rem;border-top:0}
+footer::before{content:"";display:block;width:2.5rem;height:1px;background:var(--brass);margin:0 auto 1.3rem}
+.fp-op,.fp-mk{display:flex;flex-direction:column;align-items:center;width:100%}
+.fp-crest{width:8.5rem;height:auto;margin:0 0 1rem}
+.fp-t{font:600 .78rem/1.3 Sora,Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.fp-n{margin-top:.55rem!important;font-size:.82rem;line-height:1.5;color:#A39D8F;max-width:18rem}
+.fp-l{font-size:.95rem;margin-top:.35rem!important;color:var(--mu)}
+footer .fp-l a{color:var(--link);font-weight:500;text-decoration-thickness:1px;text-underline-offset:3px}
+.fp-op{margin-top:1.7rem;padding-top:1.8rem;border-top:1px solid var(--line)}
+.fp-k{font:600 .68rem/1.3 Sora,Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mu)}
+.fp-makers{width:8.5rem;height:auto;margin:.9rem 0 .3rem;opacity:.92}
+.fp-addr{margin-top:.25rem!important;font-size:.75rem;line-height:1.5;color:#8F897C}
+footer .foot-links{margin-top:1.4rem}
+footer .fp-addr .fp-map{color:var(--mu);text-decoration-color:var(--line);text-underline-offset:3px}
+footer .fp-web{margin-top:.1rem!important;font-size:.88rem}
+footer .fp-web a{text-decoration:none;color:var(--mu)}
+footer .foot-links a,footer .flink{font-size:.78rem;text-decoration-color:var(--line)}
+
+/* Owner 2026-12-10: ticket QR (visual for now) with the number under it */
+.bp-qr{display:flex;flex-direction:column;align-items:center;margin-top:1.1rem;padding-top:1rem;border-top:1px dashed var(--line)}
+.qr-tile{width:8.5rem;height:8.5rem;border-radius:.7rem;background:#F6F4EF;overflow:hidden}
+.qr-tile svg{display:block;width:100%;height:100%}
+.qr-num{margin:.6rem 0 0;font:700 1.35rem/1.2 Sora,Inter,sans-serif;letter-spacing:.04em;color:var(--ink)}
+.qr-k{margin:.15rem 0 0;font:600 .68rem/1.3 Sora,Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mu)}
