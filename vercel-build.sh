@@ -13,6 +13,7 @@ cp index.html styles.css utils.js offline-auth.js offline-db.js sso-client.js se
 cp assets/*.png dist/assets/
 cp assets/*.webp dist/assets/
 cp vendor/supabase.js dist/vendor/
+cp vendor/qrcode-core-1.5.4.js dist/vendor/
 # Car finder for car photos (owner 2026-12-08): MediaPipe + EfficientDet-Lite0, loaded only when a photo is taken.
 # Versioned folder, served immutable (vercel.json). Not an app-shell file: not in SHELL_FILES.
 mkdir -p dist/vendor/mediapipe-1.3.0/wasm
