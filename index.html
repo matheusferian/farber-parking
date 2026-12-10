@@ -140,7 +140,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v286</div>
+  <div class="sb-version" id="sbVersion">AirValet v287</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -9713,7 +9713,7 @@ function ci2UseGuest(g, mk){
   var nameEl = ci2El('ci2Name');
   nameEl.value = g ? g.name : mk.name;
   if (g && g.phone) { var p = ci2El('ci2Phone'); p.value = g.phone; fmtGuestPhoneInput(p); ci2PhoneBadge(p.value); ci2El('ci2PhoneHint').textContent = ci2PhoneHintText(p.value); }
-  if (g && g.car) { _ci.vehText = String(g.car).toUpperCase(); _ci.make = ''; _ci.model = ''; }
+  if (g && g.car) { _ci.vehText = String(g.car).toUpperCase(); _ci.make = ''; _ci.model = ''; _ci.vehLast = _ci.vehText; }   // owner 12/10: last visit's car, confirmed before printing
   if (g && g.color) _ci.color = g.color;
   ci2MkFlight(mk ? { name: nameEl.value.trim(), row: mk } : null);
   ci2MirrorChecks(); ci2VehSum(false); ci2ExpRender(); ci2DraftSave();
@@ -9885,7 +9885,7 @@ function ci2NameHistory(name){
         var gs = (lr && lr.guests) || [], nm = gxName(x.name);
         var gg = gs.filter(function(y){ return gxName(y.name) === nm; })[0] || (gs.length === 1 ? gs[0] : null);
         if (!gg || !gg.car || !_ci || _ci.created || _ci.make || _ci.vehText) return;
-        _ci.vehText = String(gg.car).toUpperCase(); _ci.make = ''; _ci.model = '';
+        _ci.vehText = String(gg.car).toUpperCase(); _ci.make = ''; _ci.model = ''; _ci.vehLast = _ci.vehText;
         if (gg.color) _ci.color = gg.color;
         ci2VehSum(false); ci2MirrorChecks();
       }).catch(function(){});
@@ -10350,7 +10350,7 @@ function ci2RenderMakes(){
   ci2ChipSet(ci2El('ci2Makes'), list.concat([other]), _ci.make, function(k){
     if (k === 'Other' && !custom) { var i = ci2El('ci2MakeQ'); i.focus(); i.scrollIntoView({ block: 'center' }); return; }
     if (k.indexOf('Use “') === 0) k = raw;
-    _ci.make = k; _ci.model = ''; _ci.vehText = ''; ci2El('ci2MakeQ').value = ''; ci2El('ci2ModelBox').hidden = false;
+    _ci.make = k; _ci.model = ''; _ci.vehText = ''; _ci.vehLast = ''; ci2El('ci2MakeQ').value = ''; ci2El('ci2ModelBox').hidden = false;
     ci2RenderMakes(); ci2RenderModels(); ci2VehSum(true);
   }, function(k){
     var src = ci2MakeLogo(k);
@@ -10363,7 +10363,7 @@ function ci2RenderModels(){
   if (q && !list.some(function(m){ return m.toLowerCase() === q; })) list = list.concat(['Use “' + raw + '”']);
   ci2ChipSet(ci2El('ci2Models'), list, _ci.model, function(k){
     if (k.indexOf('Use “') === 0) k = raw;
-    _ci.model = k; _ci.vehText = ''; ci2El('ci2ModelQ').value = ''; ci2RenderModels(); ci2VehSum(true);
+    _ci.model = k; _ci.vehText = ''; _ci.vehLast = ''; ci2El('ci2ModelQ').value = ''; ci2RenderModels(); ci2VehSum(true);
   });
 }
 function ci2RenderColors(){
@@ -10378,7 +10378,8 @@ function ci2SetColor(c){ _ci.color = c; ci2RenderColors(); ci2VehSum(true); }
 function ci2VehCar(){ return (_ci.vehText || [_ci.make, _ci.model].filter(Boolean).join(' ')).toUpperCase(); }
 function ci2VehLine(){ return [_ci.color, ci2VehCar()].filter(Boolean).join(' '); }
 function ci2VehSum(save){
-  var s = ci2VehLine(), v = ci2El('ci2SVehV'); v.textContent = s || 'From the photo'; v.className = 'v' + (s ? ' done' : '');
+  var s = ci2VehLine(), v = ci2El('ci2SVehV'), last = !!(_ci.vehLast && _ci.vehLast === ci2VehCar());
+  v.textContent = s ? (last ? 'Last visit: ' + s + ' — same car?' : s) : 'From the photo'; v.className = 'v' + (s && !last ? ' done' : '');
   ci2RenderCard(); ci2Need();
   if (_ci && _ci.created) ci2RenderTesla();   // the car can turn out to be a Tesla after the photo
   if (save && _ci.created && ci2LocalOnly()) { ci2OfflinePatch({ car: ci2VehCar(), color: _ci.color || null }); return; }
@@ -10719,8 +10720,14 @@ async function ci2RemotePhotoCheck(){
       if (_ci !== ci) return;
     }
     if (row) {
-      if (row.car && !ci2VehCar()) { ci.vehText = String(row.car).toUpperCase(); ci.make = ''; ci.model = ''; }
-      if (row.color && !ci.color) { ci.color = row.color; if (typeof ci2RenderColors === 'function') ci2RenderColors(); }
+      // Owner 2026-12-10 (Centner 1210-3): the photo AI on the other device replaced the car (it was the one from
+      // the last visit) → this iPad takes the new car too, and tags already printed with the old one ask a reprint.
+      var oldLine = [ci.color, ci2VehCar()].filter(Boolean).join(' ');
+      var carSwap = !!(row.car && ci2VehCar() && String(row.car).toUpperCase() !== ci2VehCar());
+      var colSwap = !!(row.color && ci.color && row.color !== ci.color);
+      if (row.car && (!ci2VehCar() || carSwap)) { ci.vehText = String(row.car).toUpperCase(); ci.make = ''; ci.model = ''; }
+      if (row.color && (!ci.color || colSwap)) { ci.color = row.color; if (typeof ci2RenderColors === 'function') ci2RenderColors(); }
+      if (carSwap || colSwap) { ci.vehLast = ''; ci2CarChanged(ci, oldLine); }
       var rr = data.find(function(x){ return x.id === ci.id; }); if (rr) { rr.car = row.car || rr.car; rr.color = row.color || rr.color; rr.plate = row.plate || rr.plate; }
       ci2RenderMakes(); ci2VehSum(false);
     }
@@ -10809,7 +10816,7 @@ function ci2AiShow(r){
   // sure of is filled at once; staff only see it and tap Change to fix. Unsure lines are shown as Check.
   if (useMake || useColor || usePlate) {
     _ci.aiDone = true;
-    if (useMake) { _ci.make = r.make; _ci.model = useModel ? r.model : ''; _ci.vehText = ''; ci2RenderMakes(); var mb = ci2El('ci2ModelBox'); if (mb) mb.hidden = false; ci2RenderModels(); }
+    if (useMake) { _ci.make = r.make; _ci.model = useModel ? r.model : ''; _ci.vehText = ''; _ci.vehLast = ''; ci2RenderMakes(); var mb = ci2El('ci2ModelBox'); if (mb) mb.hidden = false; ci2RenderModels(); }
     if (useColor) ci2SetColor(r.color); else ci2VehSum(true);
     if (usePlate) ci2Save({ plate: r.plate, plate_state: r.plate_state || null }, 'ci2SVeh', 'Plate → ' + r.plate + (r.plate_state ? ' ' + r.plate_state : ''));
   }
@@ -10853,6 +10860,12 @@ function ci2PrintRec(){
 async function ci2Print(which){
   if (!_ci || !_ci.created || _ci.printing) return;
   if (!_ci.hangar) { ci2Toast('Pick the hangar first — it prints on the tags.', true); ci2QuickFocus(); return; }
+  // Owner 2026-12-10 (Centner 1210-3 printed the Jeep of a past visit): the car filled from the last visit is asked once
+  // before it goes on a tag. OK = same car. Cancel = the car section opens (or take the photo: the AI fills it).
+  if (_ci.vehLast && _ci.vehLast === ci2VehCar()) {
+    if (!confirm('Same car as the last visit?\n\n' + niceVehicleText(ci2VehLine()) + '\n\nOK = print with this car.\nCancel = change the car first (or take the photo).')) { ci2OpenSec('ci2SVeh'); return; }
+    _ci.vehLast = ''; ci2VehSum(false);
+  }
   _ci.printing = true; ci2Need(); ci2QuickRender();
   var rec = ci2PrintRec(), failed = [], mine = _ci;
   try {
@@ -10901,7 +10914,23 @@ function ci2TagMark(c, kind, res){
   var t = c.tags[kind];
   if (res === 'queued') { t.queued = true; t.stale = false; }
   else { t.at = ci2QTime(); t.stale = false; t.queued = false; }
-  if (!c.tags.key.stale && !c.tags.dash.stale) c.oldHangar = '';
+  if (!c.tags.key.stale && !c.tags.dash.stale) { c.oldHangar = ''; c.oldCar = ''; }
+}
+// Owner 2026-12-10: the car changed after the tags printed (photo AI) → same reprint strip as a hangar change,
+// saying what the printed tags still show. A tag still waiting in the print queue is rebuilt with the new car.
+function ci2CarChanged(c, oldLine){
+  if (!c || !c.created || !c.tags) return;
+  var any = false;
+  ['key', 'dash'].forEach(function(k){
+    var t = c.tags[k];
+    if (t.queued) epqRebuild(c.id, k, ci2PrintRec());
+    else if (t.at) { t.stale = true; any = true; }
+  });
+  if (any && oldLine && !c.oldCar) c.oldCar = oldLine;
+  if (_ci === c) {
+    ci2VehSum(false); ci2QuickRender();
+    if (any) ci2Toast('🔄 Car changed from the photo: now ' + niceVehicleText([c.color, ci2VehCar()].filter(Boolean).join(' ')) + '. Reprint the tags.', true);
+  }
 }
 function ci2HangarChanged(prev){
   if (!_ci || !_ci.created) return;
@@ -10939,8 +10968,13 @@ function ci2QuickRender(){
   var tk = _ci.tags.key, td = _ci.tags.dash, st = ci2El('ci2QStale');
   if ((tk.stale || td.stale) && !_ci.printing) {
     var which = tk.stale && td.stale ? 'both' : tk.stale ? 'key' : 'dash';
-    st.innerHTML = CI2_QI.warn + '<p>Hangar changed to <b>' + escapeHTML(ci2QShort(_ci.hangar)) + '</b>.'
-      + (_ci.oldHangar ? ' The printed ' + (which === 'both' ? 'tags still say ' : (which === 'key' ? 'key tag still says ' : 'dashboard tag still says ')) + '<b>' + escapeHTML(ci2QShort(_ci.oldHangar)) + '</b>.' : ' Reprint the tags.')
+    var stillSay = ' The printed ' + (which === 'both' ? 'tags still say ' : (which === 'key' ? 'key tag still says ' : 'dashboard tag still says '));
+    st.innerHTML = CI2_QI.warn + '<p>'
+      + (_ci.oldCar
+        ? 'Car changed from the photo: now <b>' + escapeHTML(niceVehicleText(ci2VehLine())) + '</b>.' + stillSay + '<b>' + escapeHTML(niceVehicleText(_ci.oldCar)) + '</b>.'
+          + (_ci.oldHangar ? ' Hangar is now <b>' + escapeHTML(ci2QShort(_ci.hangar)) + '</b>.' : '')
+        : 'Hangar changed to <b>' + escapeHTML(ci2QShort(_ci.hangar)) + '</b>.'
+          + (_ci.oldHangar ? stillSay + '<b>' + escapeHTML(ci2QShort(_ci.oldHangar)) + '</b>.' : ' Reprint the tags.'))
       + '</p>' + (which === 'both'   // owner 12/09: key only, dashboard only, or both
         ? '<div class="ci2-qstale-b"><button type="button" onclick="ci2Print(\'key\')">Key</button><button type="button" onclick="ci2Print(\'dash\')">Dashboard</button><button type="button" onclick="ci2Print(\'both\')">Both</button></div>'
         : '<button type="button" onclick="ci2Print(\'' + which + '\')">Reprint</button>');
@@ -10951,7 +10985,7 @@ function ci2QuickRender(){
     var b = ci2El(x[1]), t = x[2], s = ci2El(x[1] + 'S');
     b.disabled = !!_ci.printing || noH;
     b.className = 'ci2-qtag' + (t.queued ? ' queued' : t.stale ? ' stale' : t.at ? ' done' : '');
-    s.textContent = _ci.printing ? 'Printing…' : noH ? 'Pick the hangar first' : t.queued ? 'Waiting for Wi\u2011Fi' : t.stale ? 'Old hangar — reprint' : t.at ? 'Printed ' + t.at : 'Not printed yet';
+    s.textContent = _ci.printing ? 'Printing…' : noH ? 'Pick the hangar first' : t.queued ? 'Waiting for Wi\u2011Fi' : t.stale ? (_ci.oldCar ? 'Old car — reprint' : 'Old hangar — reprint') : t.at ? 'Printed ' + t.at : 'Not printed yet';
   });
   var bb = ci2El('ci2QBoth'); bb.disabled = !!_ci.printing || noH;
   ci2El('ci2QBothS').textContent = _ci.printing ? 'Printing…' : noH ? 'Pick the hangar first' : 'Key + dashboard';
@@ -11282,9 +11316,21 @@ async function carAiFill(r, ai){
   if (!r.car && ai.make && cf.make >= CI2_AI_MIN.make) patch.car = (ai.make + (ai.model && cf.model >= CI2_AI_MIN.model ? ' ' + ai.model : '')).toUpperCase();
   // Owner 2026-11-20 ("a pessoa trocou de carro"): the car filled from the last visit is replaced when the photo
   // shows another make and the AI is very sure (0.90); the color follows the new car.
-  var CAR_SWAP_MIN = 0.90, aiMake = String(ai.make || '').toUpperCase();
-  if (r.car && aiMake && (cf.make || 0) >= CAR_SWAP_MIN && String(r.car).toUpperCase().split(/\s+/)[0] !== aiMake.split(/\s+/)[0]) {
-    patch.car = (ai.make + (ai.model && cf.model >= CI2_AI_MIN.model ? ' ' + ai.model : '')).toUpperCase();
+  // Owner 2026-12-10 (Centner 1210-3: tag printed "JEEP · BLACK", the car was a G-Class): also a swap when the make is
+  // the same but the MODEL is another (AI ≥ 0.90), or only the COLOR is clearly another (AI ≥ 0.95, never Gray↔Silver
+  // or Beige↔Gold↔Brown). Same make written another way (MERCEDES / MERCEDES-BENZ, CHEVY / CHEVROLET) is not a swap.
+  var CAR_SWAP_MIN = 0.90, aiMake = String(ai.make || '').toUpperCase(), oldLine = [r.color, r.car].filter(Boolean).join(' ');
+  var swapped = false, curMake = carMakeKey(r.car), newMake = carMakeKey(aiMake);
+  var aiCar = (ai.make + (ai.model && cf.model >= CI2_AI_MIN.model ? ' ' + ai.model : '')).toUpperCase();
+  if (r.car && aiMake && (cf.make || 0) >= CAR_SWAP_MIN && curMake !== newMake) swapped = true;
+  else if (r.car && aiMake && curMake === newMake && ai.model && (cf.model || 0) >= CAR_SWAP_MIN) {
+    var curModel = carModelKey(r.car), aiModel = carModelKey(aiMake + ' ' + ai.model);
+    if (!curModel) patch.car = aiCar;   // "MERCEDES" → "MERCEDES-BENZ G-CLASS": more exact, not another car
+    else if (aiModel && curModel !== aiModel && aiModel.indexOf(curModel) !== 0 && curModel.indexOf(aiModel) !== 0) swapped = true;
+  }
+  if (!swapped && r.color && ai.color && knownColor && (cf.color || 0) >= 0.95 && carColorFar(r.color, ai.color)) { patch.color = ai.color; swapped = true; }
+  if (swapped) {
+    if (aiMake && (cf.make || 0) >= CI2_AI_MIN.make && (curMake !== newMake || patch.color === undefined)) patch.car = aiCar;
     if (ai.color && knownColor && cf.color >= CI2_AI_MIN.color) patch.color = ai.color;
   }
   if (!r.plate && ai.plate && cf.plate >= CI2_AI_MIN.plate) { patch.plate = ai.plate; patch.plate_state = ai.plate_state || null; }
@@ -11292,8 +11338,31 @@ async function carAiFill(r, ai){
   try {
     await sbUpdate(r.id, patch); Object.keys(patch).forEach(function(k){ r[k] = patch[k]; });
     sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'From the car photo: ' + Object.keys(patch).map(function(k){ return k + ' → ' + patch[k]; }).join(', '), { passenger_id: r.id });
+    if (swapped) {
+      var newLine = [r.color, r.car].filter(Boolean).join(' ');
+      sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'CAR CHANGED from the photo: was ' + oldLine + ' → now ' + newLine + ' (reprint the key tag)', { passenger_id: r.id });
+      showMsg('🔄 Car changed from the photo: was ' + niceVehicleText(oldLine) + ' → now ' + niceVehicleText(newLine) + '. Reprint the key tag (ticket ' + (r.ticket || '') + ').', true);
+    }
     if (typeof render === 'function') render();
   } catch(e) {}
+}
+// Make / model keys to compare a saved car with the AI's: "MERCEDES-BENZ G-CLASS" → MERCEDES / GCLASS.
+var CAR_MAKE_ALIAS = { CHEVY: 'CHEVROLET', VW: 'VOLKSWAGEN', MERCEDESBENZ: 'MERCEDES', BENZ: 'MERCEDES', MB: 'MERCEDES', LANDROVER: 'LAND', RANGE: 'LAND' };
+function carMakeKey(car){
+  var w = String(car || '').toUpperCase().replace(/-/g, ' ').trim().split(/\s+/)[0] || '';
+  w = w.replace(/[^A-Z0-9]/g, '');
+  return CAR_MAKE_ALIAS[w] || w;
+}
+function carModelKey(car){
+  var w = String(car || '').toUpperCase().replace(/MERCEDES-BENZ|MERCEDES BENZ/g, 'MERCEDES').replace(/LAND ROVER|RANGE ROVER/g, 'LAND').trim().split(/\s+/);
+  return w.slice(1).join('').replace(/[^A-Z0-9]/g, '');
+}
+// Colors that a photo (night, shade) can mix up are never "another car".
+var CAR_COLOR_NEAR = [['GRAY', 'SILVER'], ['BEIGE', 'GOLD', 'BROWN'], ['BLUE', 'BLACK'], ['WHITE', 'SILVER']];
+function carColorFar(a, b){
+  a = String(a || '').toUpperCase(); b = String(b || '').toUpperCase();
+  if (!a || !b || a === b) return false;
+  return !CAR_COLOR_NEAR.some(function(g){ return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; });
 }
 // v2-C (valet #3, VA03): the Photos section is a gallery like the iPhone's — EVERY photo of the car (retakes too,
 // they were hidden), grouped by day ("Arrival · Dec 8"), a tap opens a full-screen viewer that swipes between them,
@@ -12931,7 +13000,7 @@ function gxCheckinHint(){
 function gxUseGuest(x, v2){
   if (v2) {
     ci2El('ci2Name').value = String(x.name || '').toUpperCase();
-    if (x.car) { _ci.vehText = String(x.car).toUpperCase(); _ci.make = ''; _ci.model = ''; }
+    if (x.car) { _ci.vehText = String(x.car).toUpperCase(); _ci.make = ''; _ci.model = ''; _ci.vehLast = _ci.vehText; }
     if (x.color) _ci.color = x.color;
     ci2VehSum(false); ci2MirrorChecks();
   } else {

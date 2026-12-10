@@ -169,7 +169,8 @@
 // v284: arrival reminder 'Mark Ready' also moves the cars to HANGAR 19 (TV and lists follow) — owner 12/09.
 // v285: Mac window 1280–1365 pt — the side menu is the ☰ drawer again (it covered the page and could not close).
 // v286: Welcome Back previews show the exact server text (1 SMS), not the old long preview.
-var CACHE_VERSION = 'v286';
+// v287: check-in — last visit's car is confirmed before printing; photo AI also catches a new model or color; tags printed with the old car ask a reprint (owner 12/10, Centner 1210-3).
+var CACHE_VERSION = 'v287';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [
