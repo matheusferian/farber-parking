@@ -140,7 +140,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v287</div>
+  <div class="sb-version" id="sbVersion">AirValet v288</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -24252,9 +24252,11 @@ function mfCard(m, i){
     if ((m.state === 'early' || m.state === 'late' || m.state === 'no_date') && !m._date) acts.push('<button type="button" class="mf-btn mf-sm mf-pri" onclick="mfDate(' + i + ')">Change return to ' + escapeHTML(fmtD(mfIsoToMdy(m.manifest_date))) + '</button>');
     if (mfNeedsFill(m)) acts.push('<button type="button" class="mf-btn mf-sm" onclick="mfFill(' + i + ')">Fill ' + escapeHTML([m.suggest_flight, m.suggest_time && vpTime(m.suggest_time)].filter(Boolean).join(' · ')) + '</button>');
     if (m.suggest_name && !m._name) acts.push('<button type="button" class="mf-btn mf-sm" onclick="mfFixName(' + i + ')">Fix name</button>');
+    if (mfOtherOnMakers(m)) acts.push('<button type="button" class="mf-btn mf-sm mf-pri" onclick="mfOpMakers(' + i + ')">Returning with Makers</button>');
     if (m.kind !== 'exact') acts.push('<button type="button" class="mf-btn mf-sm mf-ghost" onclick="mfVerdict(' + i + ',\'different\')">Not the same person</button>');
   }
-  var done = [m._date && 'Return date changed', (m._fill || ((m.suggest_flight || m.suggest_time) && m.state !== 'delivered' && mfHasFill(m))) && 'Tail and time saved', m._name && 'Name fixed', m._ok && 'Saved'].filter(Boolean);
+  if (mfOtherOnMakers(m)) lines += '<div class="mf-line mf-warn">Marked <b>returning with another airline</b>, but he is on Makers flight ' + escapeHTML(m.flight_number || '') + '. No Welcome Back / heads-up texts until this is Makers.</div>';
+  var done = [m._date && 'Return date changed', m._op && 'Now returning with Makers', (m._fill || ((m.suggest_flight || m.suggest_time) && m.state !== 'delivered' && mfHasFill(m))) && 'Tail and time saved', m._name && 'Name fixed', m._ok && 'Saved'].filter(Boolean);
   return '<article class="mf-card mf-' + m.state + '"><div class="mf-name"><b>' + escapeHTML(m._name || m.system_name) + '</b><span>' + escapeHTML(m.ticket) + '</span></div>' +
     '<div class="mf-chips">' + chips + '</div>' + lines +
     (done.length ? '<div class="mf-done">✓ ' + escapeHTML(done.join(' · ')) + '</div>' : '') +
@@ -24361,6 +24363,28 @@ async function mfDate(i){
     applyServerPassengerRow(r, row); m._date = true; render();
   } catch(e) { showMsg('Date not changed: ' + e.message, true); }
   finally { loading(false); }
+  mfRenderResult();
+  if (m._date && mfOtherOnMakers(m) && confirm(r.name + ' is marked as returning with another airline, but is on this Makers flight.\n\nChange Returning with: Other → Makers too?')) await mfOpMakers(i, true);
+}
+// Owner 2026-12-10 (Christian Egger 1208-7): the robot found an "Other airline" guest on a Makers flight back to FXE
+// and the date was changed, but Returning with stayed Other → no Welcome Back, no 1-hour text. One tap fixes it;
+// changing the return date from the robot's card also offers it.
+function mfOtherOnMakers(m){
+  if (!m || m._op || m.kind === 'surname_only' || m.state === 'delivered') return false;
+  var r = paxById(m.passenger_id);
+  return !!(r && r.return_operator === 'OTHER' && r.status !== 'DELIVERED' && r.status !== 'ARCHIVED');
+}
+async function mfOpMakers(i, quiet){
+  var m = _mf.res && _mf.res.matches[i]; if (!m) return;
+  var r = paxById(m.passenger_id); if (!r) { showMsg('Ticket not loaded — refresh.', true); return; }
+  if (!quiet && !confirm(r.name + ' is on Makers flight ' + (m.flight_number || '') + '.\n\nChange Returning with: Other → Makers?')) return;
+  try {
+    await sbUpdate(r.id, { return_operator: 'MAKERS' });
+    r.return_operator = 'MAKERS'; r.not_returning_with_makers_air = false;
+    sbLog('EDITED', r.name || '', r.ticket || '', r.loc || '', 'Returning with: Other → Makers (Makers robot: flight ' + (m.flight_number || '') + ')',
+      { passenger_id: r.id, field_name: 'return_operator', old_value: 'OTHER', new_value: 'MAKERS' });
+    m._op = true; render();
+  } catch(e) { showMsg('Not changed: ' + e.message, true); }
   mfRenderResult();
 }
 async function mfFixName(i){
