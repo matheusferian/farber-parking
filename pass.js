@@ -313,6 +313,11 @@
         : isAscend(p) ? ' When you land, it will be at U.S. Customs. An Ascend team member will hand you your key.'
         : p.pickup === 'CUSTOMS_EXCEPTION' ? ' As arranged with our team, it will be at U.S. Customs when you land.' : '') };
   }
+  var MAKERS_ADDR = '2331 NW 55th Court, Fort Lauderdale';
+  function mapsUrl(q) {
+    var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return (ios ? 'https://maps.apple.com/?q=' : 'https://www.google.com/maps/search/?api=1&query=') + encodeURIComponent('Makers Air, ' + q);
+  }
   function contactValet(p) { return (p.contacts && p.contacts.valet_phone) || VALET_PHONE_FALLBACK; }
   function isReturning(p) { return (p.status === 'PARKED' || !p.status) && !!(p.return_flight || p.arrival_time); }
   // Critic 12/09: "I've landed" is one tap on today's return card (it was chip + Send in the chat, 3 taps).
@@ -605,14 +610,19 @@
     var hrs = hoursText(p.valet_hours);
     html += '<section class="info">' +
       (hrs && !done ? '<p class="info-h">' + esc(hrs) + '</p><p class="fine">Landing after hours? Text us before you land, or your car may not be ready.</p>' : '') +
-      '<p class="contact-line">Valet team: <a href="' + esc(tel(contactValet(p))) + '">' + esc(contactValet(p)) + '</a></p>' +
-      // Owner 2026-12-08: always clear that we are the valet company — we never handle flights or reservations.
-      '<p class="fine">Farber Parking is the valet company at Makers Air. We do not handle flights or reservations.' +
-      (c.reservations_phone ? ' Flights and reservations: <a href="' + esc(tel(c.reservations_phone)) + '">Makers Air ' + esc(c.reservations_phone) + '</a>' : '') + '</p></section>';
+      '<p class="contact-line">Questions about your car? <a href="' + esc(tel(contactValet(p))) + '" aria-label="Call the valet team ' + esc(contactValet(p)) + '">Call ' + esc(contactValet(p)) + '</a></p></section>';
+    // Owner 2026-12-10: footer in two clear blocks — who parks the car (Farber, crest without the ring)
+    // and who handles flights (Makers Air, white logo). Owner 2026-12-08 sentence kept word for word.
+    // Owner 2026-12-10: Makers Air (flights, reservations, address) first; Farber (crest, no ring) signs below.
     html += '<footer>' +
-      '<div class="operator"><img src="/assets/farber-parking-badge-132.webp" alt="Farber Parking" width="44" height="44" loading="lazy" decoding="async">' +
-      '<div><p>Operated by Farber Parking</p><p><a href="tel:+15617740494">(561) 774-0494</a> \u00b7 <a href="https://farberparking.com" rel="noopener">farberparking.com</a></p></div></div>' +
-      '<p>AirValet by Farber Parking \u00b7 Valet at Makers Air, Hangar 19, Fort Lauderdale</p>' +
+      '<div class="fp-mk"><p class="fp-k">For flights and reservations</p>' +
+      '<img class="fp-makers" src="/assets/makers-air-logo-white.png" alt="Makers Air" width="600" height="68" loading="lazy" decoding="async">' +
+      (c.reservations_phone ? '<p class="fp-l"><a href="' + esc(tel(c.reservations_phone)) + '" aria-label="Call Makers Air ' + esc(c.reservations_phone) + '">Call ' + esc(c.reservations_phone) + '</a></p>' : '') +
+      // The Makers Air address, one tap to the phone's maps (Apple Maps on iPhone/iPad).
+      '<p class="fp-addr">Hangar 19 \u00b7 <a class="fp-map" href="' + esc(mapsUrl(MAKERS_ADDR)) + '" target="_blank" rel="noopener">' + esc(MAKERS_ADDR) + '</a></p></div>' +
+      '<div class="fp-op"><img class="fp-crest" src="/assets/farber-parking-crest-white.webp" alt="Farber Parking" width="320" height="259" loading="lazy" decoding="async">' +
+      '<p class="fp-n">Farber Parking is the valet company at Makers Air. We do not handle flights or reservations.</p>' +
+      '<p class="fp-l">Office <a href="tel:+15617740494">(561) 774-0494</a></p><p class="fp-l fp-web"><a href="https://www.farberparking.com" rel="noopener">www.farberparking.com</a></p></div>' +
       '<p class="foot-links"><button class="flink" type="button" data-open="info">Valet information</button>' +
       (p.terms_published && VALET_TERMS_URL ? '<a href="' + esc(VALET_TERMS_URL) + '">Valet Terms</a>' : '') +
       '<a href="sms.html">SMS program</a><a href="privacy.html">Privacy</a></p></footer></main>';
