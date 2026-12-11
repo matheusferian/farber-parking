@@ -171,7 +171,8 @@
 // v286: Welcome Back previews show the exact server text (1 SMS), not the old long preview.
 // v287: check-in — last visit's car is confirmed before printing; photo AI also catches a new model or color; tags printed with the old car ask a reprint (owner 12/10, Centner 1210-3).
 // v288: Makers robot card — an 'Other airline' guest found on a Makers flight gets a one-tap 'Returning with Makers' (owner 12/10, Christian Egger).
-var CACHE_VERSION = 'v288';
+// v289: arrival card Welcome Back — says why each car was not texted (no more "0 of 1 — check the others"), counts by the real result, logs the failure (owner 12/11, 1203-9).
+var CACHE_VERSION = 'v289';
 var CACHE_NAME = 'airvalet-shell-' + CACHE_VERSION;
 
 var SHELL_FILES = [

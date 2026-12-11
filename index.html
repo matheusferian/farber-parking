@@ -140,7 +140,7 @@ if(ipad){document.documentElement.classList.add('is-ipad');var m=document.queryS
   <!-- Owner 2026-12-08: Sign Out lives in the side menu now (was a header button). No data-t, so every role sees it. -->
   <div class="tab tab-signout" id="logoutBtn" data-action="1" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></div>
   <!-- Owner 2026-12-08: shows which version THIS device is running (keep in step with CACHE_VERSION). -->
-  <div class="sb-version" id="sbVersion">AirValet v288</div>
+  <div class="sb-version" id="sbVersion">AirValet v289</div>
 </div>
 <div class="nav-backdrop" id="navBackdrop" onclick="closeSidebarDrawer()"></div>
 <div class="pane" id="pane-all">
@@ -8408,15 +8408,18 @@ function welcomeBackButtonHtml(r){
     '</span>';
 }
 
+// Resolves to { ok, code, ... } so the arrival card can say why a car was not texted (owner 12/11, 1203-9:
+// "sent to 0 of 1" with no reason). The buttons that ignore the result behave exactly as before.
 async function sendWelcomeBackSms(id, opt){
   opt = opt || {};
   var r = data.find(function(x){ return x.id === id; });
-  if (!r || returnOperator(r)!=='MAKERS') return;
-  if (r.isOfflinePending) { showMsg(OFFLINE_PENDING_SYNC_MSG, true); return; }
-  if (r.delivery_type==='CUSTOMS') return; // use the Customs communication workflow instead
-  if (!r.phone) { showMsg('No phone number on file for ' + r.name, true); return; }
+  if (!r) return { ok: false, code: 'WB_NOT_FOUND' };
+  if (returnOperator(r)!=='MAKERS') return { ok: false, code: 'WB_NOT_MAKERS' };
+  if (r.isOfflinePending) { showMsg(OFFLINE_PENDING_SYNC_MSG, true); return { ok: false, code: 'WB_OFFLINE_PENDING' }; }
+  if (r.delivery_type==='CUSTOMS') return { ok: false, code: 'WB_CUSTOMS_WORKFLOW' }; // use the Customs communication workflow instead
+  if (!r.phone) { showMsg('No phone number on file for ' + r.name, true); return { ok: false, code: 'WB_NO_PHONE' }; }
   // A Customs request under review: no definitive pickup instruction yet.
-  if (isCustomsRequestPending(r)) { showMsg('Customs request is pending — approve it or keep Hangar 19 before sending pickup instructions.', true); return; }
+  if (isCustomsRequestPending(r)) { showMsg('Customs request is pending — approve it or keep Hangar 19 before sending pickup instructions.', true); return { ok: false, code: 'CUSTOMS_REQUEST_PENDING' }; }
   // Pickup comes from the central helper: Hangar 19, or Customs only when
   // staff approved the Makers exception.
   var isCustomsDest = pickupLocation(r)==='CUSTOMS';
@@ -8433,13 +8436,14 @@ async function sendWelcomeBackSms(id, opt){
   if (r.welcome_back_sent_at) {
     var sentD = new Date(r.welcome_back_sent_at);
     var timeStr = isNaN(sentD.getTime()) ? r.welcome_back_sent_at : sentD.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
-    if (!confirm('The Welcome Back message was already prepared at ' + timeStr + '. Open it again?')) return;
-    await sendPassengerSms(sendOpts);
-    return;
+    if (!confirm('The Welcome Back message was already prepared at ' + timeStr + '. Open it again?')) return { ok: false, code: 'WB_ALREADY_SENT' };
+    var again = await sendPassengerSms(sendOpts);
+    return Object.assign({ code: again && again.ok ? '' : ((again && again.error && again.error.code) || (again && again.status) || '') }, again || {}, { again: true });
   }
 
   var result = await sendPassengerSms(sendOpts);
-  if (!result.ok) return; // cancelled or simulated failure — flags/timestamps untouched
+  // cancelled or simulated failure — flags/timestamps untouched; the reason goes back to the caller
+  if (!result || !result.ok) return Object.assign({ ok: false }, result || {}, { code: (result && result.error && result.error.code) || (result && result.status) || 'WB_NO_RESULT' });
 
   var nowIso = new Date().toISOString();
   var prevValue = r.welcome_back_sent_at;
@@ -8451,6 +8455,7 @@ async function sendWelcomeBackSms(id, opt){
     renderDay();
     showMsg('Could not save Welcome Back status — add the "welcome_back_sent_at" column in Supabase. (' + e.message + ')', true);
   });
+  return Object.assign({}, result, { ok: true, code: '', sentAt: nowIso });
 }
 
 function undoWelcomeBackSms(id){
@@ -21543,25 +21548,84 @@ async function arrSendWb(i){
   }).join('\n\n');
   if (!confirm('Send Welcome Back now?\n\n' + txt + (twins.length ? '\n\nSame phone, one text: ' + twins.map(function(r){ return r.name || ''; }).join(', ') : ''))) return;
   _arr.sending = true;
-  var sent = 0;
+  // Owner 12/11 (1203-9, "sent to 0 of 1 — check the others", no reason anywhere): each car's result comes
+  // from sendWelcomeBackSms itself, never from the row picked before the tap (a reload after Ready swaps the
+  // rows in `data`, so the old row never got the sent time). A car not texted says why on the banner and
+  // leaves a line in the activity log.
+  var sent = 0, fails = [], stamp = {};
   try {
     for (var j = 0; j < first.length; j++) {
-      await sendWelcomeBackSms(first[j].id, { previewed: true, trigger: 'Arrival reminder — Welcome Back' });
-      if (first[j].welcome_back_sent_at) sent++;
+      var f = first[j], res;
+      try { res = await sendWelcomeBackSms(f.id, { previewed: true, trigger: 'Arrival reminder — Welcome Back' }); }
+      catch(e) { res = { ok: false, code: 'WB_APP_ERROR', error: { code: 'WB_APP_ERROR', message: String((e && e.message) || e) } }; }
+      var cur = paxById(f.id);
+      if ((res && res.ok) || (cur && cur.welcome_back_sent_at)) {
+        sent++; stamp[f.id] = (cur && cur.welcome_back_sent_at) || (res && res.sentAt) || new Date().toISOString();
+      } else {
+        var why = arrWbWhy(res);
+        fails.push((f.name || '') + (f.ticket ? ' #' + f.ticket : '') + ': ' + why);
+        arrWbLogFail(cur || f, res, why);
+      }
     }
     for (var k = 0; k < twins.length; k++) {
-      var t = twins[k], twin = by[key(t)];
-      if (twin && twin.welcome_back_sent_at && !t.welcome_back_sent_at) {
+      var t = twins[k], twin = by[key(t)], at = twin && stamp[twin.id], tc = paxById(t.id) || t;
+      if (at && !tc.welcome_back_sent_at) {
         try {
-          await sbUpdate(t.id, { welcome_back_sent_at: twin.welcome_back_sent_at });
-          t.welcome_back_sent_at = twin.welcome_back_sent_at;
+          await sbUpdate(t.id, { welcome_back_sent_at: at });
+          tc.welcome_back_sent_at = at;
           sbLog('EDITED', t.name || '', t.ticket || '', t.loc || '', 'Welcome Back: same phone as ' + (twin.ticket || '') + ', one text for both', { passenger_id: t.id });
         } catch(e) { showMsg('Welcome Back went to ' + (twin.name || '') + ', but ' + (t.name || '') + ' could not be marked: ' + e.message, true); }
       }
     }
   } finally { _arr.sending = false; }
-  showMsg(sent === first.length ? '✓ Welcome Back sent (' + sent + ').' : 'Welcome Back sent to ' + sent + ' of ' + first.length + ' — check the others.', sent !== first.length);
+  if (!fails.length) showMsg('✓ Welcome Back sent (' + sent + ').', false);
+  else {
+    showMsg('Welcome Back sent to ' + sent + ' of ' + first.length + '. Not sent — ' + fails.join(' · '), true);
+    clearTimeout(_msgTimer);   // a reason needs time to read: 15 s instead of 6
+    _msgTimer = setTimeout(function(){ var el = document.getElementById('msg'); if (el) el.style.display = 'none'; }, 15000);
+  }
   renderDay();
+}
+// Why a car on the arrival card did not get its Welcome Back, in plain words (the same wording the rest of
+// the app uses for server answers).
+var ARR_WB_WHY = {
+  WB_NOT_FOUND: 'ticket not found on this device — pull to refresh',
+  WB_NOT_MAKERS: 'not returning with Makers',
+  WB_OFFLINE_PENDING: 'ticket not synced yet',
+  WB_CUSTOMS_WORKFLOW: 'car delivered at Customs — use the Customs buttons',
+  WB_NO_PHONE: 'no phone number on file',
+  WB_ALREADY_SENT: 'already sent',
+  WB_NO_RESULT: 'no answer from the app',
+  WB_APP_ERROR: 'app error',
+  STOP: 'the passenger replied STOP',
+  NO_TEXTS: 'the passenger chose no texts',
+  ASKED_STOP: 'the passenger asked to stop texts',
+  UNAUTHENTICATED: 'session expired — sign in again',
+  cancelled: 'cancelled',
+  compose_in_inbox: 'open in Messages to write it'
+};
+function arrWbWhy(res){
+  if (!res) return ARR_WB_WHY.WB_NO_RESULT;
+  var c = String(res.code || (res.error && res.error.code) || res.status || 'WB_NO_RESULT');
+  var t = ARR_WB_WHY[c] || smsBlockText(c);
+  if (c === 'WB_APP_ERROR' && res.error && res.error.message) t += ' (' + String(res.error.message).slice(0, 80) + ')';
+  if (res.status === 'send_unknown') t = 'unconfirmed: ' + t;
+  if (res.status === 'native_fallback_offered') t += ' — iPhone Messages offered';
+  if (res.error && res.error.http) t += ' (HTTP ' + res.error.http + ')';
+  return t;
+}
+function arrWbLogFail(r, res, why){
+  try {
+    var c = String((res && (res.code || (res.error && res.error.code) || res.status)) || 'WB_NO_RESULT');
+    var bits = [c];
+    if (res && res.status && res.status !== c) bits.push('status ' + res.status);
+    if (res && res.error && res.error.http) bits.push('HTTP ' + res.error.http);
+    if (res && res.error && res.error.message && res.error.message !== c) bits.push(String(res.error.message).slice(0, 120));
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) bits.push('phone offline');
+    bits.push(isServerSms() ? 'AirValet texting' : 'iPhone texting');
+    sbLog('SMS', r.name || '', r.ticket || '', r.loc || '', 'Welcome Back NOT sent (arrival card): ' + why + ' [' + bits.join(' · ') + ']',
+      { passenger_id: r.id, field_name: 'welcome_back_error', new_value: c });
+  } catch(e) { console.warn('Welcome Back failure log:', e); }
 }
 async function fetchTvMakersBoard(){
   _tv.makersLastFetchAt = Date.now();
